@@ -15,6 +15,7 @@ def db():
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 def migrate(s):
+    s.setdefault('faction',None);s.setdefault('reputation',0);s.setdefault('exile_quest',False);s.setdefault('forbidden_reward',False);s.setdefault('forbidden_boss',380)
     s.setdefault('loot',[]);s.setdefault('equipped_loot',{})
     s.setdefault('under_boss',320);s.setdefault('under_reward',False);s.setdefault('under_turn',0)
     s.setdefault('ruins_boss',260);s.setdefault('ruins_reward',False);s.setdefault('ruins_turn',0)
@@ -38,8 +39,30 @@ def act(s,a):
         if i.get('set') and s['equipped_loot'].get(i['slot'])==i['id']:sets[i['set']]=sets.get(i['set'],0)+1
     if any(n>=2 for n in sets.values()):bonuses['weapon']=bonuses.get('weapon',0)+4
     if any(n>=3 for n in sets.values()):bonuses['armor']=bonuses.get('armor',0)+5
-    before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_boss','ice_boss','ruins_boss','under_boss')}
-    if k=='equip_loot':
+    before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss')}
+    if k=='exile_travel' and s['region']=='under' and s['under_reward'] and abs(x-8)+abs(y)<=1:
+        s['region']='exile';s['x']=-8;s['y']=0
+    elif k=='travel' and s['region']=='exile' and abs(x+8)+abs(y)<=1:
+        s['region']='under';s['x']=8;s['y']=0
+    elif k=='faction' and s['region']=='exile' and abs(x-2)+abs(y-1)<=1 and not s['faction']:
+        if a.get('value') not in ('wardens','wanderers'):raise ValueError()
+        s['faction']=a['value'];s['reputation']=10;s['exile_quest']=True;s['xp']+=60
+        if s['faction']=='wardens':s['mercy']+=3
+        else:s['shadow']+=3;s['coins']+=30
+        s['events'].append('Выбран союз. Запретная территория открыта.')
+    elif k=='forbidden_travel' and s['region']=='exile' and s['exile_quest'] and abs(x-8)+abs(y)<=1:
+        s['region']='forbidden';s['x']=-8;s['y']=0
+    elif k=='travel' and s['region']=='forbidden' and abs(x+8)+abs(y)<=1:
+        s['region']='exile';s['x']=8;s['y']=0
+    elif k=='forbidden_guard' and s['region']=='forbidden' and abs(x-5)+abs(y-3)<=1 and s['hp']>0 and s['forbidden_boss']>0:
+        s['guard']=1
+    elif k=='attack' and a.get('target')=='forbidden_boss' and s['region']=='forbidden' and abs(x-5)+abs(y-3)<=1 and s['hp']>0 and s['forbidden_boss']>0:
+        damage=(48 if s['weapon']=='Обсидиановый коготь' else 12)+2*s['weapon_upgrade']+bonuses.get('weapon',0)+bonuses.get('accessory',0)+(5 if s['faction']=='wanderers' else 0)
+        s['forbidden_boss']=max(0,s['forbidden_boss']-damage)
+        if s['forbidden_boss']:s['hp']=max(0,s['hp']-max(1,(8 if s['guard'] else 32)-bonuses.get('armor',0)-s['armor_upgrade']-(4 if s['faction']=='wardens' else 0)))
+        else:s['forbidden_reward']=True;s['xp']+=320;s['coins']+=150;s['reputation']+=25;s['inventory'].append('Печать запретных земель')
+        s['guard']=0
+    elif k=='equip_loot':
         item=next((i for i in s['loot'] if i['id']==a.get('id')),None)
         if not item:raise ValueError()
         s['equipped_loot'][item['slot']]=item['id']
@@ -247,7 +270,7 @@ def act(s,a):
         if hp>0 and s.get(enemy)==0 and len(s['loot'])<100:
             roll=secrets.randbelow(1000);rank=5 if roll<2 else 4 if roll<15 else 3 if roll<65 else 2 if roll<215 else 1 if roll<515 else 0
             slot=secrets.choice(('weapon','armor','accessory'))
-            theme={'cradle':'Охотник','forest':'Лесной страж','valley':'Древний','ash':'Пламя','ice':'Мороз','ruins':'Глубины','under':'Обсидиан'}.get(s['region'],'Странник')
+            theme={'cradle':'Охотник','forest':'Лесной страж','valley':'Древний','ash':'Пламя','ice':'Мороз','ruins':'Глубины','under':'Обсидиан','forbidden':'Изгнанник'}.get(s['region'],'Странник')
             names={'weapon':'Коготь','armor':'Панцирь','accessory':'Талисман'}
             item=dict(id=secrets.token_hex(8),slot=slot,name=names[slot]+' · '+theme,set=theme,rarity=('Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
@@ -268,7 +291,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.17.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.18.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
