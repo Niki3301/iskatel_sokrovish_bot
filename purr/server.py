@@ -58,12 +58,12 @@ def act(s,a):
         item=a.get('item');prices={'Лечебная трава':2,'Клык':4,'Лунный клык':10}
         if item not in prices or item not in s['inventory']:raise ValueError()
         s['inventory'].remove(item);s['coins']+=prices[item]
-    elif k=='travel' and (x==8 or abs(x-7)+abs(y)<=1) and s['region']=='cradle' and (s['hunt']=='done' or s['boar']==0):
-        s['region']='forest';s['x']=-7;s['y']=0;s['events'].append('Ты вошёл в Шепчущий лес.')
+    elif k=='travel' and abs(x-8)+abs(y)<=1 and s['region']=='cradle':
+        s['region']='forest';s['x']=-8;s['y']=0;s['events'].append('Ты вошёл в Шепчущий лес.')
     elif k=='travel' and s['region']=='cradle':
-        raise ValueError('Портал откроется после победы над кабаном.')
-    elif k=='travel' and (x==-8 or abs(x+7)+abs(y)<=1) and s['region']=='forest':
-        s['region']='cradle';s['x']=7;s['y']=0
+        raise ValueError('Портал: подойди ближе к краю карты.')
+    elif k=='travel' and abs(x+8)+abs(y)<=1 and s['region']=='forest':
+        s['region']='cradle';s['x']=8;s['y']=0
     elif k=='hunt' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']!='new':
         if s['hunt']=='new':s['hunt']='active';s['events'].append('Лиска просит добыть шкуру кабана.')
         elif s['hunt']=='active' and 'Шкура кабана' in s['inventory']:
@@ -121,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.5.1'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.5.2'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
