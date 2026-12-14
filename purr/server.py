@@ -1,5 +1,6 @@
-import hmac, re, storage
-from build import yandex
+import exchange
+import hmac, re, storage, realm
+from build import yandex, ember_pack, promo_pack, ASSETS
 import json, os, secrets, time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -48,7 +49,10 @@ WEAPONS=[f'{material} · {form}' for material in ('Кость','Дерево','�
 ARMORS=[f'{material} · {form}' for material in ('Кожа','Кость','Сталь','Лунная ткань','Обсидиан','Мифрил','Эфир','Звёздный сплав') for form in ('Панцирь','Мантия','Кираса','Плащ','Доспех','Жилет','Кольчуга')]+['Доспех прародителя','Облачение вечности']
 ACCESSORIES=[f'{form} · {aspect}' for form in ('Кольцо','Амулет','Талисман','Браслет','Печать','Кулон','Диадема','Руна','Медальон','Оберег','Кристалл','Брошь','Цепь','Перстень','Сфера','Реликвия','Корона') for aspect in ('Лес','Луна','Солнце','Пламя','Лёд','Тень','Свет','Глубины','Ветер','Земля','Эфир')]
 REPLAY={'forest':('boss',120,'sage'),'ash':('ash_boss',160,'ash_reward'),'ice':('ice_boss',210,'ice_reward'),'ruins':('ruins_boss',260,'ruins_reward'),'under':('under_boss',320,'under_reward'),'forbidden':('forbidden_boss',380,'forbidden_reward'),'ancient':('ancient_boss',450,'ancient_reward'),'ascended':('ascended_boss',600,'ascended_reward')}
+storage.catalog={'weapon':WEAPONS,'armor':ARMORS,'accessory':ACCESSORIES}
 def migrate(s):
+    s.setdefault('embers',{'won':False,'best':0,'step':0,'lane':None,'chain':0,'peak':0})
+    s.setdefault('streak',0)
     s.setdefault('replay_at',{});s.setdefault('boss_kills',0);s.setdefault('essence',0);s.setdefault('ascension',0);s.setdefault('daily',{'day':-1,'kills':0,'claimed':False})
     s.setdefault('rating',1000);s.setdefault('wins',0);s.setdefault('losses',0)
     if 'public_id' not in s:s['public_id']=secrets.token_hex(8)
@@ -70,10 +74,12 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
-    return s
+    return realm.init(s)
 def act(s,a):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
+    old={key:s[key] for key in ('hp','region','guard')}
+    old['technique']=s.get('technique')
     k=a.get('kind'); x,y=s['x'],s['y']
     bonuses={i['slot']:i['bonus'] for i in s['loot'] if s['equipped_loot'].get(i['slot'])==i['id']}
     sets={}
@@ -81,8 +87,38 @@ def act(s,a):
         if i.get('set') and s['equipped_loot'].get(i['slot'])==i['id']:sets[i['set']]=sets.get(i['set'],0)+1
     if any(n>=2 for n in sets.values()):bonuses['weapon']=bonuses.get('weapon',0)+4
     if any(n>=3 for n in sets.values()):bonuses['armor']=bonuses.get('armor',0)+5
+    if k=='attack':
+        key=a.get('target') or 'wolf'
+        bonuses['weapon']=bonuses.get('weapon',0)+realm.extra_damage(s,key)
+    if s.get('dodge') and isinstance(k,str) and k.endswith('guard'):raise ValueError()
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_guardian','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
-    if k=='replay_boss':
+    if k in realm.ACTIVE:realm.use(s,a)
+    elif k in ('ember_start','ember_hit','ember_stop'):
+        e=s['embers']
+        if s['region']!='cradle' or abs(x)+abs(y)>1 or not s['hp']:raise ValueError()
+        now=time.time()
+        if k=='ember_start':
+            if e['lane'] is not None:raise ValueError()
+            e.update(lane=secrets.randbelow(6),step=0,chain=0,peak=0,at=now,run=secrets.token_hex(5))
+        elif k=='ember_stop':
+            e.update(lane=None,step=0)
+        else:
+            lane=e['lane']
+            if lane is None or a.get('run')!=e['run'] or a.get('step')!=e['step'] or type(a.get('lane'))!=int or a['lane']!=lane:raise ValueError()
+            e['chain']=e['chain']+1 if now-e['at']<=2.4 else 1
+            e['peak']=max(e['peak'],e['chain'])
+            e['step']+=1
+            e['at']=now
+            if e['step']==8:
+                e.update(lane=None,best=max(e['best'],e['peak']))
+                if not e['won']:
+                    e['won']=True
+                    s['coins']+=12
+                    s['xp']+=15
+                    s['events'].append('Костёр спасён! +12 монет и +15 опыта.')
+                else:s['events'].append('Костёр спасён. Лучшая серия за раунд — '+str(e['peak'])+' из 8.')
+            else:e['lane']=(lane+1+secrets.randbelow(5))%6
+    elif k=='replay_boss':
         entry=REPLAY.get(s['region'])
         if not entry or abs(x)+abs(y)>1:raise ValueError()
         enemy,hp,flag=entry
@@ -381,7 +417,21 @@ def act(s,a):
         s['events'].append('Ты пришёл в себя у костра.')
     elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100;s['energy']=100
     else:raise ValueError()
-    if k=='attack':s['guard']=0
+    if (k=='move' or s['region']!=old['region'] or not s['hp']) and s['embers']['lane'] is not None:
+        s['embers'].update(lane=None,step=0)
+    realm.after(s,a,old)
+    if k=='attack':
+        s['guard']=int(old.get('technique')=='lord')
+        foe=a.get('target') or 'wolf'
+        s['streak']=s['streak']+1 if s.get('last_foe')==foe else 1
+        s['last_foe']=foe
+        if s['streak']==3:
+            s['streak']=0
+            if s['hp']>0:
+                s['energy']=min(100,s['energy']+8)
+                s['hp']=min(100,s['hp']+4)
+        if not s['hp'] or not s.get(foe):s['streak']=0
+    elif k in ('rest','return_home','move'):s['streak']=0
     for enemy,hp in before.items():
         if hp>0 and s.get(enemy)==0:
             s['daily']['kills']+=1
@@ -398,6 +448,7 @@ def act(s,a):
 SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
+    if storage.URL:return dict(state,persistent=True)
     if not SAVE_KEY:return state
     payload=json.dumps(state,ensure_ascii=False,separators=(',',':'))
     signature=hmac.digest(SAVE_KEY,(t+'|'+payload).encode(),'sha256').hex()
@@ -449,7 +500,16 @@ class Handler(BaseHTTPRequestHandler):
                 # Telegram Web embeds the Mini App in an iframe.
                 self.telegram=True
             return self.reply(html,html=True)
-        if path in ('/pack.js','/client.js','/ui.js','/ui.css'):
+        if path[1:] in ASSETS:
+            body=(ROOT/path[1:]).read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type',ASSETS[path[1:]])
+            self.send_header('Content-Length',str(len(body)))
+            self.send_header('Cache-Control','no-cache')
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path in ('/pack.js','/client.js','/ui.js','/ui.css','/engine.js'):
             body=(ROOT/path[1:]).read_bytes()
             self.send_response(200)
             self.send_header('Content-Type','text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
@@ -458,18 +518,18 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        if path=='/PURR-Yandex.zip':
-            body=yandex()
+        if path in ('/PURR-Yandex.zip','/PURR-Ember.zip','/PURR-Promo.zip'):
+            body={'/PURR-Yandex.zip':yandex,'/PURR-Ember.zip':ember_pack,'/PURR-Promo.zip':promo_pack}[path]()
             self.send_response(200)
             self.send_header('Content-Type','application/zip')
-            self.send_header('Content-Disposition','attachment; filename="PURR-Yandex.zip"')
+            self.send_header('Content-Disposition','attachment; filename="'+path[1:]+'"')
             self.send_header('Content-Length',str(len(body)))
             self.end_headers()
             self.wfile.write(body)
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.32.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.33.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -478,8 +538,12 @@ class Handler(BaseHTTPRequestHandler):
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
                 result=dict(duel=duel_view(t),party=party_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
-            if s['region']=='city':
-                with db() as c:
+            with db() as c:
+                row=c.execute('SELECT balance FROM region_supply WHERE zone=?',(s['region'],)).fetchone()
+                result['swap']=exchange.view(c,t)
+                result['supply']=row[0] if row else 0
+                result['leaders']=[dict(name=name,rating=rating) for name,rating in c.execute('SELECT name,rating FROM standings ORDER BY rating DESC LIMIT 10')]
+                if s['region']=='city':
                     result['market']=[dict(id=i,item=json.loads(item),price=price,mine=seller==t) for i,seller,item,price in c.execute('SELECT id,seller,item,price FROM market LIMIT 100')]
             return self.reply(result)
         return self.reply({'error':'Not found'},404)
@@ -523,9 +587,14 @@ class Handler(BaseHTTPRequestHandler):
                             if now-hits[key][0]>60:del hits[key]
                     start,count=hits.get(t,(now,0))
                     if now-start>60:start,count=now,0
-                    if count>=120:return self.reply({'error':'Слишком много действий'},429)
+                    if count>=240:return self.reply({'error':'Слишком много действий'},429)
                     hits[t]=(start,count+1)
-                if a.get('kind') in ('market_list','market_buy','market_cancel'):
+                if a.get('kind') in exchange.KINDS:
+                    s=migrate(json.loads(r[0]))
+                    with lock:
+                        partner=next((k for k,(stamp,p) in presence.items() if p['id']==a.get('id') and time.monotonic()-stamp<20),None)
+                    exchange.apply(c,t,s,a,partner)
+                elif a.get('kind') in ('market_list','market_buy','market_cancel'):
                     s=migrate(json.loads(r[0]));kind=a['kind']
                     if s['region']!='city':raise ValueError()
                     if kind=='market_list':
@@ -543,6 +612,8 @@ class Handler(BaseHTTPRequestHandler):
                             sr=c.execute('SELECT state FROM players WHERE token=?',(seller,)).fetchone()
                             if not sr:raise ValueError()
                             other=migrate(json.loads(sr[0]));other['coins']+=price;s['coins']-=price
+                            trade=dict(item=json.loads(item)['name'],price=price,time=int(time.time()))
+                            for actor in (s,other):actor['deals']=(actor.get('deals',[])+[dict(trade,side='buy' if actor is s else 'sell')])[-20:]
                             c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(other),seller))
                         s['loot'].append(json.loads(item));c.execute('DELETE FROM market WHERE id=?',(a.get('id'),))
                 elif a.get('kind') in ('duel_invite','duel_accept','duel_decline','duel_attack','duel_leave'):
@@ -572,6 +643,7 @@ class Handler(BaseHTTPRequestHandler):
                                 o=migrate(json.loads(row[0]))
                                 winner,loser=(o,s) if kind=='duel_leave' else (s,o)
                                 winner['wins']+=1;winner['rating']+=15;loser['losses']+=1;loser['rating']=max(0,loser['rating']-15)
+                                c.execute('INSERT INTO standings VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,name=excluded.name',(o['public_id'],o['name'],o['rating']))
                                 c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(o),other))
                                 duels.pop(t,None);duels.pop(other,None)
                 elif a.get('kind') in ('party_invite','party_accept','party_decline','party_leave'):
@@ -600,9 +672,11 @@ class Handler(BaseHTTPRequestHandler):
                         if raid['hp']<=0 or now-s.get('raid_at',0)<2:raise ValueError()
                         s['raid_at']=now
                         damage=min(raid['hp'],15+min(25,s['xp']//30)+2*s['weapon_upgrade'])
+                        if s.get('element')==realm.ENEMIES['raid']['weak']:damage=min(raid['hp'],damage+7)
+                        s['raid_hit']=damage
                         raid['hp']-=damage
                         raid['contributors'][t]=raid['contributors'].get(t,0)+damage
-                        s['hp']=max(0,s['hp']-8)
+                        s['hp']=max(0,s['hp']-(12 if raid['hp']<=RAID_HP//2 else 8))
                         if raid['hp']==0:
                             for key,amount in raid['contributors'].items():
                                 if key==t:other=s
@@ -621,7 +695,29 @@ class Handler(BaseHTTPRequestHandler):
                         now=time.time()
                         if now-s.get('chat_at',0)<2:raise ValueError()
                         s['chat_at']=now;chat.append(dict(name=s['name'],text=msg.strip(),region=s['region']));del chat[:-200]
-                else:s=act(json.loads(r[0]),a)
+                else:
+                    s=json.loads(r[0])
+                    now=time.time()
+                    if a.get('kind')=='move':
+                        if now-s.get('step_at',0)<.24:
+                            return self.reply({'error':'Шаг ещё не закончен'},429)
+                        s['step_at']=now
+                    prior=s.get('chronicle',[])
+                    last=prior[-1]['id'] if prior else None
+                    s=act(s,a)
+                    if s['chronicle'] and s['chronicle'][-1]['id']!=last:
+                        event=s['chronicle'][-1]
+                        c.execute('INSERT INTO history VALUES (?,?,?)',(event['id'],s['public_id'],json.dumps(event)))
+                        if event['kind']=='errand':
+                            c.execute('INSERT INTO region_supply VALUES (?,?) ON CONFLICT(zone) DO UPDATE SET balance=region_supply.balance+excluded.balance',(s['region'],event['change']['stock']))
+                    if a.get('kind')=='rest':
+                        row=c.execute('SELECT balance FROM region_supply WHERE zone=?',(s['region'],)).fetchone()
+                        if row and row[0]>0 and s.get('supply_day')!=s['daily']['day']:
+                            s['inventory'].append('Лечебная трава')
+                            s['supply_day']=s['daily']['day']
+                            s['events'].append('Поселение делится запасами · лечебная трава')
+                if s['wins']+s['losses']>0:
+                    c.execute('INSERT INTO standings VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,name=excluded.name',(s['public_id'],s['name'],s['rating']))
                 c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
             touch(t,s);self.reply(checkpoint(t,s))
         except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith('Портал') else 'Действие недоступно'},400)

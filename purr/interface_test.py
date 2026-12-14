@@ -31,7 +31,7 @@ def run():
         page.tap('#zoom')
         page.wait_for_timeout(200)
         x,y=page.evaluate("""()=>{
-          const p=points.find(p=>p.o.npc),r=c.getBoundingClientRect();
+          const p=points.find(p=>p.o.npc&&p.o.x===2&&p.o.y===1),r=c.getBoundingClientRect();
           return [r.left+r.width*(.5+(p.a-camera.x)*camera.k/c.width),r.top+r.height*(.5+(p.b-20-camera.y)*camera.k/c.height)]
         }""")
         page.touchscreen.tap(x,y)

@@ -4,13 +4,31 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from io import BytesIO
 
 ROOT=Path(__file__).resolve().parent
+ASSETS={'ember/world.json':'application/json','ember/beasts.webp':'image/webp','ember/villagers.webp':'image/webp','ember/realm.js':'text/javascript; charset=utf-8','ember/realm.css':'text/css; charset=utf-8','ember/cast.js':'text/javascript; charset=utf-8','ember/episode.js':'text/javascript; charset=utf-8',
+        'ember/episode.css':'text/css; charset=utf-8','ember/portraits.webp':'image/webp'}
+ASSETS.update({'ember/'+n+'.wav':'audio/wav' for n in ('attack','heal','loot','portal','step','click')})
+ASSETS.update({'ember/'+n+'.webp':'image/webp' for n in ('actors','hero','scenery','monsters')})
+ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('motions','art')})
+def ember_pack():
+    out=BytesIO()
+    with ZipFile(out,'w',ZIP_DEFLATED) as z:
+        for f in [*ASSETS,'pack.js','ember/README.md']:z.write(ROOT/f,f)
+    return out.getvalue()
+
+def promo_pack():
+    out=BytesIO()
+    with ZipFile(out,'w',ZIP_DEFLATED) as z:
+        for f in ('cover.png','icon.png','description.txt','combat.jpg','world.jpg','defense.jpg','dialogue.jpg'):
+            z.write(ROOT/'promo'/f,f)
+    return out.getvalue()
+
 def yandex():
     out=BytesIO()
     html=(ROOT/'index.html').read_text().replace('<html lang="ru">','<html lang="ru" data-platform="ya">')
     html=html.replace('<!--platform-->','<script src="/sdk.js"></script>')
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
         z.writestr('index.html',html)
-        for f in ('client.js','pack.js','ui.js','ui.css'):z.write(ROOT/f,f)
+        for f in ('client.js','pack.js','ui.js','ui.css','engine.js',*ASSETS):z.write(ROOT/f,f)
     return out.getvalue()
 
 if __name__=='__main__':Path('PURR-Yandex.zip').write_bytes(yandex())

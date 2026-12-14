@@ -18,18 +18,21 @@ function glyph(key){
 for(const el of document.querySelectorAll('[data-glyph]'))el.insertAdjacentHTML('afterbegin',glyph(el.dataset.glyph));
 for(const el of document.querySelectorAll('[data-tab]'))el.onclick=()=>tab(el.dataset.tab);
 function tab(id){
+ if(id!=='play')releaseKeys();
  if(id!=='play'&&target){target=null;routeState()}
  for(const el of document.querySelectorAll('[data-tab]')){
    if(el.dataset.tab===id)el.setAttribute('aria-current','page');
    else el.removeAttribute('aria-current');
  }
  for(const page of document.querySelectorAll('article'))page.hidden=page.id!==id;
+ if(s&&realm){if(id!=='play'){fillRecord();heroStats();renderRpg()}if(id==='team'){drawStandings();pollWorld()}if(id==='journal')drawEndgame()}
  document.body.classList.toggle('panel',id!=='play');
  document.querySelector('aside').scrollTop=0;
  dirty=true;
 }
 addEventListener('keydown',e=>{if(e.key==='Escape')tab('play')});
 function goCamp(){
+ releaseKeys();
  if(!s||paused)return;
  if(!s.hp){act({kind:'return_home'});return}
  if(Math.abs(s.x)+Math.abs(s.y)<=1){act({kind:'rest'});return}
@@ -42,7 +45,10 @@ function updateHUD(){
    $('avatar').replaceChildren(icon(key,40));
  }
  $('level').textContent=1+Math.floor(s.xp/30);
- $('identity').replaceChildren(icon(key,56),s.name+' · '+ev.name);
+ if($('identity').dataset.cached!==key+s.name){
+   $('identity').dataset.cached=key+s.name;
+   $('identity').replaceChildren(icon(key,56),s.name+' · '+ev.name);
+ }
  $('life').style.width=s.hp+'%';
  $('hp').textContent='Здоровье  '+s.hp+'/100';
  $('stamina').style.width=s.energy+'%';
@@ -117,7 +123,7 @@ function landscape(){
  }
  g.drawImage(shoreline,-360,-300);
 }
-function ground(a,b,x,y){
+function ground(a,b,x,y,g,ellipse){
  const n=Math.abs(x*101+y*19+x*y*3);
  if(n%4===0)return;
  const road=Math.abs(y)<=1||(x===2&&y>=0&&y<=3);
@@ -134,7 +140,7 @@ let points=[];
 function mark(o,a,b){
  if(o.player||o.dying)return;
  const names={wolf:'Волк',raid:'Древний зверь',ash_guardian:'Пепельный страж',ash_boss:'Пепельный владыка',ice_boss:'Ледяной хранитель',valley_beast:'Хранитель долины',boar:'Кабан',forest_wolf:'Лунный волк',boss:'Древний страж',ruins_boss:'Страж глубин',under_boss:'Обсидиановый король',forbidden_boss:'Безымянный страж',ancient_boss:'Прародитель',ascended_boss:'Владыка вечности'};
- const name=o.portal?'Портал':o.npc?(o.name||(o.sage?'Мудрец Ива':'Лиска')):names[o.enemy];
+ const name=o.optional?o.name:o.portal?'Портал':o.npc?(o.name||(o.sage?'Мудрец Ива':'Лиска')):names[o.enemy];
  if(!name)return;
  points.push({name,o,a,b});
 }
@@ -172,7 +178,14 @@ function selectPoint(u,v){
     ((u-a)/21)**2+((v-b+21)/22)**2<=1));
  if(found){
    const {x,y}=found.o;
-   if(Math.abs(x-s.x)+Math.abs(y-s.y)<=1){target=null;tab('play');return true}
+   if(Math.abs(x-s.x)+Math.abs(y-s.y)<=1){
+     target=null;tab('play');
+     if(found.o.wolf&&!found.o.dying&&s.hp&&performance.now()-attackAt>300){
+       if(found.o.optional)act({kind:'challenge'});else if(found.o.enemy==='raid')act({kind:'raid_attack'});
+       else act({kind:'attack',target:found.o.enemy});
+     }
+     return true;
+   }
    target={x,y};follow();return true;
  }
  return false;

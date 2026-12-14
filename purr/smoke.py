@@ -50,7 +50,7 @@ def run():
         wait('s.ash_mark&&!busy')
         page.click('#route button')
         wait('s.x===5&&s.y===3&&!busy')
-        for n in range(6):
+        for n in range(5):
             page.locator('#cityServices button').last.click()
             wait('s.guard&&!busy')
             page.locator('#cityServices button').first.click()

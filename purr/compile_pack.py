@@ -9,6 +9,22 @@ def build(source):
             data=z.read(name+'.svg').decode()
             ET.fromstring(data)
             return data
+        motion={}
+        out=Path(__file__).with_name('ember')
+        for action in ['idle','walk','attack']:
+            frames=[]
+            for frame in range(8):
+                variants=set()
+                for path in range(1,11):
+                    for stage in range(1,5):
+                        g=ET.fromstring(svg(f'characters/path_{path}/stage_{stage}/{action}_{frame}'))[1]
+                        variants.add((g.get('transform'),g[0].get('d'),g[2].get('d')))
+                assert len(variants)==1
+                frames.append(variants.pop())
+            motion[action]=frames
+        (out/'motions.js').write_text('const motions='+json.dumps(motion)+';')
+        for cue in ['attack','heal','loot','portal','step','click']:
+            (out/(cue+'.wav')).write_bytes(z.read('audio/'+cue+'.wav'))
         data={}
         for slot,names in [('weapon',WEAPONS),('armor',ARMORS),('accessory',ACCESSORIES)]:
             for i,name in enumerate(names,1):

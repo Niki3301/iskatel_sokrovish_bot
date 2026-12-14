@@ -4,7 +4,7 @@ let storage, ysdk, paused=false, started=false, slot;
 const gameURL=isYa?'https://purr-rebirth-alpha.onrender.com':'';
 function pauseGame(value){
   paused=value;
-  if(value){target=null;routeState()}
+  if(value){releaseKeys();target=null;routeState()}
   if(audio&&soundOn)(value?audio.suspend():audio.resume()).catch(()=>{});
   if(started)ysdk?.features?.GameplayAPI?.[value?'stop':'start']();
 }
@@ -13,16 +13,18 @@ let platformPaused=false;
 async function platformInit(){
   if(isYa){
     ysdk=await YaGames.init();
+    const lang=ysdk.environment?.i18n?.lang;
+    document.documentElement.lang=['ru'].includes(lang)?lang:'ru';
     ysdk.on('game_api_pause',()=>{platformPaused=true;pauseGame(true)});
     ysdk.on('game_api_resume',()=>{platformPaused=false;pauseGame(document.hidden)});
-    storage=await ysdk.getStorage();
+    try{storage=await ysdk.getStorage()}catch{storage=window.localStorage}
     slot=storage.getItem('purr.slot');
     if(!slot){
       slot=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
       storage.setItem('purr.slot',slot);
     }
   }else{
-    window.Telegram?.WebApp?.ready();
+
     window.Telegram?.WebApp?.expand();
     try{storage=window.localStorage}catch{}
   }
@@ -32,6 +34,7 @@ function remember(v){
   const copy=v.checkpoint;
   delete v.checkpoint;
   let saved=false;
+  if(persistent&&storage){try{storage.removeItem(saveName)}catch{}}
   if(copy&&storage){
     try{storage.setItem(saveName,JSON.stringify(copy));saved=true}catch{}
   }
@@ -53,7 +56,11 @@ function lost(){
 }
 async function boot(){
   try{
-    await platformInit();
+    const visuals=['hero','scenery','actors'].map(id=>{
+      sheet(id);
+      return art.get(id).decode().catch(()=>{});
+    });
+    await Promise.all([platformInit(),loadRealm()]);
     let checkpoint=null;
     try{checkpoint=JSON.parse(storage?.getItem(saveName)||'null')}catch{}
     const r=await request('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkpoint})});
@@ -67,8 +74,10 @@ async function boot(){
       }
       throw Error();
     }
+    await Promise.all(visuals);
     s=remember(await r.json());render();drawEndgame();$('msg').textContent='';
     started=true;
+    if(!isYa)window.Telegram?.WebApp?.ready();
     ysdk?.features?.LoadingAPI?.ready();
     pauseGame(document.hidden||platformPaused);
     pollWorld();
@@ -82,7 +91,7 @@ function icon(key,width=38){
   return image;
 }
 const zones=['cradle','forest','valley','city','ash','ice','ruins','under','exile','forbidden','ancient','ascended'];
-const titles=['Зелёная колыбель','Шепчущий лес','Долина золотых когтей','Город тысячи крыш','Пепельные пустоши','Ледяные территории','Затонувшие руины','Подземное королевство','Земли изгнанников','Запретная территория','Древние владения','Земли высших существ'];
+const titles=['Зелёная колыбель','Шепчущий лес','Долина забытых когтей','Город тысячи крыш','Пепельные пустоши','Ледяные территории','Затонувшие руины','Подземное королевство','Земли изгнанников','Запретная территория','Древние владения','Земли высших существ'];
 function goal(){
   if(!s.hp)return ['Вернуться к костру',0,0];
   switch(s.region){
@@ -114,7 +123,9 @@ function routePanel(){
   const [name,x,y,key,max,id]=goal(),panel=$('route'),ev=evolution(s);
   const close=Math.abs(x-s.x)+Math.abs(y-s.y)<=1;
   panel.replaceChildren();
-  const pic=icon(key?'boss'+id:'cat'+(ev.path||1)+'-'+(ev.stage+1),52);
+  const speaker=cast.findIndex(n=>n.zone===s.region&&n.x===x&&n.y===y);
+  const boss=key&&realm.bosses.find(b=>b.key===key);
+  const pic=boss?tile(boss.id,true):speaker>=0?portrait(speaker):icon(key?'boss'+id:'cat'+(ev.path||1)+'-'+(ev.stage+1),52);
   if(pic)panel.append(pic);
   let title=document.createElement('strong');
   title.textContent=name+(key?' · '+s[key]+'/'+max:'');
@@ -139,15 +150,15 @@ function routePanel(){
 }
 let flash=null;
 const particles=new Map();
-function effect(x,y,damage){
+function effect(x,y,damage,contact){
   if(reduced)return;
-  flash={x,y,damage,time:performance.now(),type:zones.indexOf(s.region)%8+1};
+  flash={x,y,damage,at:contact?[contact.a,contact.b]:null,time:performance.now(),type:zones.indexOf(s.region)%8+1};
 }
 function drawEffect(){
   if(!flash)return;
   const age=(clock-flash.time)/720;
   if(age>=1){flash=null;return}
-  const [x,y]=iso(flash.x,flash.y),key='fx'+flash.type+'-'+Math.floor(age*8);
+  const [x,y]=flash.at||iso(flash.x,flash.y),key='fx'+flash.type+'-'+Math.floor(age*8);
   if(!particles.has(key))particles.set(key,icon(key,96));
   const img=particles.get(key);
   g.save();g.globalAlpha=Math.min(1,(1-age)*3);
@@ -167,7 +178,8 @@ function changeZoom(){
 function paint(){
   const [x,y]=iso(visual.x,visual.y);
   if(!c.clientHeight)return;
-  const scale=Math.min(2,window.devicePixelRatio||1);
+  const budget=quality==='high'?3200000:quality==='low'?480000:1450000;
+  const scale=Math.min(quality==='low'?1:2,window.devicePixelRatio||1,Math.sqrt(budget/(c.clientWidth*c.clientHeight)));
   const w=Math.round(c.clientWidth*scale),h=Math.round(c.clientHeight*scale);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const fit=Math.min(w/900,h/600);
@@ -181,6 +193,7 @@ function paint(){
     g.strokeStyle='#ffed9f';g.lineWidth=2;g.beginPath();g.ellipse(tx,ty,18,9,0,0,Math.PI*2);g.stroke();
   }
   if(!reduced)drawEffect();
-  atmosphere();
+  if(quality!=='low')atmosphere();
+  weather();
   g.restore();
 }

@@ -1,0 +1,211 @@
+let realm,locals=[],localBoss=null,supply=0,ladder=[],marketRows=[];
+const shades={russet:'',snow:'#dce3da',smoke:'#6d7790',honey:'#daa44d'};
+const elements={fire:'Огонь',ice:'Лёд',storm:'Гроза'};
+const statusNames={stun:'Оглушение',slow:'Замедление',poison:'Яд',bleed:'Кровотечение',burn:'Ожог'};
+const signs={claw:'Рывок · +12',renew:'Опека · щит и лечение',shadow:'Уход в тень',mystic:'Поток · +5 и энергия',tracker:'Засада · щит и +4',alchemy:'Противоядие',artisan:'Полевой ремонт',beast:'Бешенство · +16',lord:'Приказ · запасной блок',anomaly:'Разлом · щит и +6'};
+const habits={guard:'Защита',attack:'Напор',help:'Забота',make:'Мастерство',fish:'Терпение',donate:'Щедрость',steal:'Хитрость',sway:'Влияние',scout:'Любопытство',leave:'Независимость',wardens:'Верность',wanderers:'Свобода'};
+const closeTo=(x,y)=>Math.abs(s.x-x)+Math.abs(s.y-y)<=1;
+function regionButton(parent,label,fn,cls=''){
+ const b=document.createElement('button');b.textContent=label;b.className=cls;
+ b.onclick=typeof fn==='function'?fn:()=>act(fn);parent.append(b);return b;
+}
+function info(parent,message,tag='p'){
+ const el=document.createElement(tag);el.textContent=message;parent.append(el);return el;
+}
+function navigateTo(x,y){
+ if(s.embers.lane!==null){tab('play');return}
+ tab('play');releaseKeys();target={x,y};follow();
+}
+function tile(slot,boss=false){
+ const el=document.createElement('span');el.className=boss?'bestiary':'villager';
+ const cols=boss?4:6;
+ el.style.backgroundPosition=(slot%cols*100/(cols-1))+'% '+(Math.floor(slot/cols)*100/(boss?3:2))+'%';
+ return el;
+}
+async function loadRealm(){
+ const r=await fetch('ember/world.json');
+ if(!r.ok)throw Error('World data unavailable');
+ realm=await r.json();
+ for(const n of realm.people.slice(5)){
+  cast.push({...n,hz:240+n.id%7*48,notes:[1,1+n.id%4*.09,.9,1.1+n.id%3*.15],lines(v){
+   const job=v.jobs[n.id],mat=realm.materials[zones.indexOf(n.zone)];
+   if(job==='steal')return [['Я знаю, кто унёс наши запасы. За тобой следили.','Что теперь?'],['Теперь нам придётся просить о помощи соседей.']];
+   if(job)return [['Ты сдержал слово. Хочешь знать, что я скрываю?','Слушаю'],[n.secret]];
+   return [[n.story,'Чем помочь?'],['Нужен материал «'+mat+'». На западе есть залежи. Если торопишься, оплати работу местных.']];
+  }});
+ }
+}
+function refreshRegion(){
+ locals=realm.people.filter(n=>n.zone===s.region&&n.id>=5);
+ localBoss=realm.bosses.find(b=>b.zone===s.region&&b.id>=9&&!s.rivals.includes(b.key));
+}
+function addPeople(objects){
+ for(const n of locals)objects.push({x:n.x,y:n.y,npc:true,name:n.name,actor:n.id});
+ if(localBoss)objects.push({x:-5,y:-5,wolf:true,enemy:localBoss.key,optional:true,name:localBoss.name});
+}
+function mapExtras(){
+ let [x,y]=iso(-6,1);
+ if(sheet('scenery')){
+   sprite(g,'scenery',6,x,y,40);
+   sprite(g,'scenery',5,...iso(0,8),60);
+   return;
+ }
+ g.save();g.translate(x,y);
+ ellipse(0,0,20,7,'#25393277');
+ for(let i=-1;i<=1;i++){
+   const h=i?16:27,a=i*9;
+   g.fillStyle=['#7dd9c7','#a2f5e1','#56b7be'][i+1];
+   g.beginPath();g.moveTo(a-5,0);g.lineTo(a-6,-h*.7);g.lineTo(a,-h);g.lineTo(a+6,-h*.65);g.lineTo(a+4,0);g.fill();
+   g.fillStyle='#17576e88';g.beginPath();g.moveTo(a,0);g.lineTo(a,-h);g.lineTo(a+6,-h*.65);g.lineTo(a+4,0);g.fill();
+ }
+ g.restore();
+ [x,y]=iso(0,8);
+ for(let i=-1;i<2;i++){g.fillStyle='#895b33';g.fillRect(x-19,y+i*6,39,5);g.fillStyle='#d2a864';g.fillRect(x-19,y+i*6,39,1)}
+ ellipse(x,y-8,3,4,'#e77e54');
+}
+function routeLink(root,n,title,action){
+ const row=document.createElement('div');row.className='location';
+ if(n)row.append(n);
+ info(row,title,'span');
+ regionButton(row,'Идти',action);
+ root.append(row);
+}
+function regionalMenu(){
+ const area=$('localMap'),idx=zones.indexOf(s.region);
+ area.replaceChildren();
+ const count=Object.keys(s.jobs).length;
+ info(area,'Исследовано '+s.explored.length+'/12 · поручений '+count+'/18');
+ for(const n of realm.people.filter(n=>n.zone===s.region)){
+  const mark=s.jobs[n.id]?' · '+(s.ties[n.id]<0?'недоверие':'союзник'):'';
+  routeLink(area,portrait(n.id),n.name+' · '+n.role+mark,()=>navigateTo(n.x,n.y));
+ }
+ routeLink(area,null,realm.materials[idx]+' · сбор',()=>navigateTo(-6,1));
+ routeLink(area,null,'Пристань · рыбалка',()=>navigateTo(0,8));
+ if(localBoss){routeLink(area,tile(localBoss.id,true),'Логово · '+localBoss.name,()=>navigateTo(-5,-5));info(area,localBoss.story,'small')}
+ for(const b of realm.bosses.filter(b=>b.zone===s.region&&b.id<=8)){
+   routeLink(area,tile(b.id,true),b.name+(s[b.key]===0?' · побеждён':''),()=>navigateTo(...(b.id===8?[6,5]:b.id===0?[6,4]:[5,3])));
+   info(area,b.story,'small');
+ }
+}
+function settlement(){
+ const panel=$('supply');
+ panel.textContent='Припасы региона · '+supply+(supply>0?' · у костра можно получить траву раз в день':' · помоги жителям пополнить запас');
+}
+function drawRegion(){
+ const box=$('interact');box.replaceChildren();
+ const idx=zones.indexOf(s.region),mat=realm.materials[idx],amount=s.stock[s.region]||0;
+ const camp=closeTo(0,0),near=locals.find(n=>closeTo(n.x,n.y));
+ if(!s.hp||s.embers.lane!==null)return;
+ if(near&&!s.jobs[near.id]){
+   regionButton(box,'Отдать материал · '+mat,{kind:'errand',npc:near.id,method:'make'}).disabled=!amount;
+   regionButton(box,'Оплатить · '+(8+idx*2),{kind:'errand',npc:near.id,method:'donate'}).disabled=s.coins<8+idx*2;
+   if(s.reputation>=10||s.skills.includes('lord'))regionButton(box,'Уговорить соседей',{kind:'errand',npc:near.id,method:'sway'});
+   regionButton(box,'Присвоить припасы · −3 репутации',{kind:'errand',npc:near.id,method:'steal'});
+   if(!amount)regionButton(box,'К залежам',()=>navigateTo(-6,1));
+ }
+ if(closeTo(-6,1))timed(box,'Собрать · '+mat+' · 8 энергии',s.region,'prospect');
+ if(closeTo(0,8))timed(box,'Ловить рыбу · 6 энергии','fish','fish');
+ if(camp&&(amount||s.wear||s.stock.fish)){
+   const d=document.createElement('details');box.append(d);info(d,'Мастерская у костра','summary');
+   info(d,mat+' ×'+amount+' · рыба ×'+(s.stock.fish||0));
+   if(s.wear)regionButton(d,'Ремонт · '+(1+Math.floor(s.wear/3))+' монет',{kind:'repair'});
+   if(s.stock.fish)regionButton(d,'Сварить зелье из рыбы',{kind:'cook'});
+   if(amount){
+     info(d,'Руна или окраска за 1 материал');
+     for(const [id,title] of Object.entries(elements))if(id!==s.element)regionButton(d,title,{kind:'rune',element:id});
+     for(const [color,title] of Object.entries({snow:'Снег',smoke:'Дым',honey:'Мёд'}))if(color!==s.dye)regionButton(d,title,{kind:'dye',color});
+   }
+ }
+ if(camp&&s.dye!=='russet')regionButton(box,'Снять окраску',{kind:'dye',color:'russet'});
+ const side=localBoss&&closeTo(-5,-5);
+ const boss=side?localBoss:realm.bosses.slice(0,8).find(b=>b.zone===s.region&&s[b.key]&&closeTo(...(b.id?[5,3]:[6,4]))&&(b.id!==1||s.ash_mark));
+ if(side){
+  regionButton(box,'Атаковать · '+(s.lairs[boss.key]??boss.hp)+' HP',{kind:'challenge'},'primary');
+  if(locals.some(n=>s.ties[n.id]>0))regionButton(box,'Заключить мир · 2 материала',{kind:'seal'}).disabled=amount<2;
+ }
+ if(boss){
+  const turn=(s.turns[boss.key]||0)+1;
+  const hp=side?s.lairs[boss.key]??boss.hp:s[boss.key];
+  const row=document.createElement('div');row.className='location';row.append(tile(boss.id,true));
+  info(row,boss.name+' · фаза '+(hp*2<=boss.hp?2:1)+' · слабость: '+elements[boss.weak]+(turn%3===0?' · '+boss.move+'!':''),'span');
+  box.prepend(row);
+ }
+ if(boss||Array.from($('near').querySelectorAll('button')).some(b=>b.textContent.startsWith('Атаковать')&&!b.textContent.includes('общего'))){
+  const bar=document.createElement('div');bar.className='combat';box.append(bar);
+  if(!s.guard&&!s.dodge)regionButton(bar,'Уклонение · '+(s.skills.includes('shadow')?12:18),{kind:'dodge'});
+  if(s.dodge)info(bar,'Следующий удар будет отражён','small');
+  regionButton(bar,'Отступить',{kind:'retreat'});
+  if(s.technique)info(bar,signs[s.technique],'small');
+  else if(s.skills.length){
+   const d=document.createElement('details');box.append(d);info(d,'Приёмы · 15 энергии','summary');
+   for(const skill of s.skills)regionButton(d,signs[skill],{kind:'technique',skill}).disabled=s.energy<15;
+  }
+ }
+ if(Object.keys(s.ailments).length)info(box,Object.keys(s.ailments).map(k=>statusNames[k]).join(' · '));
+}
+function timed(box,label,key,kind){
+ const b=regionButton(box,label,{kind});b.dataset.until=s.timers[key]||0;b.dataset.label=label;
+ refreshTimer(b);
+}
+function refreshTimer(b){
+ const left=Math.ceil(+b.dataset.until-Date.now()/1000);
+ b.disabled=left>0;
+ b.textContent=b.dataset.label+(left>0?' · '+left+' с':'');
+}
+setInterval(()=>{if(!document.hidden&&!paused)document.querySelectorAll('[data-until]').forEach(refreshTimer)},1000);
+function fillRecord(){
+ const r=$('record');r.replaceChildren();
+ const traits=Object.entries(s.styles).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=1.6).slice(0,3).map(([k])=>habits[k]||k);
+ info(r,'Репутация '+s.reputation+' · износ '+s.wear+'/30');
+ if(traits.length)info(r,'Привычки · '+traits.join(', '));
+ if(s.element)info(r,'Стихия · '+elements[s.element]);
+ for(const [a,b,n] of [['claw','renew','Стальной коготь'],['shadow','tracker','Ночной дозор'],['mystic','alchemy','Эфирный целитель']]){
+  if(s.skills.includes(a)&&s.skills.includes(b)){info(r,'Сочетание · '+n);break}
+ }
+ const stock=$('resources');stock.replaceChildren();
+ for(const [z,count] of Object.entries(s.stock))if(count)info(stock,(z==='fish'?'Серебрянка':realm.materials[zones.indexOf(z)])+' ×'+count);
+ for(const d of (s.deals||[]).slice().reverse())info(stock,d.side==='swap'?'Обмен · '+d.item+' → '+d.received:(d.side==='sell'?'Продано':'Куплено')+' · '+d.item+' · '+d.price);
+ const log=$('decisions');log.replaceChildren();
+ for(const ev of s.chronicle.slice().reverse())info(log,new Date(ev.time*1000).toLocaleDateString('ru')+' · '+ev.text);
+ if(!log.children.length)info(log,'Здесь останется история твоих решений.');
+}
+function drawStandings(){
+ const root=$('ranking');root.replaceChildren();
+ for(const [i,p] of ladder.entries())info(root,(i+1)+'. '+p.name+' · '+p.rating);
+ if(!ladder.length)info(root,'Первые места откроются после дуэлей.');
+}
+
+let exchangeKey='';
+function exchangeUI(swap,players){
+ const el=$('exchange');
+ const items=s.loot.filter(x=>!Object.values(s.equipped_loot).includes(x.id));
+ const key=JSON.stringify([swap,items,players.map(x=>[x.id,x.name]),s.region]);
+ if(exchangeKey===key)return;
+ exchangeKey=key;
+ const old=el.querySelector('select')?.value;
+ el.replaceChildren();
+ const label=x=>x.name+' · '+x.rarity+' +'+x.bonus;
+ if(swap){
+  el.open=true;
+  info(el,'Обмен с '+swap.names[1],'summary');
+  for(const [i,x] of swap.items.entries())info(el,(i?'Получишь · ':'Отдашь · ')+(x?label(x):'Ожидается выбор')+(swap.yes[i]?' · подтверждено':''));
+  if(swap.items.every(Boolean)&&!swap.yes[0])regionButton(el,'Подтвердить обмен',()=>submit({kind:'swap_confirm',rev:swap.rev}),'primary');
+  regionButton(el,'Отменить обмен',()=>submit({kind:'swap_cancel',rev:swap.rev}));
+ }else{
+  info(el,'Прямой обмен','summary');
+  if(!players.length){info(el,'Нужен второй игрок в этом регионе.');return}
+ }
+ if(!items.length){info(el,'Для обмена нужна вещь из добычи. Сними её с персонажа.');return}
+ const select=document.createElement('select');select.setAttribute('aria-label','Предмет для обмена');
+ for(const item of items)select.add(new Option(label(item),item.id));
+ if(items.some(x=>x.id===old))select.value=old;
+ el.append(select);
+ if(swap)regionButton(el,'Изменить предложение',()=>submit({kind:'swap_edit',item:select.value,rev:swap.rev}));
+ else for(const p of players)regionButton(el,'Предложить · '+p.name,()=>submit({kind:'swap_open',id:p.id,item:select.value}));
+ info(el,'Меняйтесь по одной вещи. Любая замена снимает оба подтверждения. Без ответа обмен отменится через 2 минуты.','small');
+ async function submit(a){
+  if(busy)return;
+  await act(a);
+  await pollWorld();
+ }
+}

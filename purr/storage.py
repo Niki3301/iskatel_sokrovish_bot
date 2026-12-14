@@ -4,7 +4,19 @@ from threading import Lock, BoundedSemaphore
 import os, sqlite3
 
 URL=os.getenv('DATABASE_URL')
+catalog={}
+def seed(conn):
+    if not catalog or conn.execute('SELECT COUNT(*) FROM item_types').fetchone()[0]:return
+    for slot,names in catalog.items():
+        for i,name in enumerate(names,1):
+            conn.execute('INSERT INTO item_types VALUES (?,?,?) ON CONFLICT DO NOTHING',(slot,i,name))
+
 schema=(
+    'CREATE TABLE IF NOT EXISTS swaps (first_id TEXT PRIMARY KEY,second_id TEXT UNIQUE NOT NULL,details TEXT NOT NULL,expires BIGINT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS item_types (slot TEXT, ordinal INTEGER,name TEXT NOT NULL, PRIMARY KEY(slot,ordinal))',
+    'CREATE TABLE IF NOT EXISTS history (id TEXT PRIMARY KEY, actor TEXT NOT NULL, details TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS region_supply (zone TEXT PRIMARY KEY, balance INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS standings (id TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS players (token TEXT PRIMARY KEY,state TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS market (id TEXT PRIMARY KEY,seller TEXT NOT NULL,item TEXT NOT NULL,price INTEGER NOT NULL)'
 )
@@ -31,7 +43,9 @@ def postgres_pool():
             conn=candidate.getconn()
             try:
                 with conn:
+                    Postgres(conn).execute('BEGIN IMMEDIATE')
                     for sql in schema:Postgres(conn).execute(sql)
+                    seed(Postgres(conn))
             except Exception:
                 candidate.closeall()
                 raise
@@ -43,7 +57,12 @@ def postgres_pool():
 def database(path):
     if not URL:
         with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
-            for sql in schema:conn.execute(sql)
+            if conn.execute("PRAGMA user_version").fetchone()[0]<2:
+                with init_lock,conn:
+                    conn.execute('BEGIN IMMEDIATE')
+                    for sql in schema:conn.execute(sql)
+                    seed(conn)
+                    conn.execute("PRAGMA user_version=2")
             yield conn
         return
     with slots:
