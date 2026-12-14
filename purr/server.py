@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Lock
 from urllib.parse import urlparse
 ROOT=Path(__file__).resolve().parent
-DB=ROOT/'world.db'
+DB=Path(os.environ.get('PURR_DB_PATH',str(ROOT/'world.db')))
 lock=Lock()
 hits={}
 def db():
@@ -15,6 +15,7 @@ def db():
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 def act(s,a):
+    s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
     if k=='move':
         dx,dy=a.get('dx'),a.get('dy')
@@ -29,10 +30,19 @@ def act(s,a):
         elif v=='steal':
             s['shadow']+=2;s['coins']+=5;s['events'].append('Лиска запомнила кражу.')
         else:s['events'].append('Ты оставил Лиску одну.')
+    elif k=='gather' and (x,y) in [(1,3),(-4,-2),(5,4)] and [x,y] not in s['herbs']:
+        s['herbs'].append([x,y]);s['inventory'].append('Лечебная трава');s['xp']+=3
+    elif k=='heal' and 'Лечебная трава' in s['inventory'] and s['hp']<100:
+        s['inventory'].remove('Лечебная трава');s['hp']=min(100,s['hp']+30)
+    elif k=='craft' and abs(x)+abs(y)<=1 and 'Клык' in s['inventory'] and not s['weapon']:
+        s['inventory'].remove('Клык');s['weapon']='Костяной коготь';s['craft']+=1;s['xp']+=10;s['events'].append('Создан костяной коготь.')
+    elif k=='guard' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0 and not s['guard']:
+        s['guard']=1
     elif k=='attack' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0:
-        s['wolf']=max(0,s['wolf']-12);s['power']+=1
-        if s['wolf']:s['hp']=max(0,s['hp']-9)
-        else:s['coins']+=8;s['inventory'].append('Клык');s['events'].append('Лесной зверь побеждён.')
+        s['wolf']=max(0,s['wolf']-(18 if s['weapon'] else 12));s['power']+=1
+        if s['wolf']:s['hp']=max(0,s['hp']-(3 if s['guard'] else 9))
+        else:s['xp']+=25;s['coins']+=8;s['inventory'].append('Клык');s['events'].append('Лесной зверь побеждён.')
+        s['guard']=0
     elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100
     else:raise ValueError()
     return s
@@ -51,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.1.1'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.2.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
