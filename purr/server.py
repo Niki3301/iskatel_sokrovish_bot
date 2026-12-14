@@ -1,4 +1,5 @@
-import exchange
+import exchange, caravan
+import moon
 import hmac, re, storage, realm
 from build import yandex, ember_pack, promo_pack, ASSETS
 import json, os, secrets, time
@@ -92,7 +93,9 @@ def act(s,a):
         bonuses['weapon']=bonuses.get('weapon',0)+realm.extra_damage(s,key)
     if s.get('dodge') and isinstance(k,str) and k.endswith('guard'):raise ValueError()
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_guardian','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
-    if k in realm.ACTIVE:realm.use(s,a)
+    if k in ('moon_start','moon_turn'):moon.run(s,a)
+    elif s.get('moon'):raise ValueError()
+    elif k in realm.ACTIVE:realm.use(s,a)
     elif k in ('ember_start','ember_hit','ember_stop'):
         e=s['embers']
         if s['region']!='cradle' or abs(x)+abs(y)>1 or not s['hp']:raise ValueError()
@@ -529,7 +532,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.33.2','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.34.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -541,6 +544,7 @@ class Handler(BaseHTTPRequestHandler):
             with db() as c:
                 row=c.execute('SELECT balance FROM region_supply WHERE zone=?',(s['region'],)).fetchone()
                 result['swap']=exchange.view(c,t)
+                result['convoy']=caravan.view(c,s)
                 result['supply']=row[0] if row else 0
                 result['leaders']=[dict(name=name,rating=rating) for name,rating in c.execute('SELECT name,rating FROM standings ORDER BY rating DESC LIMIT 10')]
                 if s['region']=='city':
@@ -704,7 +708,8 @@ class Handler(BaseHTTPRequestHandler):
                         s['step_at']=now
                     prior=s.get('chronicle',[])
                     last=prior[-1]['id'] if prior else None
-                    s=act(s,a)
+                    if a.get('kind') in ('caravan_give','caravan_claim'):caravan.run(c,migrate(s),a)
+                    else:s=act(s,a)
                     if s['chronicle'] and s['chronicle'][-1]['id']!=last:
                         event=s['chronicle'][-1]
                         c.execute('INSERT INTO history VALUES (?,?,?)',(event['id'],s['public_id'],json.dumps(event)))

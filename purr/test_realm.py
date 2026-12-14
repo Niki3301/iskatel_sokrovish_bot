@@ -113,6 +113,27 @@ class LiveWorld(unittest.TestCase):
             self.assertEqual(self.call(b,'/act',kind='rest')[1]['inventory'].count('Лечебная трава'),1)
         with server.db() as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM history').fetchone()[0],1)
 
+    def test_caravan(self):
+        a=self.player(inventory=['Лечебная трава'])
+        b=self.player(stock={'fish':1})
+        zone=self.call(a,'/world')[1]['convoy']
+        data=dict(day=zone['day'],zone='cradle')
+        give=lambda p,item:self.call(p,'/act',kind='caravan_give',item=item,**data)[0]
+        claim=lambda p:self.call(p,'/act',kind='caravan_claim',**data)[0]
+        self.assertEqual(give(a,'herb'),200)
+        self.assertEqual(claim(a),400)
+        self.assertEqual(give(a,'herb'),400)
+        self.assertEqual(give(b,'fish'),200)
+        self.assertEqual(self.call(a,'/world')[1]['supply'],1)
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(claim,[a,a])),[200,400])
+        self.assertEqual(claim(b),200)
+        self.assertEqual(claim(self.player()),400)
+        for player in [a,b]:
+            state=self.call(player)[1]
+            self.assertEqual((state['xp'],state['coins'],state['essence']),(6,12,1))
+            self.assertFalse(state['inventory'] or state['stock'].get('fish'))
+
     def test_single_sale(self):
         item=dict(id='test-item',name='Талисман',slot='accessory',bonus=1)
         owner=self.player(region='city',loot=[item])

@@ -1,13 +1,73 @@
 // One reusable layer for the current region. Never allocate per-frame tile surfaces.
 let terrain=null,terrainRegion='';
+// All terrain detail is sampled once per biome, independently of frame cadence.
+function meadow(ctx){
+ const ix=zones.indexOf(s.region);
+ let seed=92731+ix*7143;
+ const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+ const greens=['#659557','#38674f','#b1985e','#a8a198','#735548','#bbd9ed','#377778','#4d4264','#908356','#4b3460','#a7945d','#7376ae'];
+ const light=['#d4e86c','#98d97f','#ffe39a','#ffddbb','#ff9359','#ffffff','#88fcf8','#b589ff','#f9cd85','#ef96f5','#fff59e','#cbd4ff'][ix];
+ const ground=greens[ix],lush=ix<3||ix===8||ix===10;
+ ctx.save();ctx.beginPath();ctx.moveTo(450,64);ctx.lineTo(875,285);ctx.lineTo(450,506);ctx.lineTo(25,285);ctx.closePath();ctx.clip();
+ ctx.fillStyle=ground;ctx.fillRect(20,60,860,450);
+ for(let n=0;n<240;n++){
+   const x=rnd()*850+25,y=64+rnd()*440,r=20+rnd()*90;
+   const a=ctx.createRadialGradient(x,y,0,x,y,r);
+   a.addColorStop(0,n%3?'#152a344f':light+'85');a.addColorStop(1,ground+'00');
+   ctx.fillStyle=a;ctx.fillRect(x-r,y-r,2*r,2*r);
+ }
+ // Curving track with a soft verge, side paths to the camp and the village.
+ ctx.save();ctx.translate(450,285);ctx.scale(1,.52);ctx.lineCap='round';
+ for(const [size,color] of [[87,'#3e291624'],[78,'#55382047'],[72,'#b79062'],[66,ix===5?'#dce8eb':ix===3?'#c8b4a1':'#c7a26e'],[47,'#ffe0a34a']]){
+   ctx.lineWidth=size;ctx.strokeStyle=color;
+   ctx.beginPath();ctx.moveTo(-235,-235);ctx.bezierCurveTo(-119,-90,-65,-98,0,0);
+   ctx.bezierCurveTo(73,99,118,96,235,235);ctx.stroke();
+   ctx.lineWidth=size*.52;ctx.beginPath();ctx.moveTo(24,28);ctx.quadraticCurveTo(18,80,-32,117);ctx.stroke();
+ }
+ ctx.restore();
+ for(let i=0;i<8100;i++){
+   const x=25+rnd()*850,y=64+rnd()*442;
+   if(Math.abs(x-450)/425+Math.abs(y-285)/221>1)continue;
+   const dx=x-450,dy=(y-285)/.52;
+   const road=Math.abs(dy-dx+13*Math.sin(dx*.026))<50||Math.abs(dx+(dy-80)*.65-6)<31&&dy>24&&dy<128;
+   ctx.fillStyle=(road?['#fff1bd52','#714b2e30']:['#101e3436',light+'60'])[i%2];
+   const w=1+rnd()*3;
+   ctx.beginPath();ctx.ellipse(x,y,w,w*.38,0,0,7);ctx.fill();
+   if(road||i%4)continue;
+   if(lush){
+     ctx.strokeStyle=i%8?'#284e32aa':light+'ad';ctx.lineWidth=.78;ctx.beginPath();
+     for(let j=-1;j<=1;j++){ctx.moveTo(x,y);ctx.lineTo(x+j*2+rnd(),y-2-rnd()*3)}
+     ctx.stroke();
+   }
+   if(i%44===0&&ix!==3)sprite(ctx,'scenery',lush?13:14,x,y,8+rnd()*12);
+ }
+ for(const [tx,ty] of [[0,0],[8,0],[-8,0],[-5,-5],[0,8]]){
+   const [x,y]=iso(tx,ty);
+   const a=ctx.createRadialGradient(x,y,0,x,y,52);
+   a.addColorStop(0,tx?'#54f5fc7d':'#ffcb5eb0');a.addColorStop(1,'#fef8c800');
+   ctx.fillStyle=a;ctx.fillRect(x-52,y-52,104,104);
+ }
+ ctx.restore();
+}
+function trail(){
+ if(!target||!visual)return;
+ let {x,y}=s;
+ g.save();g.fillStyle='#fff5bd';g.strokeStyle='#503d2e88';
+ for(let n=0;n<32&&(x!==target.x||y!==target.y);n++){
+   const dx=target.x-x,dy=target.y-y;
+   if(Math.abs(dx)>=Math.abs(dy))x+=Math.sign(dx);else y+=Math.sign(dy);
+   const [u,v]=iso(x,y);
+   g.beginPath();g.ellipse(u,v,3.7,2.6,0,0,7);g.fill();g.stroke();
+ }
+ g.restore();
+}
 function makeTiles(g){
- const ellipse=(x,y,w,h,fill)=>{g.fillStyle=fill;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()};
- for(let x=-8;x<=8;x++)for(let y=-8;y<=8;y++){let [a,b]=iso(x,y);g.fillStyle=(Math.abs(y)<=1||Math.abs(x-2)<=0&&y>=0&&y<=3)?['#cead79','#d5ba85','#d6b479'][Math.abs(x+y)%3]:(s.region==='ash'?['#75635c','#88736a','#665852','#92786a']:s.region==='ruins'?["#427d80","#57999a","#396c75","#639b9b"]:s.region==='under'?["#50485e","#665b72","#423b50","#78677d"]:s.region==='exile'?["#a49a77","#b1a383","#8d896d","#b8a98c"]:s.region==='forbidden'?["#55485f","#6e536e","#453d52","#80667a"]:s.region==='ancient'?["#a99a6e","#c1b183","#93865d","#b5a477"]:s.region==='ascended'?["#777caa","#9298c5","#656b99","#a1a5cb"]:s.region==='ice'?['#c4e0eb','#e2f0f5','#aecedc','#d2e7ee']:s.region==='ash'?['#78605a','#916d5c','#685650','#a27a62']:s.region==='city'?['#b8b2a7','#c5beb0','#aaa69e','#d1c9b9']:s.region==='valley'?['#a8a27a','#b5ad83','#969b72','#bdb58b']:s.region==='forest'?['#588c65','#639970','#538760','#70a57b']:['#659c68','#74a468','#69995c','#78a96c'])[Math.abs(x*13+y*7)%4];g.beginPath();g.moveTo(a,b-13);g.lineTo(a+25,b);g.lineTo(a,b+13);g.lineTo(a-25,b);g.closePath();g.fill();g.strokeStyle=g.fillStyle;g.lineWidth=.65;g.stroke();ground(a,b,x,y,g,ellipse);if(Math.abs(y)>1&&(x*17+y*11)%7===0)plant(a,b,x*3+y,false,g);if(Math.abs(y)>2&&(x*13+y*7)%19===0)plant(a,b,x+y,true,g);if((x*7+y*13)%11===0){ellipse(a,b,7,3,'#628b51');ellipse(a-1,b-2,5,3,'#b9bca1')}}
+ meadow(g);
  for(const [x,y,t] of [[-2,-4,12],[2,-3,13],[-3,5,14],[6,-1,15],[3,6,12],[-5,6,13],[1,5,13],[-6,-2,14],[1,-7,14],[7,7,10]]){
    const [a,b]=iso(x,y);sprite(g,'scenery',t,a,b,t===15?32:t===10?43:23);
  }
  if(s.region!=='city'){
-   const grove=[[-8,-4],[-7,-1],[-6,0],[-8,2],[-7,6],[-5,7],[-2,7],[0,8],[6,-8],[8,-6],[8,3],[4,8]];
+   const grove=[[-8,-4],[-7,-5],[-6,-7],[-3,-7],[3,-7],[6,-6],[-7,4],[5,7],[-7,-1],[-6,-4],[-8,2],[-7,6],[-5,7],[-2,7],[-1,8],[6,-8],[8,-6],[8,3],[4,8]];
    for(const [x,y] of grove){const [a,b]=iso(x,y);const n=Math.abs(x*7+y);
    const variation=({ice:3,ruins:10,ash:11,under:11,ascended:2,ancient:10,exile:14,forbidden:2})[s.region]??(n%3===0?1:0);
    if(!sprite(g,'scenery',variation,a,b,76+n%17))pine(g,a,b,.74+n%5*.06,0)}
@@ -62,7 +122,10 @@ function setupEngine(){
    dirty=true;
  };
  addEventListener('keydown',e=>{
-   if(!s||paused||s.embers.lane!==null||$('play').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+   if(!s||s.moon||paused||s.embers.lane!==null||$('play').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+   if(e.code==='KeyQ'&&!e.repeat&&!busy&&!walk&&!s.guard&&!s.dodge&&s.hp&&s.energy>=(s.skills.includes('shadow')?12:18)&&points.some(p=>p.o.wolf&&p.o.enemy!=='raid'&&!p.o.dying&&closeTo(p.o.x,p.o.y))){
+     e.preventDefault();act({kind:'dodge'});return;
+   }
    if(e.code==='Space'&&!e.target.closest?.('button')){
      e.preventDefault();
      if(!e.repeat&&!busy&&!walk&&performance.now()-attackAt>300){

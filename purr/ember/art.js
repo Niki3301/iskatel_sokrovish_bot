@@ -54,7 +54,13 @@ function sceneArt(o,x,y,v){
    const b=realm.bosses.find(m=>m.key===o.enemy);
    if(b){id='monsters';slot=b.id;size=o.enemy==='raid'?76:70}
    else slot=({wolf:8,boar:9,forest_wolf:10,valley_beast:11,ash_guardian:13})[o.enemy]??8;
-   if(!reduced&&o.enemy===hitTarget&&hit>=0&&hit<220)dx=7*Math.sin(hit/220*Math.PI);
+   if(!reduced&&o.enemy===hitTarget&&hit>=0){
+     if(hit<160)dx=7*Math.sin(hit/160*Math.PI);
+     else if(!o.dying&&reaction&&hit<360){
+       const f=Math.sin((hit-160)/200*Math.PI)*.48;
+       dx=(reaction.x-x)*f;dy=(reaction.y-y)*f;
+     }
+   }
  }else if(o.npc){
    slot=o.actor?5+(o.actor-5)%3:o.name==='Кузнец Гром'?3:o.sage?1:s.region==='city'?2:s.region==='exile'?4:0;
  }else return false;
@@ -117,6 +123,14 @@ function motionIcon(){
 }
 const motionUrls=new Map();
 function feel(a,old,v){
+ if(['attack','challenge','raid_attack'].includes(a.kind)){
+   const harm=old.hp-v.hp;
+   const blocked=!!(old.guard||old.dodge)&&a.kind!=='raid_attack';
+   const [x,y]=iso(old.x,old.y);
+   reaction=(harm>0||blocked)?{x,y,at:performance.now()+180,zone:old.region,
+     protectedHit:blocked,text:(blocked?(old.dodge?'Уворот':'Блок'):'')+(harm>0?' −'+harm:'')}:null;
+   if(blocked)tone(760,380,.14,.09,'triangle',.18);
+ }
  const k=a.kind;
  if(k==='attack'||k==='challenge'||k==='raid_attack'){poseAction='attack';poseTime=performance.now();sample('attack')}
  if(k==='move'){poseAction='walk';poseTime=performance.now();sample('step',.085)}
@@ -125,4 +139,29 @@ function feel(a,old,v){
  if(v.region!==old.region)sample('portal');
  if(v.loot.length>old.loot.length)sample('loot');
  if(v.hp>old.hp)sample('heal');
+}
+
+// Project contact into world coordinates so the counterstrike follows the camera.
+let reaction=null;
+function counterEffect(){
+ if(!reaction)return;
+ const age=clock-reaction.at;
+ if(age>780||s.region!==reaction.zone){reaction=null;return}
+ if(age<0)return;
+ const {x,y,text,protectedHit}=reaction;
+ g.save();g.translate(x,y);g.globalAlpha=Math.min(1,(780-age)/280);
+ g.strokeStyle=protectedHit?'#a5edff':'#ffac83';
+ if(!reduced&&age<280){
+   const radius=21+age/13;
+   g.lineWidth=2;g.beginPath();g.arc(0,-23,radius,-2.5+age*.005,1.4+age*.005);g.stroke();
+   for(let i=0;i<6;i++){
+     const a=i*Math.PI/3+.1;
+     g.beginPath();g.moveTo(radius*Math.cos(a),-20+radius*Math.sin(a));
+     g.lineTo((radius+8)*Math.cos(a),-20+(radius+8)*Math.sin(a));g.stroke();
+   }
+ }
+ g.font='bold 15px system-ui';g.lineWidth=3;g.textAlign='center';
+ g.fillStyle=g.strokeStyle;g.strokeStyle='#261d2b';
+ const top=-44-(reduced?0:age*.035);
+ g.strokeText(text,0,top);g.fillText(text,0,top);g.restore();
 }

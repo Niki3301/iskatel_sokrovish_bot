@@ -19,6 +19,11 @@ function practiceMove(a){
   const v=structuredClone(s),k=a.kind,e=v.embers;
   const fail=()=>new Response(JSON.stringify({error:'Действие недоступно в тренировке'}),{status:400});
   if(!v.hp&&k!=='return_home')return fail();
+  if(k==='moon_start'||k==='moon_turn'){
+    if(!dreamMove(v,a))return fail();
+    return new Response(JSON.stringify(v));
+  }
+  if(v.moon)return fail();
   switch(k){
     case 'move':
       v.x+=a.dx;v.y+=a.dy;v.streak=0;break;
@@ -52,15 +57,17 @@ function practiceMove(a){
     case 'attack':{
       const foe=a.target||'wolf',wolf=foe==='wolf';
       if(!['wolf','boar'].includes(foe)||!v[foe]||!(wolf?closeTo(-3,2):closeTo(5,-3)))return fail();
-      v[foe]=Math.max(0,v[foe]-(v.weapon?18:12)-(v.guard?2:0));
+      v[foe]=Math.max(0,v[foe]-(v.weapon?18:12)-(v.guard?2:v.moons.cradle==='keep'&&!v.dodge?2:0));
       v.streak=v.last_foe===foe?(v.streak+1)%3:1;v.last_foe=foe;
-      if(v[foe])v.hp=Math.max(0,v.hp-(v.dodge?0:v.guard?3:wolf?9:12));
+      if(v[foe])v.hp=Math.max(0,v.hp-(v.dodge?0:v.guard?(v.moons.cradle==='free'?1:3):wolf?9:12));
       else{v.inventory.push(wolf?'Клык':'Шкура кабана');v.xp+=wolf?25:35;v.coins+=wolf?8:12;v.events.push(wolf?'Волк побеждён.':'Кабан побеждён.')}
+      if(v.streak===0&&v.hp){v.hp=Math.min(100,v.hp+4);v.energy=Math.min(100,v.energy+8)}
+      if(!v[foe]||!v.hp)v.streak=0;
       v.guard=0;v.dodge=false;break;
     }
     case 'gather':v.herbs.push([v.x,v.y]);v.inventory.push('Лечебная трава');break;
-    case 'craft':v.inventory.splice(v.inventory.indexOf('Клык'),1);v.weapon='Костяной коготь';break;
-    case 'heal':v.inventory.splice(v.inventory.indexOf('Лечебная трава'),1);v.hp=Math.min(100,v.hp+30);break;
+    case 'craft':if(!v.inventory.includes('Клык'))return fail();v.inventory.splice(v.inventory.indexOf('Клык'),1);v.weapon='Костяной коготь';break;
+    case 'heal':if(!v.inventory.includes('Лечебная трава'))return fail();v.inventory.splice(v.inventory.indexOf('Лечебная трава'),1);v.hp=Math.min(100,v.hp+30);break;
     case 'retreat':case 'return_home':v.x=v.y=v.guard=0;v.dodge=false;if(k==='return_home')v.hp=100;break;
     case 'rest':v.hp=v.energy=100;break;
     default:return fail();
@@ -74,4 +81,41 @@ function practicePanel(){
     $('route').hidden=done;
     if(done&&!$('restartPractice'))regionButton($('practice'),'Пройти ещё раз',()=>location.reload()).id='restartPractice';
   }
+}
+
+// Offline dream rules. Training never writes to the multiplayer profile.
+function dreamMove(v,a){
+ const m=v.moon,t=a.move;
+ if(a.kind==='moon_start'){
+   if(m||Math.abs(v.x)+Math.abs(v.y)>1||v.embers.lane!==null)return false;
+   v.moon={id:'tutorial',step:0,life:72,focus:0,perks:[],pattern:0,turn:0,wave:0,enemy:13,hp:32,phase:'fight'};
+   return true;
+ }
+ if(!m||a.step!==m.step||a.id!==m.id)return false;
+ if(t==='exit'){v.moon=null;return true}
+ if(m.phase==='fight'){
+   const heavy=moonHeavy(m);
+   let harm=heavy?22:7,damage=0;
+   if(t==='cut'){damage=m.perks.includes('thorn')?19:14;m.focus++}
+   else if(t==='parry'){damage=heavy?18:2;harm=heavy?0:4;if(heavy)m.focus+=2}
+   else if(t==='burst'&&m.focus===3){damage=32;harm=m.focus=0}
+   else return false;
+   m.focus=Math.min(3,m.focus);
+   m.hp=Math.max(0,m.hp-damage);m.turn++;
+   if(m.hp)m.life=Math.max(0,m.life-Math.max(0,harm-(m.perks.includes('frost')?3:0)));
+   if(!m.life)m.phase='lost';
+   if(!m.hp)m.phase=m.wave===2?'oath':'gift';
+ }else if(m.phase==='gift'&&['spring','thorn','frost'].includes(t)&&!m.perks.includes(t)){
+   m.perks.push(t);m.wave++;m.turn=0;m.hp=32+16*m.wave;m.enemy=m.wave===1?3:8;
+   if(t==='spring')m.life=Math.min(72,m.life+22);
+   m.phase='fight';
+ }else if(m.phase==='oath'&&['free','keep'].includes(t)){
+   m.first=!v.moons.cradle;
+   if(m.first){v.moons.cradle=t;v.xp+=24;
+     if(t==='free'){v.reputation+=2;v.inventory.push('Зелье восстановления')}
+     else v.essence+=2;
+   }
+   m.phase='won';
+ }else return false;
+ m.step++;return true;
 }

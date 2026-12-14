@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ -n "${DATABASE_URL:-}" ]]; then
+  echo 'Запусти тесты без DATABASE_URL' >&2
+  exit 1
+fi
+python -m unittest -q
+for suite in moon_test ember_test social_test smoke platforms interface_test performance_test; do
+  echo "Running $suite"
+  python "$suite.py"
+done
+python build.py
+python - <<'PY'
+from zipfile import ZipFile
+import build
+with ZipFile('PURR-Yandex.zip') as z:
+    assert z.testzip() is None
+    assert set(z.namelist())=={'index.html','practice.js','client.js','pack.js','ui.js','ui.css','engine.js',*build.ASSETS}
+    assert b'data-platform="ya"' in z.read('index.html')
+    print('Yandex client archive OK')
+PY

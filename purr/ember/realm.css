@@ -16,3 +16,6 @@
 #exchange select{display:block;width:100%;margin:12px 0;padding:10px;background:#132731;color:#fcefd7;border:1px solid #587772;border-radius:10px}
 #exchange small{display:block;margin:10px 0;color:#aed0d4}
 #exchange .primary{background:var(--gold);color:#27190b}
+#convoy{margin:7px 0}
+#cargo{font-size:14px;color:var(--mint)}
+#cargo button{margin:3px}

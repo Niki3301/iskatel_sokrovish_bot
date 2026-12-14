@@ -157,6 +157,15 @@ function refreshTimer(b){
 }
 setInterval(()=>{if(!document.hidden&&!paused)document.querySelectorAll('[data-until]').forEach(refreshTimer)},1000);
 function fillRecord(){
+ const book=$('moonBook');book.replaceChildren();
+ info(book,'Пройдено '+Object.keys(s.moons||{}).length+' из 12. Отдохни у костра в любом регионе, чтобы войти в сон.');
+ for(const [i,z] of zones.entries()){
+   const row=info(book,'','div');row.className='moonEntry';
+   const oath=s.moons?.[z];
+   if(oath)row.append(tile(realm.bosses.find(b=>b.zone===z)?.id??i,true));
+   const label=info(row,titles[i],'div');
+   info(label,oath?(oath==='free'?'Дух на свободе · защита +2':'Искра · атака без защиты +2'):s.explored.includes(z)?'Сон ждёт у костра':'Не исследовано','small');
+ }
  const r=$('record');r.replaceChildren();
  const traits=Object.entries(s.styles).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=1.6).slice(0,3).map(([k])=>habits[k]||k);
  info(r,'Репутация '+s.reputation+' · износ '+s.wear+'/30');
@@ -211,4 +220,31 @@ function exchangeUI(swap,players){
   await act(a);
   await pollWorld();
  }
+}
+
+let convoy=null,convoyKey='';
+function convoyPanel(){
+ const panel=$('convoy'),box=$('cargo'),z=s.region;
+ panel.hidden=practice||!convoy||convoy.zone!==z||!s.hp;
+ if(panel.hidden)return;
+ const {day,count}=convoy;
+ const paid=s.convoy_paid===day,joined=s.convoy_day===day;
+ const herb=s.inventory.includes('Лечебная трава'),fish=s.stock.fish||0,ore=s.stock[z]||0;
+ const key=[z,day,count,joined,paid,herb,fish,ore,closeTo(0,0),s.convoy_zone].join('/');
+ if(convoyKey===key)return;
+ convoyKey=key;box.replaceChildren();
+ $('convoyLabel').textContent='Караван · '+(paid?'награда получена':joined&&s.convoy_zone!==z?'в пути':count>=2?'путь открыт':count+' из 2 участников');
+ info(box,'До 03:00 МСК · один груз в день. Вдвоём вы пополните запасы региона. За груз +6 опыта, за общий путь +12 монет и 1 эссенция.');
+ if(paid)return;
+ if(joined&&s.convoy_zone!==z){info(box,'Твой груз ждёт в регионе «'+titles[zones.indexOf(s.convoy_zone)]+'».');return}
+ if(!closeTo(0,0)){regionButton(box,'К костру',()=>navigateTo(0,0));return}
+ if(joined){
+   if(count>=2)regionButton(box,'Забрать награду',{kind:'caravan_claim',day,zone:z});
+   else info(box,'Груз принят. Ждём второго участника.');
+   return;
+ }
+ for(const [item,label,have] of [['herb','Трава',herb],['fish','Рыба',fish],['ore',realm.materials[zones.indexOf(z)],ore]]){
+   if(have)regionButton(box,'Отдать · '+label,{kind:'caravan_give',day,zone:z,item});
+ }
+ if(!herb&&!fish&&!ore)regionButton(box,'За рыбой к пристани',()=>navigateTo(0,8));
 }

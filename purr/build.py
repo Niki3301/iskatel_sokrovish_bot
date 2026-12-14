@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from io import BytesIO
 
 ROOT=Path(__file__).resolve().parent
-ASSETS={'ember/world.json':'application/json','ember/beasts.webp':'image/webp','ember/villagers.webp':'image/webp','ember/realm.js':'text/javascript; charset=utf-8','ember/realm.css':'text/css; charset=utf-8','ember/cast.js':'text/javascript; charset=utf-8','ember/episode.js':'text/javascript; charset=utf-8',
+ASSETS={'ember/moon.js':'text/javascript; charset=utf-8','ember/moon.css':'text/css; charset=utf-8','ember/world.json':'application/json','ember/beasts.webp':'image/webp','ember/villagers.webp':'image/webp','ember/realm.js':'text/javascript; charset=utf-8','ember/realm.css':'text/css; charset=utf-8','ember/cast.js':'text/javascript; charset=utf-8','ember/episode.js':'text/javascript; charset=utf-8',
         'ember/episode.css':'text/css; charset=utf-8','ember/portraits.webp':'image/webp'}
 ASSETS.update({'ember/'+n+'.wav':'audio/wav' for n in ('attack','heal','loot','portal','step','click')})
 ASSETS.update({'ember/'+n+'.webp':'image/webp' for n in ('actors','hero','scenery','monsters')})
@@ -18,7 +18,7 @@ def ember_pack():
 def promo_pack():
     out=BytesIO()
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
-        for f in ('cover.png','icon.png','description.txt','combat.jpg','world.jpg','defense.jpg','dialogue.jpg'):
+        for f in ('cover.png','icon.png','description.txt','combat.jpg','world.jpg','defense.jpg','dialogue.jpg','moon.jpg'):
             z.write(ROOT/'promo'/f,f)
     return out.getvalue()
 

@@ -1,0 +1,34 @@
+#moonStart{width:100%;margin-bottom:8px;color:#f7e8ff;border-color:#9881be;background:linear-gradient(115deg,#342b54,#594683)}
+#moonStart:before{content:'☾';color:#ffe8aa;font-size:19px;margin-right:8px}
+#dream{width:min(94vw,620px);max-width:none;max-height:96dvh;padding:0;background:linear-gradient(155deg,#282645,#101724 70%);color:#fff6e5;border:1px solid #b79f7e;border-radius:22px;box-shadow:0 25px 90px #080818}
+#dream::backdrop{background:#06091cc9}
+#moonCard{padding:clamp(12px,3vw,24px);text-align:center}
+.moonTop,.moonMoves,.moonBars{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.moonTop{color:#f8dba8;font-size:11px;letter-spacing:2px}
+.moonTop button{padding:5px 10px;font-size:13px;min-height:36px;background:#ffffff09}
+#moonTitle{font:700 clamp(21px,4vw,30px) Georgia;margin:0 0 12px;color:#ffe3ad}
+.moonStage{position:relative;overflow:hidden;isolation:isolate;height:clamp(110px,32vh,254px);max-height:55vw;border-radius:15px;background:radial-gradient(ellipse 52% 18% at 50% 96%,#718099,#333858 90%,transparent 92%),radial-gradient(circle at 50% 32%,#fff9db 0 9%,#ffeab6 10%,#e3baff64 10.5%,transparent 37%),linear-gradient(#141935,#716299 57%,#373651 75%,#191932)}
+.moonStage:before{content:'';position:absolute;inset:0;background:radial-gradient(#ffedb5 1px,transparent 1.5px) 0 0/73px 63px,radial-gradient(#ffffff96 1px,transparent 1.4px) 0 0/47px 90px;opacity:.68}
+.moonStage span{position:absolute;bottom:5%;aspect-ratio:1;background-size:400% 400%;background-image:url(scenery.webp);height:92%;filter:drop-shadow(0 6px 3px #0e0b22a6)}
+.moonStage .leftOak,.moonStage .rightOak{left:-16%;filter:brightness(.46) hue-rotate(80deg)}
+.moonStage .rightOak{left:auto;right:-17%;background-position:66.666% 0}
+.moonStage .kit{left:12%;height:55%;background-image:url(hero.webp)}
+.moonStage .spirit{right:9%;height:72%;background-image:url(monsters.webp)}
+.moonStage b{position:absolute;right:18%;top:9%;font-size:26px;color:#ffe8a4;text-shadow:0 2px 5px #000}
+.moonBars{gap:22px;margin-top:12px;font-size:13px}
+.moonBars strong,.moonMoves button{flex:1;min-width:0}
+.moonBars progress{display:block;width:100%;height:9px;margin:6px 0;accent-color:#79e0c0}
+.moonBars strong:last-child progress{accent-color:#fe9766}
+#moonCard p{min-height:3em;line-height:1.45;color:#e3dff5;font-size:15px;margin:12px auto}
+.moonMoves{align-items:stretch}
+.moonMoves button{padding:12px 3px;font-size:clamp(12px,3.4vw,16px);overflow-wrap:anywhere}
+.moonMoves small{display:block;font-weight:500;margin-top:4px}
+.moonMoves .moonGold{background:linear-gradient(#ffe5a0,#efa754);color:#311e17}
+@keyframes pounce{40%{transform:translate(60%,-16%);background-position:66.666% 100%}}
+@keyframes recoil{60%{transform:translateX(13%) rotate(8deg)}}
+@media(prefers-reduced-motion:no-preference){.strike .kit{animation:pounce .32s ease-out}.strike .spirit{animation:recoil .34s ease-out}}
+@media(max-height:510px){.moonStage{height:26vh}#moonCard{padding:8px}#moonTitle{font-size:18px;margin:-29px 0 10px;text-align:left}.moonTop strong{visibility:hidden}#moonCard p{min-height:0;margin:6px;font-size:13px}.moonMoves button{padding:5px}.moonBars{margin-top:5px}}
+#dream .moonGold small{color:#45230e}
+.moonEntry{display:flex;gap:10px;align-items:center;border-top:1px solid #ffffff18;padding:9px 0}
+.moonEntry small{display:block;color:var(--mint)}
+.moonEntry .bestiary{width:42px}

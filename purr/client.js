@@ -211,5 +211,6 @@ function paint(){
   if(!reduced)drawEffect();
   if(quality!=='low')atmosphere();
   weather();
+  counterEffect();
   g.restore();
 }

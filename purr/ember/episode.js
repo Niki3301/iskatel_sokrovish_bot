@@ -135,6 +135,7 @@ function setupEpisode(){
  }
 }
 function episode(){
+ moonPanel();
  const e=s.embers,active=e.lane!==null,atCamp=s.region==='cradle'&&Math.abs(s.x)+Math.abs(s.y)<=1&&s.hp>0;
  $('play').classList.toggle('defending',active);
  $('scene').classList.toggle('defending',active);

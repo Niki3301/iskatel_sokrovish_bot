@@ -13,6 +13,7 @@ CORE={'choice':0,'hunt':0,'sage':1,'city_quest':2,'city_delivery':3,'faction':4}
 def init(s):
     for k in ('ties','jobs','stock','lairs','styles','timers','ailments','turns','runes'):
         s.setdefault(k,{})
+    s.setdefault('moons',{})
     s.setdefault('chronicle',[])
     s.setdefault('explored',[s['region']])
     s.setdefault('dye','russet')
@@ -150,6 +151,7 @@ def extra_damage(s,key):
     if talent(s)=='Ночной дозор' and s.get('dodge'):bonus+=9
     if b and s['element']==b['weak']:bonus+=14 if key in s['lairs'] or b['id']>=9 else 7
     if 'beast' in s['skills'] and s['hp']<40:bonus+=3
+    if s['moons'].get(s['region'])=='keep' and not s['guard'] and not s.get('dodge'):bonus+=2
     return bonus
 
 def combat(s,a,old):
@@ -172,6 +174,7 @@ def combat(s,a,old):
         if turns%3==0:
             s['ailments'][b['status']]=2
             s['events'].append(b['name']+' · '+b['move'])
+    if s['moons'].get(z)=='free' and guarded:damage=max(0,damage-2)
     if b and s['element']==b['weak']:damage=max(0,damage-3)
     if s['wear']>=20 and not dodge:damage+=2
     if tech in ('renew','shadow','tracker','anomaly'):damage=0

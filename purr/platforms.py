@@ -49,6 +49,8 @@ def check():
         page.reload()
         page.wait_for_selector('#practice')
         assert page.evaluate('practice&&ready&&active')
+        from moon_test import dream
+        dream(page,True)
         page.click('#emberStart')
         page.wait_for_selector('#battle:visible button:enabled')
         for n in range(8):
