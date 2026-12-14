@@ -41,6 +41,7 @@ def touch(t,s):
 def db():
     c=sqlite3.connect(DB,timeout=10)
     c.execute('CREATE TABLE IF NOT EXISTS players (token TEXT PRIMARY KEY,state TEXT NOT NULL)')
+    c.execute('CREATE TABLE IF NOT EXISTS market (id TEXT PRIMARY KEY,seller TEXT NOT NULL,item TEXT NOT NULL,price INTEGER NOT NULL)')
     return c
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
@@ -362,7 +363,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.23.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.24.0'})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -371,6 +372,8 @@ class Handler(BaseHTTPRequestHandler):
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
                 result=dict(duel=duel_view(t),party=party_view(t),self_state=s,raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+            with db() as c:
+                result['market']=[dict(id=i,item=json.loads(item),price=price,mine=seller==t) for i,seller,item,price in c.execute('SELECT id,seller,item,price FROM market LIMIT 100')]
             return self.reply(result)
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
@@ -401,7 +404,27 @@ class Handler(BaseHTTPRequestHandler):
                     if now-start>60:start,count=now,0
                     if count>=120:return self.reply({'error':'Слишком много действий'},429)
                     hits[t]=(start,count+1)
-                if a.get('kind') in ('duel_invite','duel_accept','duel_decline','duel_attack','duel_leave'):
+                if a.get('kind') in ('market_list','market_buy','market_cancel'):
+                    s=migrate(json.loads(r[0]));kind=a['kind']
+                    if s['region']!='city':raise ValueError()
+                    if kind=='market_list':
+                        item=next((i for i in s['loot'] if i['id']==a.get('id')),None);price=a.get('price')
+                        if not item or item['id'] in s['equipped_loot'].values() or type(price)!=int or not 1<=price<=100000 or c.execute('SELECT COUNT(*) FROM market WHERE seller=?',(t,)).fetchone()[0]>=10:raise ValueError()
+                        s['loot'].remove(item);c.execute('INSERT INTO market VALUES (?,?,?,?)',(item['id'],t,json.dumps(item),price))
+                    else:
+                        row=c.execute('SELECT seller,item,price FROM market WHERE id=?',(a.get('id'),)).fetchone()
+                        if not row or len(s['loot'])>=100:raise ValueError()
+                        seller,item,price=row
+                        if kind=='market_cancel':
+                            if seller!=t:raise ValueError()
+                        else:
+                            if seller==t or s['coins']<price:raise ValueError()
+                            sr=c.execute('SELECT state FROM players WHERE token=?',(seller,)).fetchone()
+                            if not sr:raise ValueError()
+                            other=migrate(json.loads(sr[0]));other['coins']+=price;s['coins']-=price
+                            c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(other),seller))
+                        s['loot'].append(json.loads(item));c.execute('DELETE FROM market WHERE id=?',(a.get('id'),))
+                elif a.get('kind') in ('duel_invite','duel_accept','duel_decline','duel_attack','duel_leave'):
                     s=migrate(json.loads(r[0]));kind=a['kind']
                     with lock:
                         duel_view(t)
