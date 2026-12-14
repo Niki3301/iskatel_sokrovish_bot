@@ -10,6 +10,12 @@ lock=Lock()
 hits={}
 presence={}
 chat=[]
+parties={}
+invites={}
+def party_view(t):
+    leader=next((k for k,v in parties.items() if t in v),None)
+    members=parties.get(leader,[])
+    return dict(leader=leader==t,members=[presence[k][1] for k in members if k in presence],size=len(members),invites=[dict(id=presence[k][1]['id'],name=presence[k][1]['name']) for k,expiry in invites.get(t,{}).items() if k in presence and expiry>time.time()])
 RAID_HP=500
 raid=dict(hp=RAID_HP,round=1,ready=0,contributors={})
 def raid_view():
@@ -17,7 +23,7 @@ def raid_view():
         raid.update(hp=RAID_HP,round=raid['round']+1,ready=0,contributors={})
     return dict(hp=raid['hp'],max_hp=RAID_HP,round=raid['round'],participants=len(raid['contributors']),ready=raid['ready'])
 def public_player(t,s):
-    return dict(id=s['public_id'],name=s['name'],x=s['x'],y=s['y'],region=s['region'],level=1+s['xp']//30)
+    return dict(id=s['public_id'],name=s['name'],x=s['x'],y=s['y'],region=s['region'],level=1+s['xp']//30,hp=s['hp'])
 def touch(t,s):
     with lock:
         now=time.monotonic()
@@ -347,7 +353,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.21.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.22.0'})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -355,7 +361,7 @@ class Handler(BaseHTTPRequestHandler):
             if not r:return self.reply({'error':'Unauthorized'},401)
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
-                result=dict(self_state=s,raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+                result=dict(party=party_view(t),self_state=s,raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
             return self.reply(result)
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
@@ -386,7 +392,24 @@ class Handler(BaseHTTPRequestHandler):
                     if now-start>60:start,count=now,0
                     if count>=120:return self.reply({'error':'Слишком много действий'},429)
                     hits[t]=(start,count+1)
-                if a.get('kind')=='raid_attack':
+                if a.get('kind') in ('party_invite','party_accept','party_decline','party_leave'):
+                    s=migrate(json.loads(r[0]));kind=a['kind']
+                    with lock:
+                        leader=next((k for k,v in parties.items() if t in v),None)
+                        target=next((k for k,(_,p) in presence.items() if p['id']==a.get('id')),None)
+                        if kind=='party_leave':
+                            if leader is not None:
+                                members=parties.pop(leader);members.remove(t)
+                                if len(members)>1:parties[members[0]]=members
+                        elif kind=='party_invite':
+                            if not target or target==t or presence[target][1]['region']!=s['region'] or (leader is not None and leader!=t) or len(parties.get(t,[t]))>=5 or any(target in v for v in parties.values()):raise ValueError()
+                            invites.setdefault(target,{})[t]=time.time()+60
+                        elif kind=='party_decline':
+                            invites.get(t,{}).pop(target,None)
+                        else:
+                            if not target or leader is not None or invites.get(t,{}).get(target,0)<time.time() or any(target in v and k!=target for k,v in parties.items()) or len(parties.get(target,[target]))>=5:raise ValueError()
+                            parties.setdefault(target,[target]).append(t);invites.pop(t,None)
+                elif a.get('kind')=='raid_attack':
                     s=migrate(json.loads(r[0]))
                     if s['region']!='cradle' or abs(s['x']-6)+abs(s['y']-5)>1 or s['hp']<=0:raise ValueError()
                     with lock:
