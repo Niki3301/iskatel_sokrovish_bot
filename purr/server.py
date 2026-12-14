@@ -31,7 +31,18 @@ def act(s,a):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
-    if k=='ruins_travel' and s['region']=='ice' and s['ice_reward'] and abs(x-8)+abs(y)<=1:
+    if k=='patrol' and s['region'] in ('cradle','forest','valley') and abs(x)+abs(y)<=1 and s['hp']>0:
+        enemies={'cradle':('wolf','boar'),'forest':('forest_wolf',),'valley':('valley_beast',)}[s['region']]
+        if any(s[e]>0 for e in enemies):raise ValueError()
+        if time.time()<s.get('patrol_ready',0):raise ValueError()
+        for e in enemies:s[e]={'wolf':35,'boar':60,'forest_wolf':50,'valley_beast':85}[e]
+        s['patrol_ready']=time.time()+60;s['events'].append('Новая охота началась.')
+    elif k=='artifact' and s['energy']>=25 and a.get('item') in ('Жемчужина глубин','Сердце обсидиана') and a['item'] in s['inventory'] and s['hp']>0:
+        if a['item']=='Жемчужина глубин' and s['hp']<100:s['hp']=min(100,s['hp']+45)
+        elif a['item']=='Сердце обсидиана' and not s['guard']:s['guard']=1
+        else:raise ValueError()
+        s['energy']-=25
+    elif k=='ruins_travel' and s['region']=='ice' and s['ice_reward'] and abs(x-8)+abs(y)<=1:
         s['region']='ruins';s['x']=-8;s['y']=0;s['events'].append('Затонувшие руины')
     elif k=='travel' and s['region']=='ruins' and abs(x+8)+abs(y)<=1:
         s['region']='ice';s['x']=8;s['y']=0
@@ -132,7 +143,7 @@ def act(s,a):
         damage=(30 if s['weapon']=='Пламенный коготь' else 48 if s['weapon']=='Обсидиановый коготь' else 42 if s['weapon']=='Коготь глубин' else 36 if s['weapon']=='Морозный коготь' else 30 if s['weapon']=='Пепельный коготь' else 24 if s['weapon']=='Лунный коготь' else 18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)+2*s['weapon_upgrade']+(2 if s['accessory'] else 0)+(5 if 'beast' in s['skills'] and s['hp']<=50 else 0)+(3 if 'lord' in s['skills'] else 0)+(3 if s['amulet'] else 0)
         s['valley_beast']=max(0,s['valley_beast']-damage);s['power']+=1
         if s['valley_beast']:s['hp']=max(0,s['hp']-max(1,16-(5+s['armor_upgrade'] if s['armor'] else 0)-(6 if s['guard'] else 0)))
-        else:s['xp']+=75;s['coins']+=35;s['armor']='Панцирь древних';s['valley_reward']=True;s['events'].append('Побеждён хранитель долины. Получен Панцирь древних.')
+        else:s['xp']+=75;s['coins']+=35;s['armor']=s['armor'] if s['valley_reward'] else 'Панцирь древних';s['valley_reward']=True;s['events'].append('Побеждён хранитель долины. Получен Панцирь древних.')
         s['guard']=0
     elif k=='sage' and s['region']=='forest' and abs(x+4)+abs(y+3)<=1 and s['sage']=='new':
         s['sage']='active';s['events'].append('Мудрец Ива: одолей древнего стража на востоке леса. Каждый третий удар особенно опасен.')
@@ -182,11 +193,11 @@ def act(s,a):
         else:raise ValueError()
     elif k=='attack' and a.get('target')=='boar' and s['region']=='cradle' and abs(x-5)+abs(y+3)<=1 and s['boar']>0 and s['hp']>0:
         s['boar']=max(0,s['boar']-((30 if s['weapon']=='Пламенный коготь' else 48 if s['weapon']=='Обсидиановый коготь' else 42 if s['weapon']=='Коготь глубин' else 36 if s['weapon']=='Морозный коготь' else 30 if s['weapon']=='Пепельный коготь' else 24 if s['weapon']=='Лунный коготь' else 18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)+2*s['weapon_upgrade']+(2 if s['accessory'] else 0)+(5 if 'beast' in s['skills'] and s['hp']<=50 else 0)+(3 if 'lord' in s['skills'] else 0)));s['power']+=1
-        if s['boar']:s['hp']=max(0,s['hp']-12)
+        if s['boar']:s['hp']=max(0,s['hp']-max(1,12-(3+s['armor_upgrade'] if s['armor'] else 0)-(6 if s['guard'] else 0)))
         else:s['xp']+=35;s['coins']+=12;s['inventory'].append('Шкура кабана');s['events'].append('Кабан побеждён.')
     elif k=='attack' and a.get('target')=='forest_wolf' and s['region']=='forest' and abs(x-1)+abs(y-2)<=1 and s['forest_wolf']>0 and s['hp']>0:
         s['forest_wolf']=max(0,s['forest_wolf']-((30 if s['weapon']=='Пламенный коготь' else 48 if s['weapon']=='Обсидиановый коготь' else 42 if s['weapon']=='Коготь глубин' else 36 if s['weapon']=='Морозный коготь' else 30 if s['weapon']=='Пепельный коготь' else 24 if s['weapon']=='Лунный коготь' else 18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)+2*s['weapon_upgrade']+(2 if s['accessory'] else 0)+(5 if 'beast' in s['skills'] and s['hp']<=50 else 0)+(3 if 'lord' in s['skills'] else 0)));s['power']+=1
-        if s['forest_wolf']:s['hp']=max(0,s['hp']-(9 if s['armor'] else 14))
+        if s['forest_wolf']:s['hp']=max(0,s['hp']-max(1,14-(5+s['armor_upgrade'] if s['armor'] else 0)-(6 if s['guard'] else 0)))
         else:s['xp']+=45;s['coins']+=18;s['inventory'].append('Лунный клык');s['events'].append('Лунный волк побеждён.')
     elif k=='move':
         dx,dy=a.get('dx'),a.get('dy')
@@ -216,6 +227,7 @@ def act(s,a):
         s['guard']=0
     elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100;s['energy']=100
     else:raise ValueError()
+    s['events']=s['events'][-60:]
     return s
 class Handler(BaseHTTPRequestHandler):
     def reply(self,obj,status=200,cookie=None,html=False):
@@ -232,7 +244,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.14.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.15.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
