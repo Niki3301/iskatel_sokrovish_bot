@@ -66,6 +66,7 @@ def check():
             page.wait_for_function(f'()=>!busy&&s.wolf==={hp}')
         assert page.evaluate('s.wolf===0&&s.embers.won')
         page.unroute(url+'/state')
+        if not page.is_visible('#practice button'):page.click('#practice summary')
         page.click('#practice button')
         page.wait_for_selector('#route button')
         assert page.evaluate('!practice&&s.wolf===35&&!s.embers.won&&s.public_id')==pid

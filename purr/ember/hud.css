@@ -1,12 +1,8 @@
 /* Keep all controls inside the playable viewport, above the platform banner. */
-:root{--ad:0px;--rail:78px}
+:root{--ad:0px}
 html[data-platform=ya]{--ad:104px}
-body{height:calc(100dvh - var(--ad));grid-template-areas:"status status" "rail game";grid-template-rows:auto minmax(0,1fr);grid-template-columns:var(--rail) minmax(0,1fr)}
+body{height:calc(100dvh - var(--ad));grid-template-rows:auto minmax(0,1fr)}
 header{grid-area:status}main{grid-area:game;min-width:0}
-nav{grid-area:rail;align-self:start;max-height:100%;overflow:auto;flex-direction:column;justify-content:flex-start;gap:6px;border:0;background:transparent;padding:12px 4px;scrollbar-width:none}
-nav button{flex:none;width:100%;height:64px;flex-direction:column;gap:4px;padding:4px 0;font-size:12px;border:1px solid #384958;border-radius:16px;background:linear-gradient(145deg,#223644,#121e2b)}
-nav button[aria-current]{background:linear-gradient(130deg,#604424,#2a2424);border:1px solid #e8b969}
-nav button svg{width:24px;height:24px}
 #atelier{display:grid;place-items:center;min-width:42px;width:42px;height:42px;min-height:42px;padding:0;border-color:#9673c6;background:linear-gradient(140deg,#493377,#25253d);color:#ffe7a4}
 #atelier svg{fill:#9462c2}
 #boutique{width:min(94vw,490px);background:#121c29;color:var(--white);border:1px solid #8271a4;padding:16px;border-radius:20px}
@@ -21,90 +17,136 @@ nav button svg{width:24px;height:24px}
 #wardrobe button{margin:4px 3px 4px 0;padding:7px 10px}
 #buySkin{background:#ffd28a;color:#271c14}
 #shopStatus{color:#d5c6e8}
-#play{display:flex;flex-direction:column;min-width:0}
-#play>*{flex:none}
-#play #practice{order:8}
-#play #near:has(#actions:not(:empty)),#play #interact:not(:empty){order:-1}
-#play #melody{order:-2}
-#play .overline{margin-top:5px}
-#play #near:has(#actions:not(:empty))~#paths{margin-top:5px}
-.practice{--rail:0px}
-.practice #route,.practice #moonStart{margin-bottom:6px}
-.practice #play .overline{display:none}
-.practice #practice{border-top:1px solid var(--line);margin:8px 0}
-#tools{gap:10px}
-#tools button{border-radius:50%;border:1px solid #cbb77999}
-#tools #camp{background:linear-gradient(145deg,#793d2e,#392424)}
+/* The playfield owns the entire area below the status strip. */
+:root{--edge:14px;--slot:56px;--rail:calc(var(--edge)*2 + var(--slot));--head:64px;--ink:#101c29ee;--rim:1px solid #ffdc996b;--lift:0 3px 12px #04101952}
+body{max-width:none;grid-template-areas:"status" "game";grid-template-columns:100%;position:relative}
+header{height:var(--head);background:linear-gradient(110deg,#172e37,#121c2b);border-bottom:var(--rim)}
+main,body.panel main{position:relative;grid-template:100% / 100%}
+body.panel #scene{visibility:visible}
+#scene{grid-area:1/1}
+body:not(.panel) aside{position:absolute;inset:0;pointer-events:none;overflow:visible;background:none;border:0}
+#play{position:absolute;top:var(--edge);left:50%;transform:translateX(-50%);width:min(410px,100% - 2 * var(--rail));max-height:43%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 1px 5px;pointer-events:auto}
+#play .place{position:static;width:100%;pointer-events:auto;min-height:30px;line-height:1.15;background:var(--ink);box-shadow:none;padding:5px 9px 2px;color:#ffdb94;max-width:none;gap:4px;font-size:12px;border:var(--rim);border-bottom:0;border-radius:16px 16px 0 0}
+#play .place svg{width:15px;height:15px}
+#route{margin:0 0 6px;padding:4px 7px 7px 10px;gap:8px;background:var(--ink);border:var(--rim);border-top:0;border-radius:0 0 16px 16px}
+#route strong{font:650 16px/1.26 system-ui;min-width:0}
+#route small{display:inline-block;font:500 12px system-ui;color:#b9d5de;margin:0 0 0 6px}
+#route img,#route .portrait,#route .bestiary{width:34px;height:34px;border-radius:50%}
+#route button{min-width:56px;min-height:40px;padding:5px 10px;font-size:14px}
+#events{display:flex;gap:5px}
+#events button{flex:1;padding:4px 0 6px;min-height:42px;font-size:13px;margin:0 0 6px;line-height:1.15;box-shadow:var(--lift)}
+#events button:before{font-size:16px;margin-right:4px}
+#events button:after{display:block;content:attr(title);font-size:11px;font-weight:500;opacity:.9}
+#near,#interact,#cityServices,#actions,#paths{gap:5px}
+#near,#interact,#paths{margin:0}
+#actions:empty,#cityServices:empty{display:none}
+#play :is(#near,#paths,#interact,#repeatHunt) button{font-size:14px;padding:7px;line-height:1.2}
+#play :is(#near,#paths,#interact,#repeatHunt,#combo,#practice):not(:empty){border-radius:14px;background:var(--ink);padding:6px;margin:0 0 5px;color:var(--white)}
+#play #paths:not(:has(.entry:not([hidden]))),#play #paths button:not(.entry),#play #near:has(#actions:empty):not(:has(button:not([hidden]))){display:none}
+#play #paths .entry{color:#12241f;background:var(--mint)}
+#play #interact details,.combat,#combo{margin:0}
+#play #practice{color:var(--mint);font-size:12px;padding:8px 10px}
+#play #practice summary{color:inherit}
+#play #practice[open]{border-color:#5a9c92}
+nav,#tools{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:8px;background:none;border:0;padding:0;width:var(--slot);max-height:calc(100% - 2 * var(--edge));overflow:auto;scrollbar-width:none;pointer-events:none}
+nav{grid-area:game;align-self:start;margin:var(--edge);z-index:2}
+#tools,#scene:has(#dialogue:not([hidden])) #tools{top:var(--edge);right:var(--edge)}
+nav button,#tools button{pointer-events:auto;flex:none;width:var(--slot);height:var(--slot);min-height:0;border-radius:17px;border:var(--rim);background:linear-gradient(145deg,#263d46f5,#101927ed);color:#fff3d3;padding:0;font-size:11px;gap:2px;flex-direction:column;text-shadow:0 1px 2px #071525}
+nav button svg,#tools button svg{width:23px;height:23px}
+nav button[aria-current]{background:linear-gradient(135deg,#694a29,#32271d);border-color:#f1c47b;color:#ffda8d}
+#tools #camp{color:#ffdc91;background:linear-gradient(145deg,#984229,#3e2525)}
+#outfit{top:calc(var(--slot)*2 + var(--edge) + 18px);right:var(--edge);left:auto;font-size:12px;width:var(--slot);padding:3px;overflow-wrap:anywhere}
+#dialogue{max-height:43%;overflow:auto;bottom:12px;width:min(510px,100% - 2 * var(--rail))}
+#msg{pointer-events:none}
+#xy{display:none}
+body.panel aside{position:absolute;inset:var(--edge) auto var(--edge) var(--rail);width:min(430px,100% - var(--rail) - var(--edge));z-index:3;box-shadow:var(--lift);border:var(--rim);border-radius:18px;background:linear-gradient(150deg,#1d3240,#101925 85%)}
+body.panel #scene{pointer-events:none;filter:brightness(.65)}
+body.panel :is(#dialogue,#tools,#outfit){visibility:hidden}
+#backMap{position:sticky;top:7px;float:right;z-index:1;margin:7px 7px 0 0;font:24px/1 system-ui;padding:0;width:42px;min-height:42px;border-radius:50%}
+body.panel h2{padding-right:34px;font-size:22px;min-height:32px}
+#areaName{color:var(--gold)}
+#play.defending{max-height:100%;width:min(480px,95%);overflow:visible}
+#defense{text-align:center}
+#defense h2,#defense p{margin:3px 0;color:#ffefcd;text-shadow:0 1px 3px #000}
+#defense p{font-size:13px}
+#defense button{margin-top:5px;font-size:13px;padding:4px 12px;min-height:36px}
+body:has(.defending) :is(nav,#atelier),body:has(#melody:not([hidden])) :is(nav,#atelier,#tools,#dialogue){visibility:hidden}
+#play:has(#melody:not([hidden])){width:min(400px,96%);max-height:96%;top:50%;transform:translate(-50%,-50%)}
+#play:has(#melody:not([hidden]))>:not(#melody){display:none}
+#lanes{width:min(82%,calc((100dvh - var(--ad) - var(--head) - 190px)*1.02),460px)}
+#battle{padding-top:120px}
 @media(max-width:910px){
- :root{--rail:59px}
- header{gap:7px;padding:0 10px}
  .brand{display:none}
- nav{padding:7px 3px;gap:5px}
- nav button{font-size:10px;height:54px;border-radius:13px}
- .place{top:8px;left:8px;padding:7px;font-size:12px;max-width:calc(100% - 65px)}
- #tools{top:8px;right:8px}
+ header{gap:7px;padding:0 10px}
  #dialogue .portrait{width:52px}
- #dialogue{gap:6px;font-size:12px;padding:8px}
+ #dialogue{gap:6px;font-size:13px;padding:8px}
  #dialogue p{margin:4px 0}
  #dialogue>button{padding:0 4px;min-height:29px}
- #dialogue div button{min-height:30px}
+ #dialogue div button{min-height:32px}
 }
-@media(max-width:800px) and (orientation:portrait){
- :root{--rail:55px}
- main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(145px,29dvh,255px)}
- body.panel main{grid-template-rows:0 minmax(0,1fr)}
- body.panel aside{border-top:0}
- #play{padding:9px}
- #play .overline,#xy{display:none}
- #route{margin:0 0 8px;gap:6px}
- #route strong{font-size:16px}
- #route button{min-width:54px;padding:7px}
- #route small{font-size:12px}
- #route img,#route .portrait,#route .bestiary{width:38px}
- #actions button,#interact button{font-size:13px;padding:6px}
- #moonStart,#emberStart{font-size:13px;padding:6px}
- #near:has(#actions:empty){margin:0}
+@media(orientation:portrait),(max-width:680px){
+ :root{--edge:7px;--slot:46px;--head:55px}
+ header{padding:0 7px;gap:5px}
+ .brand{display:none}
  #profile,#atelier,#sound{flex:none;width:38px;min-width:38px;height:38px;min-height:38px}
  #avatar img{width:34px;height:34px}
- header{height:57px;gap:4px;padding:0 6px}
- .vitals{width:min(39vw,180px);min-width:80px}
+ .vitals{width:min(39vw,190px);min-width:70px;gap:3px}
  .vitals b{font-size:10px}
- #coins{font-size:12px}
+ .vitals>div,.vitals b{height:17px;line-height:17px}
+ #coins{font-size:12px;gap:4px}
  #coins:before{width:11px;height:11px}
- #lanes{width:min(86%,calc((100dvh - var(--ad) - 285px)*1.32))}
- #dialogue{max-height:90%;overflow:auto}
+ nav,#tools{gap:6px}
+ nav button,#tools button{border-radius:14px;font-size:10px;gap:1px}
+ nav button svg{width:20px;height:20px}
+ #play{max-height:40%}
+ #route{gap:4px;padding:3px 6px 6px 9px}
+ #route strong{font-size:14px}
+ #route small{font-size:11px;margin:2px 0 0;display:block}
+ #route button{min-width:49px;padding:5px 8px}
+ #route img,#route .portrait,#route .bestiary{display:none}
+ #events button{font-size:12px}
+ #events button:after{font-size:10px}
+ #play :is(#near,#paths,#interact,#repeatHunt) button{font-size:13px}
+ #dialogue{width:95%}
  #wardrobe{padding:8px}
- #hero,#team,#journal,#pack{padding:12px}
+ body.panel article{padding:12px}
+ #play #actions:has(button:nth-child(2)),#play #cityServices:has(button:nth-child(2)){grid-template-columns:1fr}
 }
-@media(max-height:520px) and (orientation:landscape){
+@media(max-width:359px){
+ :root{--edge:4px;--slot:43px}
+ #events button:before{display:none}
+ #events button{font-size:11px}
+ #route strong{font-size:13px}
+ .vitals b{font-size:9px}
+}
+@media(min-width:700px) and (orientation:portrait){
+ :root{--edge:12px;--slot:56px;--head:72px}
+ header,nav,#tools,#play,body.panel aside,#dialogue{zoom:1.6}
+ header{height:50px}
+ #play{width:min(440px,100% - 2 * var(--rail))}
+ #dialogue{width:min(480px,94%)}
+}
+@media(max-height:520px){
+ :root{--edge:6px;--slot:42px;--head:50px}
  html[data-platform=ya]{--ad:76px}
- :root{--rail:52px}
- nav{gap:2px;padding:2px}
- nav button{height:clamp(40px,calc((100dvh - var(--ad) - 68px)/5),51px);min-height:38px;font-size:10px;gap:0}
- nav button svg{width:19px;height:19px}
- main{grid-template-columns:minmax(0,1fr) min(43vw,340px)}
- #lanes{width:min(70%,calc((100dvh - var(--ad) - 122px)*1.28))}
- #dialogue{max-height:90%;overflow:auto}
- #tools button{width:40px;height:40px;min-height:40px}
- #route{margin:0 0 5px}
+ nav,#tools{gap:4px}
+ nav button{font-size:0;gap:0}
+ nav button svg{width:21px;height:21px}
+ #play{width:min(270px,100% - 2 * var(--rail));left:var(--rail);transform:none;max-height:95%}
+ #play:has(#melody:not([hidden])),#play.defending{left:50%;transform:translateX(-50%);top:4px}
+ #route strong{font-size:14px}
+ #defense h2,#defense p{display:none}
+ #battle{padding-top:36px}
+ #lanes{width:min(75%,calc((100dvh - var(--ad) - 148px)*1.25))}
+ #dialogue{width:40%;left:auto;right:var(--rail);transform:none;font-size:12px}
+ #dialogue .portrait{display:none}
 }
-@media(max-width:355px){.vitals b{font-size:9px}#actions:has(button:nth-child(2)){grid-template-columns:1fr}}
-/* Actions above the map on upright phones, with permanent thumb controls on both flanks. */
-@media(max-width:800px) and (orientation:portrait){
- body:not(.panel) main{grid-template-rows:clamp(138px,25dvh,210px) minmax(0,1fr)}
- body:not(.panel) main>aside{grid-row:1;border-top:none;border-bottom:1px solid #536376}
- body:not(.panel) #scene{grid-row:2}
- body:not(.panel) #play{padding:7px 10px}
- #route{margin-bottom:5px}
- #emberStart,#moonStart{margin-bottom:4px;line-height:1.15}
- #play .combat{margin:0 0 5px}
- body:not(.panel):has(#melody:not([hidden])) main{grid-template-rows:min(260px,43dvh) minmax(0,1fr)}
- #melody{margin:0}
- #melody p{margin:4px 0}
- #melody .notes button{min-height:44px}
- #dialogue{bottom:8px}
- #scene:has(#dialogue:not([hidden])) #tools{display:flex;gap:6px}
+@media(min-width:900px) and (min-aspect-ratio:1/3) and (max-aspect-ratio:2/3){
+ header,nav,#tools,#play,body.panel aside,#dialogue{zoom:2.25}
 }
-#scene:has(#dialogue:not([hidden])) .place{max-width:calc(100% - 118px);font-size:11px}
-#near:empty{display:none}
-body:has(.defending) #atelier,body:has(#melody:not([hidden])) #atelier{visibility:hidden}
+#foldGoal>svg{margin-left:auto;color:var(--gold)}
+#play.folded #foldGoal{border:var(--rim);border-radius:20px;min-height:40px;padding:8px 12px}
+#play.folded #foldGoal>svg{transform:rotate(180deg)}
+#play.folded>:not(#foldGoal),#play:has(#melody:not([hidden])) #foldGoal{display:none}
+#play:has(#practice[open]) #practice{margin-top:0}
+#play:has(#practice[open])>#events{display:none}

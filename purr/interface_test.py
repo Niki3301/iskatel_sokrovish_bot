@@ -26,6 +26,29 @@ def run():
             page.wait_for_timeout(120)
             assert page.evaluate('g.getTransform().isIdentity && c.width>0 && c.height>0')
             assert page.evaluate('g.getImageData(c.width/2,c.height/2,1,1).data[3]===255')
+        # Reproduce the two phone screenshots, including desktop-mode CSS pixels.
+        page.evaluate("()=>{window.saved=structuredClone(s);Object.assign(s,{quest:'help',wolf:0,boar:0,hunt:'done',x:4,y:2,coins:108,xp:211});render()}")
+        for w,h in [(385,728),(980,1850),(320,568),(844,390)]:
+            page.set_viewport_size({'width':w,'height':h})
+            page.wait_for_timeout(120)
+            assert page.evaluate('''()=>{
+              const r=c.getBoundingClientRect(),card=$('play').getBoundingClientRect();
+              return r.width>=innerWidth-1 && r.height>=.83*innerHeight
+                && document.elementFromPoint(innerWidth/2,r.top+r.height/2)===c
+                && card.right<=innerWidth && card.left>=0
+                && document.body.scrollWidth<=innerWidth
+            }'''),(w,h)
+            assert not page.is_visible('#portalQuick') and not page.is_visible('#convoy')
+            page.tap('#foldGoal')
+            assert not page.is_visible('#route')
+            page.tap('#foldGoal')
+            assert page.is_visible('#route button')
+            page.tap('[data-tab=play]')
+            assert page.is_visible('#portalQuick')
+            page.tap('#backMap')
+            assert page.is_visible('#play')
+        page.evaluate("()=>{s=saved;render()}")
+        page.set_viewport_size({'width':390,'height':844})
         page.tap('#zoom')
         assert page.evaluate('!zoomed')
         page.tap('#zoom')

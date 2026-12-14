@@ -18,15 +18,19 @@ def test():
             s.update(region='forest',companion=True,x=6,y=4,sage='active')
             c.execute('UPDATE players SET state=?',(json.dumps(s),))
         p.reload()
+        # Capture every visible flash, even during slow screenshots on shared runners.
+        p.evaluate("""()=>{
+          window.flashes=[];
+          new MutationObserver(records=>{
+            for(const r of records)if(r.target.matches('.notes button.lit')){
+              flashes.push(r.target.textContent);break;}
+          }).observe(document.querySelector('#melody'),{subtree:true,attributes:true,attributeFilter:['class']});
+        }""")
         p.get_by_text('Сыграть песню Стража',exact=True).tap()
         p.wait_for_selector('.notes .lit')
         p.screenshot(path='/tmp/echo.png')
-        notes=[]
-        for i in range(90):
-            key=p.locator('.notes .lit').all_text_contents()
-            if key and (not notes or notes[-1]!=key[0]):notes.append(key[0])
-            if len(notes)==4:break
-            p.wait_for_timeout(70)
+        p.wait_for_function('()=>flashes.length>=4')
+        notes=p.evaluate('flashes')
         assert len(notes)==4,(notes,errors)
         p.wait_for_selector('.notes button:enabled')
         for i,n in enumerate(notes):

@@ -3,9 +3,9 @@ function startPractice(){
   practice=true;
   s=structuredClone(practiceHero);
   document.body.classList.add('practice');
-  const box=document.createElement('section');
+  const box=document.createElement('details');
   box.id='practice';
-  info(box,'Тренировка · без сохранения','strong');
+  info(box,'Тренировка · без сохранения','summary');
   info(box,'Сервер пока недоступен. Спаси костёр и помоги Лиске справиться с лесными зверями.','p');
   regionButton(box,'Войти в онлайн-мир',()=>location.reload());
   $('play').prepend(box);
@@ -100,6 +100,7 @@ function practicePanel(){
   $('practice').querySelector('p').textContent=done?'Тренировка завершена! Лиска в безопасности. В сетевом мире тебя ждут ещё 11 регионов.':'Сеть недоступна. Костёр '+(s.embers.won?'✓':'0/1')+' · Волк '+(!s.wolf?'✓':'0/1')+' · Лиска '+(s.hunt==='done'?'✓':'0/1');
   if(!s.wolf&&s.hunt==='done'){
     $('route').hidden=done;
+    if(done)$('practice').open=true;
     if(done&&!$('restartPractice'))regionButton($('practice'),'Пройти ещё раз',()=>location.reload()).id='restartPractice';
   }
 }

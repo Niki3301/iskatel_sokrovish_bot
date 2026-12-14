@@ -16,7 +16,7 @@
 <main>
 <section id="scene">
  <canvas id="world" width="900" height="600" aria-label="Игровая карта"></canvas>
- <div class="place"><span data-glyph="pin"></span><span class="hint">Загрузка мира</span></div>
+
  <div id="tools">
   <button id="zoom" onclick="changeZoom()" aria-label="Изменить масштаб"></button>
   <button id="camp" onclick="goCamp()" aria-label="К костру" title="К костру" data-glyph="fire"></button>
@@ -29,15 +29,18 @@
  <div id="msg" role="status">Загрузка мира…</div>
 </section>
 <aside>
+ <button id="backMap" hidden onclick="tab('play')" aria-label="Закрыть панель">×</button>
  <article id="play">
-   <div class="overline"><span data-glyph="star"></span>Текущая цель</div>
+   <button class="place" id="foldGoal" aria-expanded="true" aria-label="Свернуть цель"><span data-glyph="pin"></span><span class="hint">Загрузка мира</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10L8 5L13 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
    <div id="route"></div>
-   <button id="moonStart" hidden></button>
-   <button id="emberStart" hidden></button>
+   <div id="events"><button id="moonStart" hidden></button>
+   <button id="emberStart" hidden></button></div>
    <div id="defense" hidden><h2>Защита костра</h2><p>Нажимай на появляющиеся тени. Собери 8 искр. Попадай каждые 2,4 секунды, чтобы сохранить серию.</p><button id="emberStop">Отступить</button></div>
    <div id="melody" hidden></div><div id="near"><div id="actions"></div></div><div id="interact"></div>
    <p id="combo" hidden></p><div id="paths"></div>
    <div id="repeatHunt"></div>
+ </article>
+ <article id="atlas" hidden><h2>Карта мира</h2><h3 id="areaName"></h3><div id="roads"></div>
    <details id="convoy" hidden><summary id="convoyLabel"></summary><div id="cargo"></div></details><details id="explore"><summary>Карта · жители и ресурсы</summary><p id="supply"></p><div id="localMap"></div></details><div id="latest"></div>
  </article>
  <article id="hero" hidden><h2>Персонаж</h2><div id="identity"></div><small id="save"></small><div id="closet"><div id="wardrobe"><div><strong>Лунная ночь</strong><small>Лунная шерсть, золотой полумесяц и звёздный след. Без боевых бонусов.</small><button id="trySkin">Примерить · 12 с</button><button id="buySkin" hidden></button><small id="shopStatus" role="status"></small><button id="recoverSkin" hidden>Проверить покупки</button></div></div></div><div id="record"></div><div id="stats"></div><details id="prefs"><summary>Управление и графика</summary>
@@ -49,7 +52,7 @@
 </aside>
 </main>
 <nav aria-label="Меню игры">
- <button data-tab="play" data-glyph="map" aria-current="page">Мир</button>
+ <button data-tab="play" data-glyph="map" aria-current="page"><span id="mapLabel">Карта</span></button>
  <button data-tab="hero" data-glyph="cat">Герой</button>
  <button data-tab="pack" data-glyph="bag">Рюкзак</button>
  <button data-tab="journal" data-glyph="book">Журнал</button>

@@ -19,7 +19,8 @@ function moonPanel(){
  const oath=s.moons?.[s.region],free=oath==='free';
  start.onclick=()=>act({kind:'moon_start'});
  start.hidden=!s.hp||!closeTo(0,0)||s.embers.lane!==null;
- start.textContent=oath?'Зов Луны · повторить сон':'Зов Луны · 3 волны · +24 опыта';
+ start.title=oath?'Повторить сон':'3 волны · +24 опыта';
+ start.textContent='Зов Луны';
  if(!m){if(d.open){d.close();dirty=true}return}
  releaseKeys();target=null;
  const send=move=>{if(!paused&&!busy)act({kind:'moon_turn',id:m.id,step:m.step,move})};

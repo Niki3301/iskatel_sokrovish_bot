@@ -16,9 +16,26 @@ function glyph(key){
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+shapes[key]+'"/></svg>';
 }
 for(const el of document.querySelectorAll('[data-glyph]'))el.insertAdjacentHTML('afterbegin',glyph(el.dataset.glyph));
-for(const el of document.querySelectorAll('[data-tab]'))el.onclick=()=>tab(el.dataset.tab);
+for(const el of document.querySelectorAll('[data-tab]')){
+ el.title=el.textContent;
+ el.onclick=()=>tab(el.dataset.tab==='play'&&!$('play').hidden?'atlas':el.dataset.tab);
+}
+function syncRoads(){
+ for(const b of $('paths').children){
+   const x=b.id==='portalQuick'&&s.region!=='cradle'?-8:8;
+   b.classList.toggle('entry',closeTo(x,0));
+ }
+}
 function tab(id){
+ if(id!=='play'&&(!s||practice||s.echo||s.embers.lane!==null))return;
  if(id!=='play')releaseKeys();
+ $('backMap').hidden=id==='play';
+ $('mapLabel').textContent=id==='play'?'Карта':'Мир';
+ $('mapLabel').parentElement.title=$('mapLabel').textContent;
+ if(id==='atlas'){
+   $('areaName').textContent=document.querySelector('.hint').textContent;
+   $('roads').append($('paths'));
+ }else if($('paths').parentElement===$('roads'))$('repeatHunt').before($('paths'));
  if(id!=='play'&&target){target=null;routeState()}
  for(const el of document.querySelectorAll('[data-tab]')){
    if(el.dataset.tab===id)el.setAttribute('aria-current','page');
@@ -38,7 +55,14 @@ function goCamp(){
  if(Math.abs(s.x)+Math.abs(s.y)<=1){act({kind:'rest'});return}
  tab('play');target={x:0,y:0};follow();
 }
+function foldGoal(folded){
+ $('play').classList.toggle('folded',folded);
+ $('foldGoal').setAttribute('aria-expanded',String(!folded));
+ $('foldGoal').setAttribute('aria-label',folded?'Показать цель':'Свернуть цель');
+ $('play').scrollTop=0;
+}
 function updateHUD(){
+ if(!s.hp||s.echo||s.embers.lane!==null)foldGoal(false);
  const ev=evolution(s),key='cat'+(ev.path||1)+'-'+(ev.stage+1);
  if($('avatar').dataset.key!==key){
    $('avatar').dataset.key=key;
@@ -63,12 +87,15 @@ function updateHUD(){
    if(/Атаковать|Помочь|Поговорить|задание|Собрать|письмо/.test(b.textContent))b.classList.add('primary');
  }
  for(const b of document.querySelectorAll('#paths button'))b.removeAttribute('style');
- routeState();localRaid();
+ syncRoads();routeState();localRaid();
  if(!s.hp)$('near').hidden=true;else $('near').hidden=false;
 }
 function setupUI(){
  $('sound').innerHTML=glyph('off');
  $('zoom').innerHTML=glyph(zoomed?'out':'in');
+ $('foldGoal').onclick=()=>foldGoal(!$('play').classList.contains('folded'));
+ $('roads').addEventListener('click',e=>{if(e.target.closest('button'))tab('play')},true);
+
  $('team').append(social);
  $('challenges').append(endgame);
  endgame.open=true;

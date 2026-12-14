@@ -138,7 +138,8 @@ function episode(){
  $('battle').hidden=!active;
  $('emberStart').hidden=!atCamp||active;
  $('emberStart').classList.toggle('replay',e.won);
- $('emberStart').textContent=e.won?'Защита костра · рекорд '+e.best+'/8':'Спасти костёр · +12 монет';
+ $('emberStart').title=e.won?'Рекорд '+e.best+'/8':'+12 монет';
+ $('emberStart').textContent=e.won?'Защита костра':'Спасти костёр';
  $('defense').hidden=!active;
  if(active){
   $('count').textContent=e.step+'/8  ·  Серия ×'+e.chain;

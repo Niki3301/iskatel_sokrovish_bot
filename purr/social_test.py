@@ -23,6 +23,7 @@ def run():
             page.wait_for_function("()=>!busy&&s.quest==='help'&&!walk")
             page.evaluate('goCamp()')
             page.wait_for_function('()=>!busy&&!walk&&s.x===0&&s.y===0')
+            page.click('[data-tab=play]')
             page.click('#convoy summary')
             page.get_by_text('Отдать · Трава',exact=True).click()
             page.wait_for_function('()=>!busy&&s.convoy_day===s.daily.day')

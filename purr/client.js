@@ -145,7 +145,7 @@ function routePanel(){
   const speaker=cast.findIndex(n=>n.zone===s.region&&n.x===x&&n.y===y);
   const boss=key&&realm.bosses.find(b=>b.key===key);
   const pic=boss?tile(boss.id,true):speaker>=0?portrait(speaker):icon(key?'boss'+id:'cat'+(ev.path||1)+'-'+(ev.stage+1),52);
-  if(pic)panel.append(pic);
+  if(pic&&(boss||speaker>=0||key))panel.append(pic);
   let title=document.createElement('strong');
   title.textContent=name+(key?' · '+s[key]+'/'+max:'');
   if(key){
@@ -155,7 +155,7 @@ function routePanel(){
     else if(close&&['boss','ash_boss','ice_boss','ruins_boss','under_boss','ancient_boss','ascended_boss'].includes(key)&&turn%3===2)title.append('Сильный удар!');
   }
   const hint=document.createElement('small');
-  hint.textContent=!s.hp?'Ты пал в бою':close?'Ты на месте':('До цели · '+(Math.abs(s.x-x)+Math.abs(s.y-y))+' кл.');
+  hint.textContent=!s.hp?'Ты пал в бою':close?'Ты на месте':(Math.abs(s.x-x)+Math.abs(s.y-y))+' кл.';
   title.append(hint);
   panel.append(title);
   const b=document.createElement('button');
@@ -202,7 +202,7 @@ function paint(){
   const w=Math.round(c.clientWidth*scale),h=Math.round(c.clientHeight*scale);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const fit=Math.min(w/900,h/600);
-  camera=zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,1.9*scale))}:{x:450,y:282,k:fit};
+  camera=zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,c.clientWidth/280,c.clientHeight/475))*scale))}:{x:450,y:282,k:fit};
   g.fillStyle='#153943';g.fillRect(0,0,w,h);
   g.save();
   g.translate(w/2,h/2);g.scale(camera.k,camera.k);g.translate(-camera.x,-camera.y);
