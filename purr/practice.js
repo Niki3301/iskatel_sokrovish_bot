@@ -1,0 +1,77 @@
+// A local tutorial only. No account data, imports, checkpoints or online rewards.
+function startPractice(){
+  practice=true;
+  s=structuredClone(practiceHero);
+  document.body.classList.add('practice');
+  const box=document.createElement('section');
+  box.id='practice';
+  info(box,'Тренировка · без сохранения','strong');
+  info(box,'Сервер пока недоступен. Спаси костёр и помоги Лиске справиться с лесными зверями.','p');
+  regionButton(box,'Войти в онлайн-мир',()=>location.reload());
+  $('play').prepend(box);
+  $('save').textContent='Тренировочный персонаж';
+  $('msg').textContent='';
+  render();started=true;
+  ysdk?.features?.LoadingAPI?.ready();
+  pauseGame(document.hidden||platformPaused);
+}
+function practiceMove(a){
+  const v=structuredClone(s),k=a.kind,e=v.embers;
+  const fail=()=>new Response(JSON.stringify({error:'Действие недоступно в тренировке'}),{status:400});
+  if(!v.hp&&k!=='return_home')return fail();
+  switch(k){
+    case 'move':
+      v.x+=a.dx;v.y+=a.dy;v.streak=0;break;
+    case 'choice':
+      v.quest=a.value;
+      if(a.value==='help'){v.inventory.push('Лечебная трава');v.mercy+=2}
+      if(a.value==='steal'){v.coins+=5;v.shadow+=2}
+      v.events.push('Лиска запомнила твой выбор.');break;
+    case 'hunt':
+      if(v.hunt==='new'){v.hunt='active';v.events.push('Принеси Лиске шкуру кабана.')}
+      else if(v.inventory.includes('Шкура кабана')){
+        v.inventory.splice(v.inventory.indexOf('Шкура кабана'),1);
+        v.hunt='done';v.armor='Жилет';v.coins+=20;
+        v.events.push('Лиска сшила тебе жилет.');
+      }else return fail();
+      break;
+    case 'ember_start':Object.assign(e,{step:0,lane:Math.floor(Math.random()*6),chain:0,at:Date.now(),peak:0});break;
+    case 'ember_stop':e.lane=null;break;
+    case 'ember_hit':
+      if(e.lane!==a.lane||e.step!==a.step)return fail();
+      e.chain=Date.now()-e.at<2400?e.chain+1:1;e.at=Date.now();e.peak=Math.max(e.peak,e.chain);
+      if(++e.step<8)e.lane=(e.lane+1+Math.floor(Math.random()*5))%6;
+      else{
+        e.lane=null;e.best=Math.max(e.peak,e.best);
+        if(!e.won){v.coins+=12;v.xp+=15;e.won=true}
+        v.events.push('Костёр спасён!');
+      }
+      break;
+    case 'dodge':if(v.energy<18)return fail();v.dodge=true;v.energy-=18;break;
+    case 'guard':v.guard=1;break;
+    case 'attack':{
+      const foe=a.target||'wolf',wolf=foe==='wolf';
+      if(!['wolf','boar'].includes(foe)||!v[foe]||!(wolf?closeTo(-3,2):closeTo(5,-3)))return fail();
+      v[foe]=Math.max(0,v[foe]-(v.weapon?18:12)-(v.guard?2:0));
+      v.streak=v.last_foe===foe?(v.streak+1)%3:1;v.last_foe=foe;
+      if(v[foe])v.hp=Math.max(0,v.hp-(v.dodge?0:v.guard?3:wolf?9:12));
+      else{v.inventory.push(wolf?'Клык':'Шкура кабана');v.xp+=wolf?25:35;v.coins+=wolf?8:12;v.events.push(wolf?'Волк побеждён.':'Кабан побеждён.')}
+      v.guard=0;v.dodge=false;break;
+    }
+    case 'gather':v.herbs.push([v.x,v.y]);v.inventory.push('Лечебная трава');break;
+    case 'craft':v.inventory.splice(v.inventory.indexOf('Клык'),1);v.weapon='Костяной коготь';break;
+    case 'heal':v.inventory.splice(v.inventory.indexOf('Лечебная трава'),1);v.hp=Math.min(100,v.hp+30);break;
+    case 'retreat':case 'return_home':v.x=v.y=v.guard=0;v.dodge=false;if(k==='return_home')v.hp=100;break;
+    case 'rest':v.hp=v.energy=100;break;
+    default:return fail();
+  }
+  return new Response(JSON.stringify(v));
+}
+function practicePanel(){
+  const done=!s.wolf&&s.hunt==='done'&&s.embers.won;
+  $('practice').querySelector('p').textContent=done?'Тренировка завершена! Лиска в безопасности. В сетевом мире тебя ждут ещё 11 регионов.':'Сеть недоступна. Костёр '+(s.embers.won?'✓':'0/1')+' · Волк '+(!s.wolf?'✓':'0/1')+' · Охота '+(s.hunt==='done'?'✓':'0/1');
+  if(!s.wolf&&s.hunt==='done'){
+    $('route').hidden=done;
+    if(done&&!$('restartPractice'))regionButton($('practice'),'Пройти ещё раз',()=>location.reload()).id='restartPractice';
+  }
+}

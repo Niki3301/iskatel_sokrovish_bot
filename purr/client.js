@@ -1,5 +1,6 @@
-const isYa=document.documentElement.dataset.platform==='ya';
+const isYa=typeof practiceHero!=='undefined'||document.documentElement.dataset.platform==='ya';
 const saveName='purr.checkpoint.1';
+let practice=false;
 let storage, ysdk, paused=false, started=false, slot;
 const gameURL=isYa?'https://purr-rebirth-alpha.onrender.com':'';
 function pauseGame(value){
@@ -42,9 +43,10 @@ function remember(v){
   return v;
 }
 async function request(path,options={}){
+  if(practice)return practiceMove(JSON.parse(options.body));
   const headers={...options.headers};
   if(isYa)headers['X-Purr-Slot']=slot;
-  const r=await fetch(gameURL+path,{...options,headers,credentials:isYa?'omit':'same-origin',signal:AbortSignal.timeout(90000)});
+  const r=await fetch(gameURL+path,{...options,headers,credentials:isYa?'omit':'same-origin',signal:AbortSignal.timeout(isYa&&!started?12000:90000)});
   if(r.status===401&&started)lost();
   return r;
 }
@@ -60,10 +62,20 @@ async function boot(){
       sheet(id);
       return art.get(id).decode().catch(()=>{});
     });
-    await Promise.all([platformInit(),loadRealm()]);
+    await loadRealm();
+    try{await platformInit()}catch(err){
+      if(!isYa)throw err;
+      await Promise.all(visuals);startPractice();return;
+    }
     let checkpoint=null;
     try{checkpoint=JSON.parse(storage?.getItem(saveName)||'null')}catch{}
-    const r=await request('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkpoint})});
+    let r;
+    try{r=await request('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkpoint})})}
+    catch(err){
+      if(!isYa)throw err;
+      await Promise.all(visuals);startPractice();return;
+    }
+    if(isYa&&!r.ok&&!(checkpoint&&r.status===400)){await Promise.all(visuals);startPractice();return}
     if(!r.ok){
       if(checkpoint&&r.status===400){
         $('msg').textContent='Не удалось подтвердить копию. Проверь cookie в этом браузере. ';
@@ -81,7 +93,10 @@ async function boot(){
     ysdk?.features?.LoadingAPI?.ready();
     pauseGame(document.hidden||platformPaused);
     pollWorld();
-  }catch(e){console.error(e);lost()}
+  }catch(e){
+    if(isYa&&realm&&!started&&!practice){startPractice();return}
+    console.error(e);lost()
+  }
 }
 function icon(key,width=38){
   if(typeof atlas==='undefined'||atlas[key]===undefined)return null;
@@ -93,6 +108,7 @@ function icon(key,width=38){
 const zones=['cradle','forest','valley','city','ash','ice','ruins','under','exile','forbidden','ancient','ascended'];
 const titles=['Зелёная колыбель','Шепчущий лес','Долина забытых когтей','Город тысячи крыш','Пепельные пустоши','Ледяные территории','Затонувшие руины','Подземное королевство','Земли изгнанников','Запретная территория','Древние владения','Земли высших существ'];
 function goal(){
+  if(practice&&s.hp&&!s.wolf&&s.hunt==='done')return ['Спасти костёр',0,0];
   if(!s.hp)return ['Вернуться к костру',0,0];
   switch(s.region){
     case 'cradle':

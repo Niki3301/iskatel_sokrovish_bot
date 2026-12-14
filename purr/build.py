@@ -25,9 +25,14 @@ def promo_pack():
 def yandex():
     out=BytesIO()
     html=(ROOT/'index.html').read_text().replace('<html lang="ru">','<html lang="ru" data-platform="ya">')
+    import json, server
+    hero=server.migrate(server.fresh())
+    hero.update(public_id='training',name='Искорка')
+    html=html.replace('<script src="client.js">','<script src="practice.js"></script><script src="client.js">')
     html=html.replace('<!--platform-->','<script src="/sdk.js"></script>')
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
         z.writestr('index.html',html)
+        z.writestr('practice.js','const practiceWorld='+json.dumps(json.loads((ROOT/'ember/world.json').read_text()))+';const practiceHero='+json.dumps(hero)+';\n'+(ROOT/'practice.js').read_text())
         for f in ('client.js','pack.js','ui.js','ui.css','engine.js',*ASSETS):z.write(ROOT/f,f)
     return out.getvalue()
 

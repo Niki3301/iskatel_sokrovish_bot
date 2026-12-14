@@ -109,3 +109,10 @@ nav button[aria-current]{color:var(--gold);background:linear-gradient(#ffcb7419,
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 input,textarea{user-select:text;-webkit-user-select:text}
 #prefs select{font:inherit;margin:10px;padding:8px;color:var(--white);background:var(--panel);border-radius:8px}
+
+.practice #paths,.practice nav,.practice #profile,.practice #explore,.practice #repeatHunt{display:none}
+#practice{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #405662}
+#practice strong{color:var(--mint)}
+#practice p{font-size:13px;margin:6px 0}
+#practice button{font-size:13px;padding:6px 10px;min-height:36px}
+.practice #play.defending #practice{display:none}

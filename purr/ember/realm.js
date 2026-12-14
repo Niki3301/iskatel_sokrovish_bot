@@ -23,9 +23,12 @@ function tile(slot,boss=false){
  return el;
 }
 async function loadRealm(){
- const r=await fetch('ember/world.json');
- if(!r.ok)throw Error('World data unavailable');
- realm=await r.json();
+ if(typeof practiceWorld!=='undefined')realm=practiceWorld;
+ else{
+  const r=await fetch('ember/world.json');
+  if(!r.ok)throw Error('World data unavailable');
+  realm=await r.json();
+ }
  for(const n of realm.people.slice(5)){
   cast.push({...n,hz:240+n.id%7*48,notes:[1,1+n.id%4*.09,.9,1.1+n.id%3*.15],lines(v){
    const job=v.jobs[n.id],mat=realm.materials[zones.indexOf(n.zone)];
@@ -36,7 +39,7 @@ async function loadRealm(){
  }
 }
 function refreshRegion(){
- locals=realm.people.filter(n=>n.zone===s.region&&n.id>=5);
+ locals=practice?[]:realm.people.filter(n=>n.zone===s.region&&n.id>=5);
  localBoss=realm.bosses.find(b=>b.zone===s.region&&b.id>=9&&!s.rivals.includes(b.key));
 }
 function addPeople(objects){
@@ -103,8 +106,8 @@ function drawRegion(){
    regionButton(box,'Присвоить припасы · −3 репутации',{kind:'errand',npc:near.id,method:'steal'});
    if(!amount)regionButton(box,'К залежам',()=>navigateTo(-6,1));
  }
- if(closeTo(-6,1))timed(box,'Собрать · '+mat+' · 8 энергии',s.region,'prospect');
- if(closeTo(0,8))timed(box,'Ловить рыбу · 6 энергии','fish','fish');
+ if(!practice&&closeTo(-6,1))timed(box,'Собрать · '+mat+' · 8 энергии',s.region,'prospect');
+ if(!practice&&closeTo(0,8))timed(box,'Ловить рыбу · 6 энергии','fish','fish');
  if(camp&&(amount||s.wear||s.stock.fish)){
    const d=document.createElement('details');box.append(d);info(d,'Мастерская у костра','summary');
    info(d,mat+' ×'+amount+' · рыба ×'+(s.stock.fish||0));

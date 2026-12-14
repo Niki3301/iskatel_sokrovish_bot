@@ -45,6 +45,33 @@ def check():
         page.reload()
         page.wait_for_selector('#route button')
         assert page.evaluate('s.public_id')==pid
+        page.route(url+'/state',lambda r:r.abort())
+        page.reload()
+        page.wait_for_selector('#practice')
+        assert page.evaluate('practice&&ready&&active')
+        page.click('#emberStart')
+        page.wait_for_selector('#battle:visible button:enabled')
+        for n in range(8):
+            page.click('#lanes button:enabled')
+            page.wait_for_function(f'()=>s.embers.step==={n+1}&&!busy')
+        page.click('#route button')
+        page.wait_for_function('()=>s.x===2&&s.y===1&&!walk')
+        page.get_by_text('Помочь Лиске',exact=True).click()
+        page.click('#route button')
+        page.wait_for_function('()=>s.x===-3&&s.y===2&&!walk')
+        for hp in (23,11,0):
+            page.locator('#actions button').filter(has_text='Атаковать').first.click()
+            page.wait_for_function(f'()=>!busy&&s.wolf==={hp}')
+        assert page.evaluate('s.wolf===0&&s.embers.won')
+        page.unroute(url+'/state')
+        page.click('#practice button')
+        page.wait_for_selector('#route button')
+        assert page.evaluate('!practice&&s.wolf===35&&!s.embers.won&&s.public_id')==pid
+        page.route('**/sdk.js',lambda r:r.fulfill(content_type='application/javascript',body='window.YaGames={init:async()=>{throw Error("offline")}}'))
+        page.route('**/ember/world.json',lambda r:r.abort())
+        page.reload()
+        page.wait_for_selector('#practice')
+        assert page.evaluate('practice&&started&&s.wolf===35')
         assert not errors,errors
         print('Telegram and Yandex SDK mocks passed')
         br.close()
