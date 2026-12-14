@@ -16,12 +16,29 @@ def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 def migrate(s):
     s.setdefault('boar',60);s.setdefault('hunt','new');s.setdefault('armor',None);s.setdefault('region','cradle');s.setdefault('forest_wolf',50)
+    s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     return s
 def act(s,a):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
-    if k=='travel' and x==8 and s['region']=='cradle' and s['hunt']=='done':
+    if k=='learn':
+        skill=a.get('skill');requirements={'claw':s['power']>=4,'renew':s['mercy']>=2,'shadow':s['shadow']>=2,'artisan':s['craft']>=1}
+        if skill not in requirements or not requirements[skill] or skill in s['skills']:raise ValueError()
+        s['skills'].append(skill);s['events'].append('Освоена новая способность.')
+    elif k=='renew' and 'renew' in s['skills'] and s['energy']>=25 and 0<s['hp']<100:
+        s['energy']-=25;s['hp']=min(100,s['hp']+25)
+    elif k=='buy' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1:
+        item=a.get('item');prices={'Лечебная трава':5,'Деревянный коготь':12}
+        if item not in prices or s['coins']<prices[item] or (item=='Деревянный коготь' and s['weapon']):raise ValueError()
+        s['coins']-=prices[item]
+        if item=='Деревянный коготь':s['weapon']=item
+        else:s['inventory'].append(item)
+    elif k=='sell' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1:
+        item=a.get('item');prices={'Лечебная трава':2,'Клык':4,'Лунный клык':10}
+        if item not in prices or item not in s['inventory']:raise ValueError()
+        s['inventory'].remove(item);s['coins']+=prices[item]
+    elif k=='travel' and x==8 and s['region']=='cradle' and s['hunt']=='done':
         s['region']='forest';s['x']=-8;s['y']=0;s['events'].append('Ты вошёл в Шепчущий лес.')
     elif k=='travel' and x==-8 and s['region']=='forest':
         s['region']='cradle';s['x']=8;s['y']=0
@@ -31,11 +48,11 @@ def act(s,a):
             s['inventory'].remove('Шкура кабана');s['hunt']='done';s['coins']+=20;s['xp']+=30;s['armor']='Кожаный жилет';s['events'].append('Получен кожаный жилет. Открыт Шепчущий лес.')
         else:raise ValueError()
     elif k=='attack' and a.get('target')=='boar' and s['region']=='cradle' and abs(x-5)+abs(y+3)<=1 and s['boar']>0 and s['hp']>0:
-        s['boar']=max(0,s['boar']-(18 if s['weapon'] else 12));s['power']+=1
+        s['boar']=max(0,s['boar']-((18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)));s['power']+=1
         if s['boar']:s['hp']=max(0,s['hp']-12)
         else:s['xp']+=35;s['coins']+=12;s['inventory'].append('Шкура кабана');s['events'].append('Кабан побеждён.')
     elif k=='attack' and a.get('target')=='forest_wolf' and s['region']=='forest' and abs(x-1)+abs(y-2)<=1 and s['forest_wolf']>0 and s['hp']>0:
-        s['forest_wolf']=max(0,s['forest_wolf']-(18 if s['weapon'] else 12));s['power']+=1
+        s['forest_wolf']=max(0,s['forest_wolf']-((18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)));s['power']+=1
         if s['forest_wolf']:s['hp']=max(0,s['hp']-(9 if s['armor'] else 14))
         else:s['xp']+=45;s['coins']+=18;s['inventory'].append('Лунный клык');s['events'].append('Лунный волк побеждён.')
     elif k=='move':
@@ -55,16 +72,16 @@ def act(s,a):
         s['herbs'].append([x,y]);s['inventory'].append('Лечебная трава');s['xp']+=3
     elif k=='heal' and 'Лечебная трава' in s['inventory'] and s['hp']<100:
         s['inventory'].remove('Лечебная трава');s['hp']=min(100,s['hp']+30)
-    elif k=='craft' and abs(x)+abs(y)<=1 and 'Клык' in s['inventory'] and not s['weapon']:
+    elif k=='craft' and abs(x)+abs(y)<=1 and 'Клык' in s['inventory'] and s['weapon']!='Костяной коготь':
         s['inventory'].remove('Клык');s['weapon']='Костяной коготь';s['craft']+=1;s['xp']+=10;s['events'].append('Создан костяной коготь.')
     elif k=='guard' and s['region']=='cradle' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0 and not s['guard']:
         s['guard']=1
     elif k=='attack' and a.get('target') in (None,'wolf') and s['region']=='cradle' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0:
-        s['wolf']=max(0,s['wolf']-(18 if s['weapon'] else 12));s['power']+=1
+        s['wolf']=max(0,s['wolf']-((18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)));s['power']+=1
         if s['wolf']:s['hp']=max(0,s['hp']-(3 if s['guard'] else 9))
         else:s['xp']+=25;s['coins']+=8;s['inventory'].append('Клык');s['events'].append('Лесной зверь побеждён.')
         s['guard']=0
-    elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100
+    elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100;s['energy']=100
     else:raise ValueError()
     return s
 class Handler(BaseHTTPRequestHandler):
@@ -82,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.3.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.4.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
