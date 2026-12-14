@@ -45,7 +45,12 @@ def db():
     return c
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
+WEAPONS=[f'{material} · {form}' for material in ('Кость','Дерево','Сталь','Лунный камень','Обсидиан','Мифрил','Эфир','Звёздный сплав') for form in ('Коготь','Клинок','Копьё','Молот','Лук','Посох','Серп')]
+ARMORS=[f'{material} · {form}' for material in ('Кожа','Кость','Сталь','Лунная ткань','Обсидиан','Мифрил','Эфир','Звёздный сплав') for form in ('Панцирь','Мантия','Кираса','Плащ','Доспех','Жилет','Кольчуга')]+['Доспех прародителя','Облачение вечности']
+ACCESSORIES=[f'{form} · {aspect}' for form in ('Кольцо','Амулет','Талисман','Браслет','Печать','Кулон','Диадема','Руна','Медальон','Оберег','Кристалл','Брошь','Цепь','Перстень','Сфера','Реликвия','Корона') for aspect in ('Лес','Луна','Солнце','Пламя','Лёд','Тень','Свет','Глубины','Ветер','Земля','Эфир')]
+REPLAY={'forest':('boss',120,'sage'),'ash':('ash_boss',160,'ash_reward'),'ice':('ice_boss',210,'ice_reward'),'ruins':('ruins_boss',260,'ruins_reward'),'under':('under_boss',320,'under_reward'),'forbidden':('forbidden_boss',380,'forbidden_reward'),'ancient':('ancient_boss',450,'ancient_reward'),'ascended':('ascended_boss',600,'ascended_reward')}
 def migrate(s):
+    s.setdefault('replay_at',{});s.setdefault('boss_kills',0);s.setdefault('essence',0);s.setdefault('ascension',0);s.setdefault('daily',{'day':-1,'kills':0,'claimed':False})
     s.setdefault('rating',1000);s.setdefault('wins',0);s.setdefault('losses',0)
     if 'public_id' not in s:s['public_id']=secrets.token_hex(8)
     s.setdefault('name','Странник '+s['public_id'][:4])
@@ -76,7 +81,25 @@ def act(s,a):
     if any(n>=2 for n in sets.values()):bonuses['weapon']=bonuses.get('weapon',0)+4
     if any(n>=3 for n in sets.values()):bonuses['armor']=bonuses.get('armor',0)+5
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
-    if k=='rename':
+    day=int(time.time()//86400)
+    if s['daily']['day']!=day:s['daily']={'day':day,'kills':0,'claimed':False}
+    if k=='replay_boss':
+        entry=REPLAY.get(s['region'])
+        if not entry or abs(x)+abs(y)>1:raise ValueError()
+        enemy,hp,flag=entry
+        if s.get(enemy)!=0 or not s.get(flag) or time.time()-s['replay_at'].get(enemy,0)<120:raise ValueError()
+        s[enemy]=hp;s[enemy+'_turn']=0;s['replay_at'][enemy]=time.time()
+    elif k=='daily_claim':
+        if s['daily']['kills']<3 or s['daily']['claimed']:raise ValueError()
+        s['daily']['claimed']=True;s['coins']+=50;s['essence']+=3
+    elif k=='salvage':
+        item=next((i for i in s['loot'] if i['id']==a.get('id')),None)
+        if not item or item['id'] in s['equipped_loot'].values():raise ValueError()
+        s['loot'].remove(item);s['essence']+=max(1,item['bonus']//2)
+    elif k=='ascend':
+        if not s['ascended_reward'] or s['essence']<20*(s['ascension']+1) or s['ascension']>=5 or abs(x)+abs(y)>1:raise ValueError()
+        s['essence']-=20*(s['ascension']+1);s['ascension']+=1;s['xp']+=150
+    elif k=='rename':
         name=a.get('name')
         if not isinstance(name,str) or not 2<=len(name.strip())<=20 or not all(c.isalnum() or c in ' _-' for c in name):raise ValueError()
         s['name']=name.strip()
@@ -339,12 +362,15 @@ def act(s,a):
     elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100;s['energy']=100
     else:raise ValueError()
     for enemy,hp in before.items():
+        if hp>0 and s.get(enemy)==0:
+            s['daily']['kills']+=1
+            if enemy in [v[0] for v in REPLAY.values()]:s['boss_kills']+=1;s['essence']+=2
         if hp>0 and s.get(enemy)==0 and len(s['loot'])<100:
             roll=secrets.randbelow(1000);rank=5 if roll<2 else 4 if roll<15 else 3 if roll<65 else 2 if roll<215 else 1 if roll<515 else 0
             slot=secrets.choice(('weapon','armor','accessory'))
             theme={'cradle':'Охотник','forest':'Лесной страж','valley':'Древний','ash':'Пламя','ice':'Мороз','ruins':'Глубины','under':'Обсидиан','forbidden':'Изгнанник','ancient':'Прародитель','ascended':'Вознесённый'}.get(s['region'],'Странник')
             names={'weapon':'Коготь','armor':'Панцирь','accessory':'Талисман'}
-            item=dict(id=secrets.token_hex(8),slot=slot,name=names[slot]+' · '+theme,set=theme,rarity=('Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
+            item=dict(id=secrets.token_hex(8),slot=slot,name=secrets.choice({'weapon':WEAPONS,'armor':ARMORS,'accessory':ACCESSORIES}[slot]),set=theme,rarity=('Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
     s['events']=s['events'][-60:]
     return s
@@ -363,7 +389,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.24.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.30.0'})
         if path=='/world':
             t=self.token()
             with db() as c:
