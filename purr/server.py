@@ -33,6 +33,11 @@ def act(s,a):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
     bonuses={i['slot']:i['bonus'] for i in s['loot'] if s['equipped_loot'].get(i['slot'])==i['id']}
+    sets={}
+    for i in s['loot']:
+        if i.get('set') and s['equipped_loot'].get(i['slot'])==i['id']:sets[i['set']]=sets.get(i['set'],0)+1
+    if any(n>=2 for n in sets.values()):bonuses['weapon']=bonuses.get('weapon',0)+4
+    if any(n>=3 for n in sets.values()):bonuses['armor']=bonuses.get('armor',0)+5
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_boss','ice_boss','ruins_boss','under_boss')}
     if k=='equip_loot':
         item=next((i for i in s['loot'] if i['id']==a.get('id')),None)
@@ -240,10 +245,11 @@ def act(s,a):
     else:raise ValueError()
     for enemy,hp in before.items():
         if hp>0 and s.get(enemy)==0 and len(s['loot'])<100:
-            roll=secrets.randbelow(100);rank=3 if roll<5 else 2 if roll<20 else 1 if roll<50 else 0
+            roll=secrets.randbelow(1000);rank=5 if roll<2 else 4 if roll<15 else 3 if roll<65 else 2 if roll<215 else 1 if roll<515 else 0
             slot=secrets.choice(('weapon','armor','accessory'))
-            names={'weapon':'Коготь охотника','armor':'Панцирь странника','accessory':'Талисман'}
-            item=dict(id=secrets.token_hex(8),slot=slot,name=names[slot],rarity=('Обычный','Необычный','Редкий','Эпический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
+            theme={'cradle':'Охотник','forest':'Лесной страж','valley':'Древний','ash':'Пламя','ice':'Мороз','ruins':'Глубины','under':'Обсидиан'}.get(s['region'],'Странник')
+            names={'weapon':'Коготь','armor':'Панцирь','accessory':'Талисман'}
+            item=dict(id=secrets.token_hex(8),slot=slot,name=names[slot]+' · '+theme,set=theme,rarity=('Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
     s['events']=s['events'][-60:]
     return s
@@ -262,7 +268,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.16.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.17.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
