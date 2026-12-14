@@ -15,6 +15,7 @@ def db():
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 def migrate(s):
+    s.setdefault('city_quest','new')
     s.setdefault('weapon_upgrade',0);s.setdefault('armor_upgrade',0);s.setdefault('accessory',None)
     s.setdefault('valley_beast',85);s.setdefault('valley_reward',False)
     s.setdefault('boss',120);s.setdefault('boss_turn',0);s.setdefault('sage','new');s.setdefault('amulet',None)
@@ -25,7 +26,18 @@ def act(s,a):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
-    if k=='upgrade' and abs(x)+abs(y)<=1:
+    if k=='city_travel' and s['region']=='valley' and s['valley_reward'] and abs(x-8)+abs(y)<=1:
+        s['region']='city';s['x']=-8;s['y']=0;s['events'].append('Ты вошёл в Город тысячи крыш.')
+    elif k=='travel' and s['region']=='city' and abs(x+8)+abs(y)<=1:
+        s['region']='valley';s['x']=8;s['y']=0
+    elif k=='city_quest' and s['region']=='city' and abs(x-2)+abs(y-1)<=1:
+        if s['city_quest']=='new':s['city_quest']='active';s['events'].append('Торговец Марс просит передать письмо кузнецу.')
+        else:raise ValueError()
+    elif k=='city_delivery' and s['region']=='city' and abs(x+3)+abs(y-2)<=1 and s['city_quest']=='active':
+        s['city_quest']='done';s['coins']+=20;s['xp']+=25;s['events'].append('Письмо доставлено кузнецу Грому.')
+    elif k=='city_buy' and s['region']=='city' and abs(x-2)+abs(y-1)<=1 and s['coins']>=12:
+        s['coins']-=12;s['inventory'].append('Зелье восстановления')
+    elif k=='upgrade' and (abs(x)+abs(y)<=1 or (s['region']=='city' and abs(x+3)+abs(y-2)<=1)):
         slot=a.get('slot')
         if slot not in ('weapon','armor') or not s[slot]:raise ValueError()
         key=slot+'_upgrade';cost=10*(s[key]+1)
@@ -156,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.10.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.11.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
