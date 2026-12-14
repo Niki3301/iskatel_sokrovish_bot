@@ -1,0 +1,87 @@
+import json, os, secrets, sqlite3, time
+from http.cookies import SimpleCookie
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Lock
+from urllib.parse import urlparse
+ROOT=Path(__file__).resolve().parent
+DB=ROOT/'world.db'
+lock=Lock()
+hits={}
+def db():
+    c=sqlite3.connect(DB,timeout=10)
+    c.execute('CREATE TABLE IF NOT EXISTS players (token TEXT PRIMARY KEY,state TEXT NOT NULL)')
+    return c
+def fresh():
+    return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
+def act(s,a):
+    k=a.get('kind'); x,y=s['x'],s['y']
+    if k=='move':
+        dx,dy=a.get('dx'),a.get('dy')
+        if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
+        s['x']=max(-8,min(8,x+dx));s['y']=max(-8,min(8,y+dy))
+    elif k=='choice' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
+        v=a.get('value')
+        if v not in ('help','steal','leave'):raise ValueError()
+        s['quest']=v
+        if v=='help':
+            s['mercy']+=2;s['inventory'].append('Лечебная трава');s['events'].append('Ты помог Лиске. Она доверяет тебе.')
+        elif v=='steal':
+            s['shadow']+=2;s['coins']+=5;s['events'].append('Лиска запомнила кражу.')
+        else:s['events'].append('Ты оставил Лиску одну.')
+    elif k=='attack' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0:
+        s['wolf']=max(0,s['wolf']-12);s['power']+=1
+        if s['wolf']:s['hp']=max(0,s['hp']-9)
+        else:s['coins']+=8;s['inventory'].append('Клык');s['events'].append('Лесной зверь побеждён.')
+    elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100
+    else:raise ValueError()
+    return s
+class Handler(BaseHTTPRequestHandler):
+    def reply(self,obj,status=200,cookie=None,html=False):
+        b=obj if html else json.dumps(obj,ensure_ascii=False).encode()
+        self.send_response(status);self.send_header('Content-Type','text/html; charset=utf-8' if html else 'application/json; charset=utf-8')
+        self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY')
+        self.send_header('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+        if cookie:self.send_header('Set-Cookie','purr='+cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''))
+        self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
+    def token(self):
+        try:
+            c=SimpleCookie(self.headers.get('Cookie',''));return c['purr'].value if 'purr' in c else None
+        except Exception:return None
+    def do_GET(self):
+        path=urlparse(self.path).path
+        if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.1.1'})
+        if path!='/state':return self.reply({'error':'Not found'},404)
+        with db() as c:
+            r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
+            if r:return self.reply(json.loads(r[0]))
+            t=secrets.token_urlsafe(32);s=fresh();c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
+        self.reply(s,cookie=t)
+    def do_POST(self):
+        if urlparse(self.path).path!='/act':return self.reply({'error':'Not found'},404)
+        origin=self.headers.get('Origin')
+        if origin and urlparse(origin).netloc!=self.headers.get('Host'):return self.reply({'error':'Недопустимый источник'},403)
+        try:
+            size=int(self.headers.get('Content-Length','0'))
+            if not 0<size<=2048:raise ValueError()
+            a=json.loads(self.rfile.read(size))
+            if not isinstance(a,dict):raise ValueError()
+            with db() as c:
+                c.execute('BEGIN IMMEDIATE');t=self.token()
+                r=c.execute('SELECT state FROM players WHERE token=?',(t,)).fetchone()
+                if not r:raise ValueError()
+                with lock:
+                    now=time.monotonic()
+                    if len(hits)>10000:
+                        for key in list(hits):
+                            if now-hits[key][0]>60:del hits[key]
+                    start,count=hits.get(t,(now,0))
+                    if now-start>60:start,count=now,0
+                    if count>=120:return self.reply({'error':'Слишком много действий'},429)
+                    hits[t]=(start,count+1)
+                s=act(json.loads(r[0]),a);c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
+            self.reply(s)
+        except (ValueError,TypeError):self.reply({'error':'Действие недоступно'},400)
+if __name__=='__main__':
+    ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8000'))),Handler).serve_forever()
