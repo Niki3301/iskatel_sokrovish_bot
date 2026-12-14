@@ -12,6 +12,7 @@ function startPractice(){
   $('save').textContent='Тренировочный персонаж';
   $('msg').textContent='';
   render();started=true;
+  refreshStore();
   ysdk?.features?.LoadingAPI?.ready();
   pauseGame(document.hidden||platformPaused);
 }

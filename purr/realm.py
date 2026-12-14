@@ -14,6 +14,9 @@ def init(s):
     for k in ('ties','jobs','stock','lairs','styles','timers','ailments','turns','runes'):
         s.setdefault(k,{})
     s.setdefault('moons',{})
+    s.setdefault('echo',None)
+    s.setdefault('pact','')
+    s.setdefault('safe_pass',False)
     s.setdefault('companion',False)
     s.setdefault('trail','')
     s.setdefault('chronicle',[])
@@ -154,6 +157,7 @@ def extra_damage(s,key):
     if b and s['element']==b['weak']:bonus+=14 if key in s['lairs'] or b['id']>=9 else 7
     if 'beast' in s['skills'] and s['hp']<40:bonus+=3
     if s['moons'].get(s['region'])=='keep' and not s['guard'] and not s.get('dodge'):bonus+=2
+    if s['pact']=='bell' and s['turns'].get(key,0)%3==2:bonus+=2
     return bonus
 
 def combat(s,a,old):
@@ -216,7 +220,10 @@ def after(s,a,old):
         s['ties'][str(i)]=s['ties'].get(str(i),0)+rep
         note(s,k,n['name'],n['name']+' · '+('доверие выросло' if rep>0 else 'запомнит твой выбор'),{'choice':a.get('value')},trust=rep)
         learn(s,a.get('value') or 'help')
+    if k=='move' and s['echo'] and not near(s,6,4):s['echo']=None
+    if k in ('retreat','return_home') or not s['hp']:s['echo']=None
     if s['region']!=old['region']:
+        s['echo']=None
         s['ailments'].clear();s['streak']=0
         if s['region'] not in s['explored']:
             s['explored'].append(s['region']);learn(s,'scout')
@@ -253,3 +260,43 @@ def trail(s,k):
         learn(s,'help')
         note(s,k,'Лиска','Сумка возвращена. В подкладке зашит твой старый плащ.',{'quest':s['quest']},xp=30,coins=12,reputation=3,trust=3)
     else:raise ValueError()
+
+def sing(s,a):
+    k=a['kind']
+    if not s['hp']:raise ValueError()
+    if k=='valley_pass':
+        if (s['region']!='valley' or s['pact']!='roots' or s.get('valley_reward') or
+            not near(s,3,2) or s['valley_beast']!=85):raise ValueError()
+        s.update(valley_reward=True,valley_beast=0,safe_pass=True)
+        s['xp']+=55;s['reputation']+=3
+        learn(s,'scout')
+        note(s,k,'Хранитель долины','Корни раздвинулись. Путь в город открыт.',{'pact':'roots'},xp=55,reputation=3)
+        return
+    if (s['region']!='forest' or s['sage']!='active' or not near(s,6,4) or
+        s['boss']!=120 or s['pact'] or s['replay_at'].get('boss')):raise ValueError()
+    e=s['echo']
+    if k=='echo_start':
+        if e:raise ValueError()
+        length=4 if s['companion'] else 5
+        melody=[secrets.randbelow(3)]
+        for _ in range(length-1):melody.append((melody[-1]+1+secrets.randbelow(2))%3)
+        s['echo']=dict(id=secrets.token_hex(6),song=melody,step=0,revision=0)
+        return
+    if not e or a.get('id')!=e['id'] or type(a.get('revision'))!=int or e['revision']!=a['revision']:raise ValueError()
+    if k=='echo_exit':
+        s['echo']=None
+        return
+    if k=='echo_play':
+        n=a.get('note')
+        if type(n)!=int or not 0<=n<3 or e['step']>=len(e['song']):raise ValueError()
+        e['step']=e['step']+1 if e['song'][e['step']]==n else 0
+        e['revision']+=1
+        return
+    oath=a.get('oath')
+    if k!='echo_pact' or e['step']!=len(e['song']) or oath not in ('roots','bell'):raise ValueError()
+    s.update(pact=oath,echo=None,sage='done',boss=0,guard=0,dodge=False,technique=None,streak=0)
+    s['amulet']='Корень Ивы' if oath=='roots' else 'Колокольчик памяти'
+    s['xp']+=80;s['reputation']+=2;s['ties']['1']=s['ties'].get('1',0)+2
+    learn(s,'help' if oath=='roots' else 'scout')
+    note(s,k,'Ива','Песня принята. Получен амулет «'+s['amulet']+'».',
+         {'companion':s['companion'],'oath':oath},xp=80,reputation=2,trust=2)

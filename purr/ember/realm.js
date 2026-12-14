@@ -98,7 +98,7 @@ function drawRegion(){
  const box=$('interact');box.replaceChildren();
  const idx=zones.indexOf(s.region),mat=realm.materials[idx],amount=s.stock[s.region]||0;
  const camp=closeTo(0,0),near=locals.find(n=>closeTo(n.x,n.y));
- if(!s.hp||s.embers.lane!==null)return;
+ if(!s.hp||s.echo||s.embers.lane!==null)return;
  if(near&&!s.jobs[near.id]){
    regionButton(box,'Отдать материал · '+mat,{kind:'errand',npc:near.id,method:'make'}).disabled=!amount;
    regionButton(box,'Оплатить · '+(8+idx*2),{kind:'errand',npc:near.id,method:'donate'}).disabled=s.coins<8+idx*2;
@@ -167,6 +167,7 @@ function fillRecord(){
    info(label,oath?(oath==='free'?'Дух на свободе · защита +2':'Искра · атака без защиты +2'):s.explored.includes(z)?'Сон ждёт у костра':'Не исследовано','small');
  }
  const r=$('record');r.replaceChildren();
+ if(s.pact)info(r,s.pact==='roots'?'Пакт корней · мирный путь в долине':'Пакт звона · +2 к каждому третьему удару');
  if(s.companion)info(r,'Дымок · поглощает до 4 урона на каждом третьем ответном ударе зверя.');
  const traits=Object.entries(s.styles).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=1.6).slice(0,3).map(([k])=>habits[k]||k);
  info(r,'Репутация '+s.reputation+' · износ '+s.wear+'/30');
@@ -263,4 +264,79 @@ function trailActions(){
  if(!s.trail&&s.boar&&closeTo(1,3))regionButton(box,'Дать Дымку взять след',{kind:'scent'},'kindness');
  if(s.trail==='scent'&&s.boar&&closeTo(5,-3))regionButton(box,'Отвлечь кабана и забрать сумку',{kind:'guide'},'kindness');
  if(s.trail==='found'&&closeTo(2,1))regionButton(box,'Вернуть сумку Лиске',{kind:'satchel'},'kindness');
+}
+
+// Song of the roots. Notes have names and persistent visual cues for muted play.
+const chimes=[['Лист',392],['Вода',494],['Луна',587]];
+function echoActions(){
+ if(!s.hp||practice)return;
+ if(s.region==='forest'&&s.sage==='active'&&s.boss===120&&!s.echo&&!s.pact&&!s.replay_at?.boss&&closeTo(6,4)){
+   regionButton($('actions'),'Сыграть песню Стража',{kind:'echo_start'},'kindness');
+ }
+ if(s.region==='valley'&&s.pact==='roots'&&!s.valley_reward&&s.valley_beast===85&&closeTo(3,2)){
+   regionButton($('actions'),'Показать Корень Ивы · пройти мирно',{kind:'valley_pass'},'kindness');
+ }
+}
+let echoTimer,echoPlaying=false,echoStamp='';
+function chime(n){
+ const f=chimes[n][1];
+ tone(f,f,.52,.13);tone(f*2,f*2.01,.22,.036);
+}
+function echoPanel(){
+ const box=$('melody'),e=s.echo;
+ box.hidden=!e;
+ if(!e){clearTimeout(echoTimer);echoPlaying=false;echoStamp='';return}
+ const stamp=e.id+'/'+e.revision;
+ if(stamp===echoStamp)return;
+ echoStamp=stamp;
+ releaseKeys();target=null;
+ const send=(kind,data={})=>{if(!busy&&!paused&&!echoPlaying)act({kind,id:e.id,revision:e.revision,...data})};
+ box.replaceChildren();
+ const done=e.step===e.song.length;
+ info(box,done?'Страж склонил голову':'Песня Стража  ·  '+e.step+' / '+e.song.length,'strong');
+ if(done){
+   info(box,'«Когда-то ты пел мне перед сном. Что мне вернуть тебе теперь?» Выбери один амулет.');
+   regionButton(box,'Корень Ивы · мирный путь в долине',()=>send('echo_pact',{oath:'roots'}));
+   regionButton(box,'Колокольчик · +2 к каждому третьему удару',()=>send('echo_pact',{oath:'bell'}));
+ }else{
+   const hint=info(box,e.revision&&!e.step?'Мелодия сбилась. Попробуй с начала.':s.companion?'Первую ноту спел Дымок. Повтори оставшиеся четыре.':'Запомни порядок огней и повтори его.');
+   hint.setAttribute('role','status');
+   const row=info(box,'','div');row.className='notes';
+   const keys=chimes.map(([name],n)=>regionButton(row,name,()=>{if(!echoPlaying&&!busy){chime(n);send('echo_play',{note:n})}}));
+   const replay=regionButton(box,'Повторить мелодию',()=>play());
+   function play(){
+     if(echoPlaying)return;clearTimeout(echoTimer);
+     let i=0;
+     function tick(){
+       for(const key of keys)key.classList.remove('lit');
+       if(paused||i===e.song.length||echoStamp!==stamp){
+         echoPlaying=false;
+         for(const key of keys)key.disabled=false;
+         replay.disabled=false;
+         return;
+       }
+       echoPlaying=true;
+       replay.disabled=true;
+       for(const key of keys)key.disabled=true;
+       const n=e.song[i++];keys[n].classList.add('lit');chime(n);
+       echoTimer=setTimeout(tick,670);
+     }
+     tick();
+   }
+   if(!e.step){for(const key of keys)key.disabled=true;echoTimer=setTimeout(play,450);document.querySelector('aside').scrollTop=0}
+ }
+ regionButton(box,'Уйти от корней',()=>{clearTimeout(echoTimer);echoPlaying=false;send('echo_exit')});
+}
+function echoGlow(){
+ if(s.region!=='forest'||!s.boss||s.sage!=='active'||s.boss!==120||s.pact||s.replay_at?.boss)return;
+ const [x,y]=iso(6,4);
+ g.save();g.translate(x,y);
+ const r=35+(reduced?0:Math.sin(clock/370)*3);
+ g.strokeStyle='#a1f7da';g.lineWidth=1.6;
+ g.beginPath();g.ellipse(0,0,r,r*.44,0,0,Math.PI*2);g.stroke();
+ if(!reduced&&quality!=='low')for(let i=0;i<9;i++){
+   const a=clock*.001+i*2.4,h=(clock/20+i*19)%72;
+   g.globalAlpha=1-h/72;ellipse(Math.cos(a)*r,-h,2,2,'#d7ffce');
+ }
+ g.restore();
 }

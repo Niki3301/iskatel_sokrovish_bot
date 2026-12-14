@@ -92,7 +92,7 @@ async function boot(){
     if(!isYa)window.Telegram?.WebApp?.ready();
     ysdk?.features?.LoadingAPI?.ready();
     pauseGame(document.hidden||platformPaused);
-    pollWorld();
+    refreshStore();pollWorld();
   }catch(e){
     if(isYa&&realm&&!started&&!practice){startPractice();return}
     console.error(e);lost()
@@ -122,9 +122,9 @@ function goal(){
       break;
     case 'forest':
       if(s.sage==='new')return ['К мудрецу Иве',-4,-3];
-      if(s.boss)return ['Древний страж',6,4,'boss',120,3];
+      if(s.boss)return [s.boss===120&&!s.pact?'Песня Стража':'Древний страж',6,4,'boss',120,3];
       break;
-    case 'valley':if(s.valley_beast)return ['Хранитель долины',3,2,'valley_beast',85,4];break;
+    case 'valley':if(s.valley_beast)return [s.pact==='roots'&&!s.valley_reward?'Тайная тропа':'Хранитель долины',3,2,'valley_beast',85,4];break;
     case 'city':
       if(s.city_quest==='new')return ['Получить письмо',2,1];
       if(s.city_quest==='active')return ['К кузнецу Грому',-3,2];

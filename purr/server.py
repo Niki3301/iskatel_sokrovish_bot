@@ -121,6 +121,8 @@ def act(s,a):
                     s['events'].append('Костёр спасён! +12 монет и +15 опыта.')
                 else:s['events'].append('Костёр спасён. Лучшая серия за раунд — '+str(e['peak'])+' из 8.')
             else:e['lane']=(lane+1+secrets.randbelow(5))%6
+    elif k in ('echo_start','echo_play','echo_pact','echo_exit','valley_pass'):
+        realm.sing(s,a)
     elif k=='replay_boss':
         entry=REPLAY.get(s['region'])
         if not entry or abs(x)+abs(y)>1:raise ValueError()
@@ -340,11 +342,12 @@ def act(s,a):
         else:s['xp']+=75;s['coins']+=35;s['armor']=s['armor'] if s['valley_reward'] else 'Панцирь древних';s['valley_reward']=True;s['events'].append('Побеждён хранитель долины. Получен Панцирь древних.')
         s['guard']=0
     elif k=='sage' and s['region']=='forest' and abs(x+4)+abs(y+3)<=1 and s['sage']=='new':
-        s['sage']='active';s['events'].append('Мудрец Ива: одолей древнего стража на востоке леса. Каждый третий удар особенно опасен.')
+        s['sage']='active';s['events'].append('Пока Страж невредим, можно сыграть его песню. В бою опасайся каждого третьего удара.')
     elif k=='boss_guard' and s['region']=='forest' and abs(x-6)+abs(y-4)<=1 and s['boss']>0 and s['hp']>0:
         s['guard']=1
     elif k=='attack' and a.get('target')=='boss' and s['region']=='forest' and abs(x-6)+abs(y-4)<=1 and s['boss']>0 and s['hp']>0 and s['sage']=='active':
         damage=(30 if s['weapon']=='Пламенный коготь' else 48 if s['weapon']=='Обсидиановый коготь' else 42 if s['weapon']=='Коготь глубин' else 36 if s['weapon']=='Морозный коготь' else 30 if s['weapon']=='Пепельный коготь' else 24 if s['weapon']=='Лунный коготь' else 18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)+2*s['weapon_upgrade']+bonuses.get('weapon',0)+bonuses.get('accessory',0)+(2 if s['accessory'] else 0)+(5 if 'beast' in s['skills'] and s['hp']<=50 else 0)+(3 if 'lord' in s['skills'] else 0)
+        s['echo']=None
         s['boss']=max(0,s['boss']-damage);s['boss_turn']+=1;s['power']+=1
         if s['boss']:
             incoming=30 if s['boss_turn']%3==0 else 12
@@ -440,7 +443,7 @@ def act(s,a):
         if not s['hp'] or not s.get(foe):s['streak']=0
     elif k in ('rest','return_home','move'):s['streak']=0
     for enemy,hp in before.items():
-        if k in ('rescue','guide'):continue
+        if k in ('rescue','guide','echo_pact','valley_pass'):continue
         if hp>0 and s.get(enemy)==0:
             s['daily']['kills']+=1
             if enemy in [v[0] for v in REPLAY.values()]:s['boss_kills']+=1;s['essence']+=2
@@ -537,7 +540,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.35.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.36.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

@@ -20,3 +20,14 @@
 #cargo{font-size:14px;color:var(--mint)}
 #cargo button{margin:3px}
 #actions .kindness{background:linear-gradient(120deg,#175451,#275849);color:#e2fff0;border-color:#76cfaa}
+#melody{border:1px solid #639888;background:linear-gradient(130deg,#223d42,#161b2c);border-radius:16px;padding:12px;margin:6px 0 12px}
+#melody strong{font:700 19px Georgia;color:#ffe1a2}
+#melody p{margin:6px 0;font-size:14px}
+#melody>button{width:100%;margin-top:5px;font-size:14px}
+#melody>button:last-child{background:transparent;color:var(--dim);border:none}
+#melody .notes{display:flex;gap:6px}
+#melody .notes button{flex:1;padding:8px 0;min-height:59px;font-size:15px;opacity:1;border:2px solid #73d5ad;background:#1a493e}
+#melody .notes button:nth-child(2){border-color:#79cfff;background:#1f425e}
+#melody .notes button:last-child{border-color:#bd98e5;background:#493b65}
+#melody .notes button.lit{background:#ffde89;color:#241820;box-shadow:0 0 20px #ffd78777;border-color:#fff4af}
+#play:has(#melody:not([hidden])) :is(#route,.overline,#paths,#convoy,#explore,#latest,#near){display:none}

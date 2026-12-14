@@ -44,14 +44,6 @@ function dialogue(){
  el.dataset.actor=i;
  if(spoken!==key+lineNo){spoken=key+lineNo;say(i)}
 }
-function skinPreview(){
- preview=!preview;
- $('trySkin').textContent=preview?'Снять образ':'Примерить';
- $('outfit').hidden=!preview;
- if(preview)tab('play');
- dirty=true;
- if(s)render();
-}
 function scarf(color,trim){
  g.save();g.fillStyle=color;
  g.beginPath();g.moveTo(-2,-21);g.lineTo(-21,-24+Math.sin(clock/210)*2);g.lineTo(-15,-18);g.lineTo(-21,-14);g.lineTo(0,-16);g.fill();
@@ -62,7 +54,7 @@ function scarf(color,trim){
 }
 function actorDetails(kind){
  if(kind==='player'){
-  if(preview){
+  if(wearsNight()){
     scarf(nightSkin.cloth,nightSkin.edge);
     ellipse(10,-30,3,3,nightSkin.edge);ellipse(11,-31,2.6,2.6,nightSkin.fur);
   }else if(s.embers.won)scarf('#b93b2a','#ffdf81');
@@ -157,7 +149,7 @@ function episode(){
  const combo=$('combo');
  combo.hidden=!s.streak||active;
  if(!combo.hidden)combo.textContent='Серия '+s.streak+'/3 · третий удар вернёт до 4 здоровья и 8 энергии';
- if(preview){
+ if(wearsNight()){
   $('avatar').replaceChildren(moonPortrait());$('avatar').dataset.key='preview';
  }
  if(active||Date.now()-lastVictory<1200)document.querySelector('aside').scrollTop=0;
