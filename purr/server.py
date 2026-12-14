@@ -1,4 +1,6 @@
-import json, os, secrets, sqlite3, time
+import hmac, re, storage
+from build import yandex
+import json, os, secrets, time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,10 +41,7 @@ def touch(t,s):
             if now-presence[key][0]>20:del presence[key]
         presence[t]=(now,public_player(t,s))
 def db():
-    c=sqlite3.connect(DB,timeout=10)
-    c.execute('CREATE TABLE IF NOT EXISTS players (token TEXT PRIMARY KEY,state TEXT NOT NULL)')
-    c.execute('CREATE TABLE IF NOT EXISTS market (id TEXT PRIMARY KEY,seller TEXT NOT NULL,item TEXT NOT NULL,price INTEGER NOT NULL)')
-    return c
+    return storage.database(DB)
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 WEAPONS=[f'{material} · {form}' for material in ('Кость','Дерево','Сталь','Лунный камень','Обсидиан','Мифрил','Эфир','Звёздный сплав') for form in ('Коготь','Клинок','Копьё','Молот','Лук','Посох','Серп')]
@@ -69,6 +68,8 @@ def migrate(s):
     s.setdefault('boss',120);s.setdefault('boss_turn',0);s.setdefault('sage','new');s.setdefault('amulet',None)
     s.setdefault('boar',60);s.setdefault('hunt','new');s.setdefault('armor',None);s.setdefault('region','cradle');s.setdefault('forest_wolf',50)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
+    if s['daily']['day']!=int(time.time()//86400):
+        s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
     return s
 def act(s,a):
     migrate(s)
@@ -80,15 +81,13 @@ def act(s,a):
         if i.get('set') and s['equipped_loot'].get(i['slot'])==i['id']:sets[i['set']]=sets.get(i['set'],0)+1
     if any(n>=2 for n in sets.values()):bonuses['weapon']=bonuses.get('weapon',0)+4
     if any(n>=3 for n in sets.values()):bonuses['armor']=bonuses.get('armor',0)+5
-    before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
-    day=int(time.time()//86400)
-    if s['daily']['day']!=day:s['daily']={'day':day,'kills':0,'claimed':False}
+    before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_guardian','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
     if k=='replay_boss':
         entry=REPLAY.get(s['region'])
         if not entry or abs(x)+abs(y)>1:raise ValueError()
         enemy,hp,flag=entry
         if s.get(enemy)!=0 or (s.get(flag)!='done' if flag=='sage' else not s.get(flag)) or time.time()-s['replay_at'].get(enemy,0)<120:raise ValueError()
-        s[enemy]=hp;s[enemy+'_turn']=0
+        s[enemy]=hp;s['boss_turn' if enemy=='boss' else s['region']+'_turn']=0
         if enemy=='boss':s['sage']='active';s['boss_turn']=0
         s['guard']=0;s['replay_at'][enemy]=time.time()
     elif k=='daily_claim':
@@ -210,6 +209,22 @@ def act(s,a):
         else:
             s['under_reward']=True;s['weapon']='Обсидиановый коготь';s['xp']+=260;s['coins']+=125;s['inventory'].append('Сердце обсидиана')
         s['guard']=0
+    elif (s['region']=='ash' and s['ash_mark'] and s['ash_boss']>0 and s['hp']>0
+          and abs(x-5)+abs(y-3)<=1 and (k=='ash_boss_guard' or (k=='attack' and a.get('target')=='ash_boss'))):
+        if k=='ash_boss_guard':
+            s['guard']=1
+        else:
+            damage=30+2*s['weapon_upgrade']+bonuses.get('weapon',0)+bonuses.get('accessory',0)
+            s['ash_boss']=max(0,s['ash_boss']-damage)
+            s['ash_turn']+=1
+            if s['ash_boss']:
+                incoming=36 if s['ash_turn']%3==0 else 18
+                if s['guard']:incoming//=4
+                s['hp']=max(0,s['hp']-max(1,incoming-bonuses.get('armor',0)-s['armor_upgrade']))
+            else:
+                s.update(ash_reward=True,xp=s['xp']+140,coins=s['coins']+70)
+                s['events'].append('Пепельный владыка повержен. Ледяной портал открыт на востоке.')
+            s['guard']=0
     elif k=='ice_travel' and s['region']=='ash' and s['ash_reward'] and abs(x-8)+abs(y)<=1:
         s['region']='ice';s['x']=-8;s['y']=0
     elif k=='travel' and s['region']=='ice' and abs(x+8)+abs(y)<=1:
@@ -361,8 +376,12 @@ def act(s,a):
         if s['wolf']:s['hp']=max(0,s['hp']-max(1,(3 if s['guard'] else 9)-s['armor_upgrade']))
         else:s['xp']+=25;s['coins']+=8;s['inventory'].append('Клык');s['events'].append('Лесной зверь побеждён.')
         s['guard']=0
+    elif k=='return_home' and not s['hp']:
+        s.update(x=0,y=0,hp=100,energy=100,guard=0)
+        s['events'].append('Ты пришёл в себя у костра.')
     elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100;s['energy']=100
     else:raise ValueError()
+    if k=='attack':s['guard']=0
     for enemy,hp in before.items():
         if hp>0 and s.get(enemy)==0:
             s['daily']['kills']+=1
@@ -376,22 +395,81 @@ def act(s,a):
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
     s['events']=s['events'][-60:]
     return s
+SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
+YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
+def checkpoint(t,state):
+    if not SAVE_KEY:return state
+    payload=json.dumps(state,ensure_ascii=False,separators=(',',':'))
+    signature=hmac.digest(SAVE_KEY,(t+'|'+payload).encode(),'sha256').hex()
+    return dict(state,checkpoint=[payload,signature],persistent=bool(storage.URL))
+
+def recover(t,backup):
+    if not SAVE_KEY or not t or not isinstance(backup,list) or len(backup)!=2:raise ValueError()
+    payload,signature=backup
+    if not isinstance(payload,str) or not isinstance(signature,str):raise ValueError()
+    expected=hmac.digest(SAVE_KEY,(t+'|'+payload).encode(),'sha256').hex()
+    if not hmac.compare_digest(expected,signature):raise ValueError()
+    return migrate(json.loads(payload))
+
 class Handler(BaseHTTPRequestHandler):
+    def platform(self):
+        return bool(YANDEX_ORIGIN and self.headers.get('Origin')==YANDEX_ORIGIN)
+    def end_headers(self):
+        if self.platform():
+            self.send_header('Access-Control-Allow-Origin',YANDEX_ORIGIN)
+            self.send_header('Access-Control-Allow-Headers','Content-Type, X-Purr-Slot')
+            self.send_header('Access-Control-Allow-Methods','GET, POST, OPTIONS')
+            self.send_header('Vary','Origin')
+        super().end_headers()
+    def do_OPTIONS(self):
+        self.send_response(204 if self.platform() else 403)
+        self.end_headers()
     def reply(self,obj,status=200,cookie=None,html=False):
         b=obj if html else json.dumps(obj,ensure_ascii=False).encode()
         self.send_response(status);self.send_header('Content-Type','text/html; charset=utf-8' if html else 'application/json; charset=utf-8')
-        self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY')
-        self.send_header('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
-        if cookie:self.send_header('Set-Cookie','purr='+cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''))
+        self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
+        tg=getattr(self,'telegram',False)
+        if not tg:self.send_header('X-Frame-Options','DENY')
+        self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://telegram.org; frame-ancestors "+('https://web.telegram.org https://*.telegram.org' if tg else "'none'"))
+        if cookie:self.send_header('Set-Cookie','purr='+cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000'+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''))
         self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
     def token(self):
+        if self.platform():
+            slot=self.headers.get('X-Purr-Slot','')
+            return 'ya:'+slot if re.fullmatch('[a-f0-9]{64}',slot) else None
         try:
             c=SimpleCookie(self.headers.get('Cookie',''));return c['purr'].value if 'purr' in c else None
         except Exception:return None
     def do_GET(self):
         path=urlparse(self.path).path
-        if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.30.1'})
+        if path in ('/','/telegram'):
+            html=(ROOT/'index.html').read_bytes()
+            if path=='/telegram':
+                html=html.replace(b'<!--platform-->',b'<script src="https://telegram.org/js/telegram-web-app.js"></script>')
+                # Telegram Web embeds the Mini App in an iframe.
+                self.telegram=True
+            return self.reply(html,html=True)
+        if path in ('/pack.js','/client.js'):
+            body=(ROOT/path[1:]).read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type','text/javascript; charset=utf-8')
+            self.send_header('Content-Length',str(len(body)))
+            self.send_header('Cache-Control','no-cache')
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path=='/PURR-Yandex.zip':
+            body=yandex()
+            self.send_response(200)
+            self.send_header('Content-Type','application/zip')
+            self.send_header('Content-Disposition','attachment; filename="PURR-Yandex.zip"')
+            self.send_header('Content-Length',str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if path=='/healthz':
+            with db() as c:c.execute('SELECT 1').fetchone()
+            return self.reply({'status':'ok','version':'0.31.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -399,31 +477,45 @@ class Handler(BaseHTTPRequestHandler):
             if not r:return self.reply({'error':'Unauthorized'},401)
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
-                result=dict(duel=duel_view(t),party=party_view(t),self_state=s,raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
-            with db() as c:
-                result['market']=[dict(id=i,item=json.loads(item),price=price,mine=seller==t) for i,seller,item,price in c.execute('SELECT id,seller,item,price FROM market LIMIT 100')]
+                result=dict(duel=duel_view(t),party=party_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+            if s['region']=='city':
+                with db() as c:
+                    result['market']=[dict(id=i,item=json.loads(item),price=price,mine=seller==t) for i,seller,item,price in c.execute('SELECT id,seller,item,price FROM market LIMIT 100')]
             return self.reply(result)
-        if path!='/state':return self.reply({'error':'Not found'},404)
+        return self.reply({'error':'Not found'},404)
+    def load_player(self,backup):
+        t=self.token()
+        if self.platform() and not t:raise ValueError()
         with db() as c:
-            r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
-            if r:
-                c.execute('BEGIN IMMEDIATE');r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
-                s=migrate(json.loads(r[0]));c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),self.token()));touch(self.token(),s);return self.reply(s)
-            t=secrets.token_urlsafe(32);s=migrate(fresh());c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
-        touch(t,s);self.reply(s,cookie=t)
+            c.execute('BEGIN IMMEDIATE')
+            row=c.execute('SELECT state FROM players WHERE token=?',(t,)).fetchone()
+            if row:
+                s=migrate(json.loads(row[0]))
+            else:
+                if backup is not None:
+                    s=recover(t,backup)
+                else:
+                    if not self.platform():t=secrets.token_urlsafe(32)
+                    s=migrate(fresh())
+                c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
+            if row:c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
+        touch(t,s)
+        self.reply(checkpoint(t,s),cookie=None if self.platform() else t)
     def do_POST(self):
-        if urlparse(self.path).path!='/act':return self.reply({'error':'Not found'},404)
+        path=urlparse(self.path).path
+        if path not in ('/act','/state'):return self.reply({'error':'Not found'},404)
         origin=self.headers.get('Origin')
-        if origin and urlparse(origin).netloc!=self.headers.get('Host'):return self.reply({'error':'Недопустимый источник'},403)
+        if origin and not self.platform() and urlparse(origin).netloc!=self.headers.get('Host'):return self.reply({'error':'Недопустимый источник'},403)
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=2048:raise ValueError()
+            if not 0<size<=(524288 if path=='/state' else 2048):raise ValueError()
             a=json.loads(self.rfile.read(size))
             if not isinstance(a,dict):raise ValueError()
+            if path=='/state':return self.load_player(a.get('checkpoint'))
             with db() as c:
                 c.execute('BEGIN IMMEDIATE');t=self.token()
                 r=c.execute('SELECT state FROM players WHERE token=?',(t,)).fetchone()
-                if not r:raise ValueError()
+                if not r:return self.reply({"error":"Перезагрузи игру для восстановления"},401)
                 with lock:
                     now=time.monotonic()
                     if len(hits)>10000:
@@ -531,7 +623,7 @@ class Handler(BaseHTTPRequestHandler):
                         s['chat_at']=now;chat.append(dict(name=s['name'],text=msg.strip(),region=s['region']));del chat[:-200]
                 else:s=act(json.loads(r[0]),a)
                 c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
-            touch(t,s);self.reply(s)
+            touch(t,s);self.reply(checkpoint(t,s))
         except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith('Портал') else 'Действие недоступно'},400)
 if __name__=='__main__':
     ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8000'))),Handler).serve_forever()
