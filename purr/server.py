@@ -14,14 +14,35 @@ def db():
     return c
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
+def migrate(s):
+    s.setdefault('boar',60);s.setdefault('hunt','new');s.setdefault('armor',None);s.setdefault('region','cradle');s.setdefault('forest_wolf',50)
+    return s
 def act(s,a):
+    migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
-    if k=='move':
+    if k=='travel' and x==8 and s['region']=='cradle' and s['hunt']=='done':
+        s['region']='forest';s['x']=-8;s['y']=0;s['events'].append('Ты вошёл в Шепчущий лес.')
+    elif k=='travel' and x==-8 and s['region']=='forest':
+        s['region']='cradle';s['x']=8;s['y']=0
+    elif k=='hunt' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']!='new':
+        if s['hunt']=='new':s['hunt']='active';s['events'].append('Лиска просит добыть шкуру кабана.')
+        elif s['hunt']=='active' and 'Шкура кабана' in s['inventory']:
+            s['inventory'].remove('Шкура кабана');s['hunt']='done';s['coins']+=20;s['xp']+=30;s['armor']='Кожаный жилет';s['events'].append('Получен кожаный жилет. Открыт Шепчущий лес.')
+        else:raise ValueError()
+    elif k=='attack' and a.get('target')=='boar' and s['region']=='cradle' and abs(x-5)+abs(y+3)<=1 and s['boar']>0 and s['hp']>0:
+        s['boar']=max(0,s['boar']-(18 if s['weapon'] else 12));s['power']+=1
+        if s['boar']:s['hp']=max(0,s['hp']-12)
+        else:s['xp']+=35;s['coins']+=12;s['inventory'].append('Шкура кабана');s['events'].append('Кабан побеждён.')
+    elif k=='attack' and a.get('target')=='forest_wolf' and s['region']=='forest' and abs(x-1)+abs(y-2)<=1 and s['forest_wolf']>0 and s['hp']>0:
+        s['forest_wolf']=max(0,s['forest_wolf']-(18 if s['weapon'] else 12));s['power']+=1
+        if s['forest_wolf']:s['hp']=max(0,s['hp']-(9 if s['armor'] else 14))
+        else:s['xp']+=45;s['coins']+=18;s['inventory'].append('Лунный клык');s['events'].append('Лунный волк побеждён.')
+    elif k=='move':
         dx,dy=a.get('dx'),a.get('dy')
         if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
         s['x']=max(-8,min(8,x+dx));s['y']=max(-8,min(8,y+dy))
-    elif k=='choice' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
+    elif k=='choice' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
         v=a.get('value')
         if v not in ('help','steal','leave'):raise ValueError()
         s['quest']=v
@@ -36,9 +57,9 @@ def act(s,a):
         s['inventory'].remove('Лечебная трава');s['hp']=min(100,s['hp']+30)
     elif k=='craft' and abs(x)+abs(y)<=1 and 'Клык' in s['inventory'] and not s['weapon']:
         s['inventory'].remove('Клык');s['weapon']='Костяной коготь';s['craft']+=1;s['xp']+=10;s['events'].append('Создан костяной коготь.')
-    elif k=='guard' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0 and not s['guard']:
+    elif k=='guard' and s['region']=='cradle' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0 and not s['guard']:
         s['guard']=1
-    elif k=='attack' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0:
+    elif k=='attack' and a.get('target') in (None,'wolf') and s['region']=='cradle' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0:
         s['wolf']=max(0,s['wolf']-(18 if s['weapon'] else 12));s['power']+=1
         if s['wolf']:s['hp']=max(0,s['hp']-(3 if s['guard'] else 9))
         else:s['xp']+=25;s['coins']+=8;s['inventory'].append('Клык');s['events'].append('Лесной зверь побеждён.')
@@ -61,13 +82,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.2.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.3.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
-            if r:return self.reply(json.loads(r[0]))
+            if r:return self.reply(migrate(json.loads(r[0])))
             t=secrets.token_urlsafe(32);s=fresh();c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
-        self.reply(s,cookie=t)
+        self.reply(migrate(s),cookie=t)
     def do_POST(self):
         if urlparse(self.path).path!='/act':return self.reply({'error':'Not found'},404)
         origin=self.headers.get('Origin')
