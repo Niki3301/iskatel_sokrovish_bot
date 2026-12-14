@@ -41,6 +41,23 @@ function meadow(ctx){
    }
    if(i%44===0&&ix!==3)sprite(ctx,'scenery',lush?13:14,x,y,8+rnd()*12);
  }
+ if(ix===0){
+   ctx.save();ctx.lineCap='round';
+   for(const [width,color] of [[26,'#1c322266'],[22,'#bea469'],[17,'#265959'],[14,'#438e84'],[9,'#66b8a2']]){
+     ctx.beginPath();ctx.moveTo(407,344);ctx.bezierCurveTo(365,368,330,322,311,363);
+     ctx.bezierCurveTo(299,386,280,369,247,406);
+     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+   }
+   for(const [u,v] of [[400,347],[374,352],[353,345],[328,347],[311,360],[302,370],[283,379],[261,393]]){
+     ctx.fillStyle='#d3ffff95';ctx.fillRect(u-4,v,8,1.3);
+     sprite(ctx,'scenery',14,u-3,v-8,10+rnd()*7);
+   }
+   for(let i=0;i<5;i++){
+     ctx.fillStyle='#684333';ctx.fillRect(313+i*6,331,5.7,30);
+     ctx.fillStyle='#ba8547';ctx.fillRect(313+i*6,332,4.7,26);
+   }
+   ctx.restore();
+ }
  for(const [tx,ty] of [[0,0],[8,0],[-8,0],[-5,-5],[0,8]]){
    const [x,y]=iso(tx,ty);
    const a=ctx.createRadialGradient(x,y,0,x,y,52);

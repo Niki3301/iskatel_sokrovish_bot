@@ -25,6 +25,23 @@ function practiceMove(a){
   }
   if(v.moon)return fail();
   switch(k){
+    case 'rescue':
+      if(v.companion||!v.wolf||!closeTo(-3,2)||!v.inventory.includes('Лечебная трава'))return fail();
+      v.inventory.splice(v.inventory.indexOf('Лечебная трава'),1);
+      v.mercy+=v.wolf<35?1:2;
+      Object.assign(v,{wolf:0,companion:true,guard:0,dodge:false,streak:0});
+      v.xp+=18;v.events.push('Дымок теперь с тобой.');break;
+    case 'scent':
+      if(!v.companion||v.hunt!=='active'||v.trail||!v.boar||!closeTo(1,3))return fail();
+      v.trail='scent';v.events.push('Дымок взял след.');break;
+    case 'guide':
+      if(v.trail!=='scent'||!v.boar||!closeTo(5,-3))return fail();
+      Object.assign(v,{boar:0,trail:'found',guard:0,dodge:false,streak:0});v.xp+=18;
+      v.events.push('Кабан ушёл. Сумка найдена.');break;
+    case 'satchel':
+      if(v.trail!=='found'||!closeTo(2,1))return fail();
+      v.trail='returned';v.hunt='done';v.xp+=30;v.coins+=12;v.reputation+=3;v.armor='Плащ следопыта';
+      v.events.push('Лиска вернула тебе плащ.');break;
     case 'move':
       v.x+=a.dx;v.y+=a.dy;v.streak=0;break;
     case 'choice':
@@ -33,7 +50,7 @@ function practiceMove(a){
       if(a.value==='steal'){v.coins+=5;v.shadow+=2}
       v.events.push('Лиска запомнила твой выбор.');break;
     case 'hunt':
-      if(v.hunt==='new'){v.hunt='active';v.events.push('Принеси Лиске шкуру кабана.')}
+      if(v.hunt==='new'){v.hunt='active';v.events.push(v.companion?'Найди следы у ручья.':'Принеси Лиске шкуру кабана.')}
       else if(v.inventory.includes('Шкура кабана')){
         v.inventory.splice(v.inventory.indexOf('Шкура кабана'),1);
         v.hunt='done';v.armor='Жилет';v.coins+=20;
@@ -59,7 +76,10 @@ function practiceMove(a){
       if(!['wolf','boar'].includes(foe)||!v[foe]||!(wolf?closeTo(-3,2):closeTo(5,-3)))return fail();
       v[foe]=Math.max(0,v[foe]-(v.weapon?18:12)-(v.guard?2:v.moons.cradle==='keep'&&!v.dodge?2:0));
       v.streak=v.last_foe===foe?(v.streak+1)%3:1;v.last_foe=foe;
-      if(v[foe])v.hp=Math.max(0,v.hp-(v.dodge?0:v.guard?(v.moons.cradle==='free'?1:3):wolf?9:12));
+      if(v[foe]){
+        const hit=v.dodge?0:v.guard?(v.moons.cradle==='free'?1:3):wolf?9:12;
+        v.hp=Math.max(0,v.hp-Math.max(0,hit-(v.companion&&v.streak===0?4:0)));
+      }
       else{v.inventory.push(wolf?'Клык':'Шкура кабана');v.xp+=wolf?25:35;v.coins+=wolf?8:12;v.events.push(wolf?'Волк побеждён.':'Кабан побеждён.')}
       if(v.streak===0&&v.hp){v.hp=Math.min(100,v.hp+4);v.energy=Math.min(100,v.energy+8)}
       if(!v[foe]||!v.hp)v.streak=0;
@@ -76,7 +96,7 @@ function practiceMove(a){
 }
 function practicePanel(){
   const done=!s.wolf&&s.hunt==='done'&&s.embers.won;
-  $('practice').querySelector('p').textContent=done?'Тренировка завершена! Лиска в безопасности. В сетевом мире тебя ждут ещё 11 регионов.':'Сеть недоступна. Костёр '+(s.embers.won?'✓':'0/1')+' · Волк '+(!s.wolf?'✓':'0/1')+' · Охота '+(s.hunt==='done'?'✓':'0/1');
+  $('practice').querySelector('p').textContent=done?'Тренировка завершена! Лиска в безопасности. В сетевом мире тебя ждут ещё 11 регионов.':'Сеть недоступна. Костёр '+(s.embers.won?'✓':'0/1')+' · Волк '+(!s.wolf?'✓':'0/1')+' · Лиска '+(s.hunt==='done'?'✓':'0/1');
   if(!s.wolf&&s.hunt==='done'){
     $('route').hidden=done;
     if(done&&!$('restartPractice'))regionButton($('practice'),'Пройти ещё раз',()=>location.reload()).id='restartPractice';

@@ -113,7 +113,10 @@ function goal(){
   switch(s.region){
     case 'cradle':
       if(s.quest==='new')return ['Найти Лиску',2,1];
-      if(s.wolf)return ['Победить волка',-3,2,'wolf',35,1];
+      if(s.wolf)return ['Встретить волка',-3,2,'wolf',35,1];
+      if(s.trail==='found')return ['Вернуть сумку',2,1];
+      if(s.hunt==='active'&&s.companion&&!s.trail&&s.boar)return ['Взять след у ручья',1,3];
+      if(s.trail==='scent'&&s.boar)return ['Отвести кабана',5,-3,'boar',60,2];
       if(s.hunt==='new'||s.hunt==='active'&&s.inventory.includes('Шкура кабана'))return [s.hunt==='new'?'Взять задание':'Отдать шкуру',2,1];
       if(s.boar)return ['Охота на кабана',5,-3,'boar',60,2];
       break;

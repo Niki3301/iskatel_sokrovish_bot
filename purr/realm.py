@@ -14,6 +14,8 @@ def init(s):
     for k in ('ties','jobs','stock','lairs','styles','timers','ailments','turns','runes'):
         s.setdefault(k,{})
     s.setdefault('moons',{})
+    s.setdefault('companion',False)
+    s.setdefault('trail','')
     s.setdefault('chronicle',[])
     s.setdefault('explored',[s['region']])
     s.setdefault('dye','russet')
@@ -174,6 +176,9 @@ def combat(s,a,old):
         if turns%3==0:
             s['ailments'][b['status']]=2
             s['events'].append(b['name']+' · '+b['move'])
+    if s['companion'] and left and turns%3==0:
+        damage=max(0,damage-4)
+        s['events'].append('Дымок прикрыл тебя · до 4 урона поглощено.')
     if s['moons'].get(z)=='free' and guarded:damage=max(0,damage-2)
     if b and s['element']==b['weak']:damage=max(0,damage-3)
     if s['wear']>=20 and not dodge:damage+=2
@@ -205,6 +210,7 @@ def combat(s,a,old):
 def after(s,a,old):
     k=a['kind']
     combat(s,a,old)
+    if k=='hunt' and s['hunt']=='done':s['trail']='hide'
     if k in CORE:
         i=CORE[k];n=PEOPLE[i];rep=-2 if a.get('value')=='steal' else 0 if a.get('value')=='leave' else 1
         s['ties'][str(i)]=s['ties'].get(str(i),0)+rep
@@ -219,3 +225,31 @@ def after(s,a,old):
     if k=='replay_boss':
         for b in BOSSES[:8]:
             if b['zone']==s['region']:s['turns'][b['key']]=0
+
+def trail(s,k):
+    if s['region']!='cradle' or not s['hp'] or s['embers']['lane'] is not None:raise ValueError()
+    if k=='rescue':
+        if not near(s,-3,2) or not s['wolf'] or s['companion']:raise ValueError()
+        s['inventory'].remove('Лечебная трава')
+        injured=s['wolf']<35
+        s.update(companion=True,wolf=0,guard=0,dodge=False,streak=0,technique=None)
+        s['xp']+=18;s['mercy']+=1 if injured else 2
+        learn(s,'help')
+        note(s,k,'Дымок','Волк встал на лапы и пошёл за тобой.',{'injured':injured},companion=True,xp=18)
+    elif s['hunt']!='active' or not s['companion']:raise ValueError()
+    elif k=='scent' and not s['trail'] and s['boar'] and near(s,1,3):
+        s['trail']='scent';learn(s,'scout')
+        note(s,k,'Дымок','На песке отпечатались копыта. След ведёт к порталу.',trail='scent')
+    elif k=='guide' and s['trail']=='scent' and s['boar'] and near(s,5,-3):
+        s.update(boar=0,trail='found',guard=0,dodge=False,streak=0,technique=None)
+        s['xp']+=18;learn(s,'scout')
+        note(s,k,'Дымок','Дымок увёл кабана в чащу. Под корнем лежит сумка.',xp=18,trail='found')
+    elif k=='satchel' and s['trail']=='found' and near(s,2,1):
+        s.update(trail='returned',hunt='done')
+        s['xp']+=30;s['coins']+=12;s['reputation']+=3
+        s['ties']['0']=s['ties'].get('0',0)+3
+        if not s['armor']:s['armor']='Плащ следопыта'
+        else:s['inventory'].append('Плащ следопыта')
+        learn(s,'help')
+        note(s,k,'Лиска','Сумка возвращена. В подкладке зашит твой старый плащ.',{'quest':s['quest']},xp=30,coins=12,reputation=3,trust=3)
+    else:raise ValueError()

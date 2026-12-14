@@ -205,11 +205,15 @@ def act(s,a):
         item=next((i for i in s['loot'] if i['id']==a.get('id')),None)
         if not item or item['id'] in s['equipped_loot'].values():raise ValueError()
         s['loot'].remove(item);s['coins']+=item['value']
+    elif k in ('rescue','scent','guide','satchel'):
+        realm.trail(s,k)
     elif k=='patrol' and s['region'] in ('cradle','forest','valley') and abs(x)+abs(y)<=1 and s['hp']>0:
         enemies={'cradle':('wolf','boar'),'forest':('forest_wolf',),'valley':('valley_beast',)}[s['region']]
         if any(s[e]>0 for e in enemies):raise ValueError()
         if time.time()<s.get('patrol_ready',0):raise ValueError()
-        for e in enemies:s[e]={'wolf':35,'boar':60,'forest_wolf':50,'valley_beast':85}[e]
+        for e in enemies:
+            if e=='wolf' and s.get('companion'):continue
+            s[e]={'wolf':35,'boar':60,'forest_wolf':50,'valley_beast':85}[e]
         s['patrol_ready']=time.time()+60;s['events'].append('Новая охота началась.')
     elif k=='artifact' and s['energy']>=25 and a.get('item') in ('Жемчужина глубин','Сердце обсидиана') and a['item'] in s['inventory'] and s['hp']>0:
         if a['item']=='Жемчужина глубин' and s['hp']<100:s['hp']=min(100,s['hp']+45)
@@ -377,7 +381,7 @@ def act(s,a):
     elif k=='travel' and abs(x+8)+abs(y)<=1 and s['region']=='forest':
         s['region']='cradle';s['x']=8;s['y']=0
     elif k=='hunt' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']!='new':
-        if s['hunt']=='new':s['hunt']='active';s['events'].append('Лиска просит добыть шкуру кабана.')
+        if s['hunt']=='new':s['hunt']='active';s['events'].append('Дымок ищет след у ручья.' if s['companion'] else 'Лиска просит добыть шкуру кабана.')
         elif s['hunt']=='active' and 'Шкура кабана' in s['inventory']:
             s['inventory'].remove('Шкура кабана');s['hunt']='done';s['coins']+=20;s['xp']+=30;s['armor']='Кожаный жилет';s['events'].append('Получен кожаный жилет. Открыт Шепчущий лес.')
         else:raise ValueError()
@@ -436,6 +440,7 @@ def act(s,a):
         if not s['hp'] or not s.get(foe):s['streak']=0
     elif k in ('rest','return_home','move'):s['streak']=0
     for enemy,hp in before.items():
+        if k in ('rescue','guide'):continue
         if hp>0 and s.get(enemy)==0:
             s['daily']['kills']+=1
             if enemy in [v[0] for v in REPLAY.values()]:s['boss_kills']+=1;s['essence']+=2
@@ -532,7 +537,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.34.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.35.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

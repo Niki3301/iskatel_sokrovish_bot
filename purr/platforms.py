@@ -74,6 +74,8 @@ def check():
         page.reload()
         page.wait_for_selector('#practice')
         assert page.evaluate('practice&&started&&s.wolf===35')
+        from trail_test import peaceful
+        peaceful(page,False)
         assert not errors,errors
         print('Telegram and Yandex SDK mocks passed')
         br.close()

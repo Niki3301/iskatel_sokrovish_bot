@@ -68,6 +68,14 @@ function sceneArt(o,x,y,v){
  if(!reduced&&!o.player)dy+=Math.sin(clock*.003+o.x)*1.2;
  g.save();
  if(o.dying)g.globalAlpha=Math.max(0,1-(clock-deadEnemy.at)/400);
+ if(o.player&&s.companion){
+   const beside=cast.find(n=>n.zone===s.region&&closeTo(n.x,n.y));
+   const pad=beside?(iso(beside.x,beside.y)[0]>=x?-40:40):-dir*37;
+   const lift=movingPup();
+   ellipse(x+pad,y-3,15,4,'#10202955');
+   g.save();g.translate(x+pad,y-4-lift);g.scale(Math.sign(pad),1);
+   sprite(g,'actors',8,0,0,40);g.restore();
+ }
  if(o.player)evolutionAura(x,y,evolution(s));
  ellipse(x,y+2,size*.33,size*.095,'#10192155');
  g.translate(x+dx,y+dy);g.scale(dir,1);
@@ -164,4 +172,8 @@ function counterEffect(){
  g.fillStyle=g.strokeStyle;g.strokeStyle='#261d2b';
  const top=-44-(reduced?0:age*.035);
  g.strokeText(text,0,top);g.fillText(text,0,top);g.restore();
+}
+function movingPup(){
+ if(reduced)return 0;
+ return walk?Math.abs(Math.sin((clock-walk.at)*Math.PI*2/STEP_MS))*4:Math.sin(clock*.004);
 }

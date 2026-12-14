@@ -167,6 +167,7 @@ function fillRecord(){
    info(label,oath?(oath==='free'?'Дух на свободе · защита +2':'Искра · атака без защиты +2'):s.explored.includes(z)?'Сон ждёт у костра':'Не исследовано','small');
  }
  const r=$('record');r.replaceChildren();
+ if(s.companion)info(r,'Дымок · поглощает до 4 урона на каждом третьем ответном ударе зверя.');
  const traits=Object.entries(s.styles).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>=1.6).slice(0,3).map(([k])=>habits[k]||k);
  info(r,'Репутация '+s.reputation+' · износ '+s.wear+'/30');
  if(traits.length)info(r,'Привычки · '+traits.join(', '));
@@ -247,4 +248,19 @@ function convoyPanel(){
    if(have)regionButton(box,'Отдать · '+label,{kind:'caravan_give',day,zone:z,item});
  }
  if(!herb&&!fish&&!ore)regionButton(box,'За рыбой к пристани',()=>navigateTo(0,8));
+}
+function trailActions(){
+ if(!s.hp||s.region!=='cradle')return;
+ const box=$('actions');
+ if(s.wolf&&closeTo(-3,2)){
+   if(s.inventory.includes('Лечебная трава'))regionButton(box,'Вылечить волка · 1 трава',{kind:'rescue'},'kindness');
+   else{
+     const herb=[[1,3],[-4,-2],[5,4]].find(([x,y])=>!s.herbs.some(p=>p[0]===x&&p[1]===y));
+     if(herb)regionButton(box,'Найти траву для волка',()=>navigateTo(...herb));
+   }
+ }
+ if(!s.companion||s.hunt!=='active')return;
+ if(!s.trail&&s.boar&&closeTo(1,3))regionButton(box,'Дать Дымку взять след',{kind:'scent'},'kindness');
+ if(s.trail==='scent'&&s.boar&&closeTo(5,-3))regionButton(box,'Отвлечь кабана и забрать сумку',{kind:'guide'},'kindness');
+ if(s.trail==='found'&&closeTo(2,1))regionButton(box,'Вернуть сумку Лиске',{kind:'satchel'},'kindness');
 }
