@@ -15,6 +15,7 @@ def db():
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 def migrate(s):
+    s.setdefault('valley_beast',85);s.setdefault('valley_reward',False)
     s.setdefault('boss',120);s.setdefault('boss_turn',0);s.setdefault('sage','new');s.setdefault('amulet',None)
     s.setdefault('boar',60);s.setdefault('hunt','new');s.setdefault('armor',None);s.setdefault('region','cradle');s.setdefault('forest_wolf',50)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
@@ -23,7 +24,17 @@ def act(s,a):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
-    if k=='sage' and s['region']=='forest' and abs(x+4)+abs(y+3)<=1 and s['sage']=='new':
+    if k=='valley_travel' and s['region']=='forest' and abs(x-8)+abs(y)<=1 and s['sage']=='done':
+        s['region']='valley';s['x']=-8;s['y']=0;s['events'].append('Ты вошёл в Долину забытых когтей.')
+    elif k=='travel' and s['region']=='valley' and abs(x+8)+abs(y)<=1:
+        s['region']='forest';s['x']=8;s['y']=0
+    elif k=='attack' and a.get('target')=='valley_beast' and s['region']=='valley' and abs(x-3)+abs(y-2)<=1 and s['valley_beast']>0 and s['hp']>0:
+        damage=(24 if s['weapon']=='Лунный коготь' else 18 if s['weapon']=='Костяной коготь' else 15 if s['weapon'] else 12)+(4 if 'claw' in s['skills'] else 0)+(3 if s['amulet'] else 0)
+        s['valley_beast']=max(0,s['valley_beast']-damage);s['power']+=1
+        if s['valley_beast']:s['hp']=max(0,s['hp']-max(1,16-(5 if s['armor'] else 0)-(6 if s['guard'] else 0)))
+        else:s['xp']+=75;s['coins']+=35;s['armor']='Панцирь древних';s['valley_reward']=True;s['events'].append('Побеждён хранитель долины. Получен Панцирь древних.')
+        s['guard']=0
+    elif k=='sage' and s['region']=='forest' and abs(x+4)+abs(y+3)<=1 and s['sage']=='new':
         s['sage']='active';s['events'].append('Мудрец Ива: одолей древнего стража на востоке леса. Каждый третий удар особенно опасен.')
     elif k=='boss_guard' and s['region']=='forest' and abs(x-6)+abs(y-4)<=1 and s['boss']>0 and s['hp']>0:
         s['guard']=1
@@ -94,7 +105,7 @@ def act(s,a):
         s['herbs'].append([x,y]);s['inventory'].append('Лечебная трава');s['xp']+=3
     elif k=='heal' and 'Лечебная трава' in s['inventory'] and s['hp']<100:
         s['inventory'].remove('Лечебная трава');s['hp']=min(100,s['hp']+30)
-    elif k=='craft' and abs(x)+abs(y)<=1 and 'Клык' in s['inventory'] and s['weapon']!='Костяной коготь':
+    elif k=='craft' and abs(x)+abs(y)<=1 and 'Клык' in s['inventory'] and s['weapon'] not in ('Костяной коготь','Лунный коготь'):
         s['inventory'].remove('Клык');s['weapon']='Костяной коготь';s['craft']+=1;s['xp']+=10;s['events'].append('Создан костяной коготь.')
     elif k=='guard' and s['region']=='cradle' and abs(x+3)+abs(y-2)<=1 and s['wolf']>0 and s['hp']>0 and not s['guard']:
         s['guard']=1
@@ -121,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.5.2'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.6.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
