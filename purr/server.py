@@ -10,6 +10,12 @@ lock=Lock()
 hits={}
 presence={}
 chat=[]
+RAID_HP=500
+raid=dict(hp=RAID_HP,round=1,ready=0,contributors={})
+def raid_view():
+    if raid['hp']==0 and time.time()>=raid['ready']:
+        raid.update(hp=RAID_HP,round=raid['round']+1,ready=0,contributors={})
+    return dict(hp=raid['hp'],max_hp=RAID_HP,round=raid['round'],participants=len(raid['contributors']),ready=raid['ready'])
 def public_player(t,s):
     return dict(id=s['public_id'],name=s['name'],x=s['x'],y=s['y'],region=s['region'],level=1+s['xp']//30)
 def touch(t,s):
@@ -341,7 +347,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.20.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.21.0'})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -349,7 +355,7 @@ class Handler(BaseHTTPRequestHandler):
             if not r:return self.reply({'error':'Unauthorized'},401)
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
-                result=dict(players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+                result=dict(self_state=s,raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
             return self.reply(result)
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
@@ -380,7 +386,30 @@ class Handler(BaseHTTPRequestHandler):
                     if now-start>60:start,count=now,0
                     if count>=120:return self.reply({'error':'Слишком много действий'},429)
                     hits[t]=(start,count+1)
-                if a.get('kind')=='chat':
+                if a.get('kind')=='raid_attack':
+                    s=migrate(json.loads(r[0]))
+                    if s['region']!='cradle' or abs(s['x']-6)+abs(s['y']-5)>1 or s['hp']<=0:raise ValueError()
+                    with lock:
+                        raid_view()
+                        now=time.time()
+                        if raid['hp']<=0 or now-s.get('raid_at',0)<2:raise ValueError()
+                        s['raid_at']=now
+                        damage=min(raid['hp'],15+min(25,s['xp']//30)+2*s['weapon_upgrade'])
+                        raid['hp']-=damage
+                        raid['contributors'][t]=raid['contributors'].get(t,0)+damage
+                        s['hp']=max(0,s['hp']-8)
+                        if raid['hp']==0:
+                            for key,amount in raid['contributors'].items():
+                                if key==t:other=s
+                                else:
+                                    row=c.execute('SELECT state FROM players WHERE token=?',(key,)).fetchone()
+                                    if not row:continue
+                                    other=migrate(json.loads(row[0]))
+                                other['xp']+=max(5,amount//2);other['coins']+=max(1,amount//5)
+                                other['events'].append('Совместная охота завершена. Вклад: '+str(amount))
+                                if key!=t:c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(other),key))
+                            raid['ready']=now+90
+                elif a.get('kind')=='chat':
                     s=migrate(json.loads(r[0]));msg=a.get('text')
                     if not isinstance(msg,str) or not 1<=len(msg.strip())<=160:raise ValueError()
                     with lock:
