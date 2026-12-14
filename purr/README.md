@@ -1,4 +1,4 @@
-# PURR: REBIRTH · 0.31.0
+# PURR: REBIRTH · 0.32.0
 
 Из каталога purr запусти `python server.py`. Для разработки достаточно Python 3.11+. Сервер слушает PORT или 8000. Версия и режим хранения доступны по /healthz.
 
@@ -16,4 +16,4 @@
 
 ## Проверка до публикации
 
-Без DATABASE_URL выполни `python -m unittest -v`, затем с установленными Playwright и Chromium выполни `python smoke.py` и `python platforms.py`. Путь к Chromium при необходимости задаётся через CHROMIUM. Проверки SDK используют локальные имитации.
+Без DATABASE_URL выполни `python -m unittest -v`, затем с установленными Playwright и Chromium выполни `python smoke.py` , `python platforms.py` и `python interface_test.py`. Путь к Chromium при необходимости задаётся через CHROMIUM. Проверки SDK используют локальные имитации.

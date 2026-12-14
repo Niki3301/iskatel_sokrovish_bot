@@ -449,10 +449,10 @@ class Handler(BaseHTTPRequestHandler):
                 # Telegram Web embeds the Mini App in an iframe.
                 self.telegram=True
             return self.reply(html,html=True)
-        if path in ('/pack.js','/client.js'):
+        if path in ('/pack.js','/client.js','/ui.js','/ui.css'):
             body=(ROOT/path[1:]).read_bytes()
             self.send_response(200)
-            self.send_header('Content-Type','text/javascript; charset=utf-8')
+            self.send_header('Content-Type','text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
             self.send_header('Content-Length',str(len(body)))
             self.send_header('Cache-Control','no-cache')
             self.end_headers()
@@ -469,7 +469,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.31.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.32.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

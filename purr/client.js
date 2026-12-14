@@ -4,7 +4,7 @@ let storage, ysdk, paused=false, started=false, slot;
 const gameURL=isYa?'https://purr-rebirth-alpha.onrender.com':'';
 function pauseGame(value){
   paused=value;
-  if(value)target=null;
+  if(value){target=null;routeState()}
   if(audio&&soundOn)(value?audio.suspend():audio.resume()).catch(()=>{});
   if(started)ysdk?.features?.GameplayAPI?.[value?'stop':'start']();
 }
@@ -88,9 +88,9 @@ function goal(){
   switch(s.region){
     case 'cradle':
       if(s.quest==='new')return ['Найти Лиску',2,1];
-      if(s.wolf)return ['Волк',-3,2,'wolf',35,1];
-      if(s.hunt==='new'||s.hunt==='active'&&s.inventory.includes('Шкура кабана'))return ['К Лиске',2,1];
-      if(s.boar)return ['Кабан',5,-3,'boar',60,2];
+      if(s.wolf)return ['Победить волка',-3,2,'wolf',35,1];
+      if(s.hunt==='new'||s.hunt==='active'&&s.inventory.includes('Шкура кабана'))return [s.hunt==='new'?'Взять задание':'Отдать шкуру',2,1];
+      if(s.boar)return ['Охота на кабана',5,-3,'boar',60,2];
       break;
     case 'forest':
       if(s.sage==='new')return ['К мудрецу Иве',-4,-3];
@@ -124,12 +124,15 @@ function routePanel(){
     if(close&&s.guard)title.append('Защита активна');
     else if(close&&['boss','ash_boss','ice_boss','ruins_boss','under_boss','ancient_boss','ascended_boss'].includes(key)&&turn%3===2)title.append('Сильный удар!');
   }
+  const hint=document.createElement('small');
+  hint.textContent=!s.hp?'Ты пал в бою':close?'Ты на месте':('До цели · '+(Math.abs(s.x-x)+Math.abs(s.y-y))+' кл.');
+  title.append(hint);
   panel.append(title);
   const b=document.createElement('button');
-  b.textContent=!s.hp?'Возродиться':close?'Действия':'Идти';
+  b.textContent=!s.hp?'Возродиться':close?'Действия':target?'Стоп':'Идти';
   b.onclick=()=>{
     if(!s.hp){target=null;act({kind:'return_home'});return}
-    if(close){($('cityServices')?.children.length?$('cityServices'):$('actions')).scrollIntoView({block:'center'});return}
+    if(target){target=null;routeState();return}
     target={x,y};follow();
   };
   panel.append(b);
@@ -154,25 +157,30 @@ function drawEffect(){
   g.strokeText('−'+flash.damage,x,y-64-age*38);g.fillText('−'+flash.damage,x,y-64-age*38);
   g.restore();
 }
-let zoomed=matchMedia('(max-width: 700px)').matches;
+let zoomed=true;
 let camera={x:450,y:300,k:1};
 function changeZoom(){
   zoomed=!zoomed;
+  $('zoom').innerHTML=glyph(zoomed?'out':'in');
   dirty=true;
 }
 function paint(){
   const [x,y]=iso(visual.x,visual.y);
-  camera=zoomed?{x,y:y-12,k:1.75}:{x:450,y:300,k:1};
-  $('zoom').textContent=zoomed?'Вся карта':'Ближе';
+  if(!c.clientHeight)return;
+  const scale=Math.min(2,window.devicePixelRatio||1);
+  const w=Math.round(c.clientWidth*scale),h=Math.round(c.clientHeight*scale);
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const fit=Math.min(w/900,h/600);
+  camera=zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,1.9*scale))}:{x:450,y:282,k:fit};
+  g.fillStyle='#153943';g.fillRect(0,0,w,h);
   g.save();
-  g.fillStyle='#779f79';g.fillRect(0,0,900,600);
-  g.translate(450,300);g.scale(camera.k,camera.k);g.translate(-camera.x,-camera.y);
+  g.translate(w/2,h/2);g.scale(camera.k,camera.k);g.translate(-camera.x,-camera.y);
   draw();
   if(target){
     const [tx,ty]=iso(target.x,target.y);
     g.strokeStyle='#ffed9f';g.lineWidth=2;g.beginPath();g.ellipse(tx,ty,18,9,0,0,Math.PI*2);g.stroke();
   }
   if(!reduced)drawEffect();
-  g.restore();
   atmosphere();
+  g.restore();
 }

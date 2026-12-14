@@ -10,7 +10,7 @@ def yandex():
     html=html.replace('<!--platform-->','<script src="/sdk.js"></script>')
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
         z.writestr('index.html',html)
-        for f in ('client.js','pack.js'):z.write(ROOT/f,f)
+        for f in ('client.js','pack.js','ui.js','ui.css'):z.write(ROOT/f,f)
     return out.getvalue()
 
 if __name__=='__main__':Path('PURR-Yandex.zip').write_bytes(yandex())
