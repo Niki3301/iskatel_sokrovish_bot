@@ -24,7 +24,16 @@ def act(s,a):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     k=a.get('kind'); x,y=s['x'],s['y']
-    if k=='valley_travel' and s['region']=='forest' and abs(x-8)+abs(y)<=1 and s['sage']=='done':
+    if k=='brew' and 'alchemy' in s['skills'] and abs(x)+abs(y)<=1 and s['inventory'].count('Лечебная трава')>=2:
+        for _ in range(2):s['inventory'].remove('Лечебная трава')
+        s['inventory'].append('Зелье восстановления');s['xp']+=5
+    elif k=='potion' and 'Зелье восстановления' in s['inventory'] and (s['hp']<100 or s['energy']<100):
+        s['inventory'].remove('Зелье восстановления');s['hp']=min(100,s['hp']+65);s['energy']=min(100,s['energy']+30)
+    elif k=='meditate' and 'mystic' in s['skills'] and abs(x)+abs(y)<=1 and s['energy']<100:
+        s['energy']=100
+    elif k=='track' and 'tracker' in s['skills'] and s['energy']>=15 and s['hp']>0 and not s['guard']:
+        s['energy']-=15;s['guard']=1
+    elif k=='valley_travel' and s['region']=='forest' and abs(x-8)+abs(y)<=1 and s['sage']=='done':
         s['region']='valley';s['x']=-8;s['y']=0;s['events'].append('Ты вошёл в Долину забытых когтей.')
     elif k=='travel' and s['region']=='valley' and abs(x+8)+abs(y)<=1:
         s['region']='forest';s['x']=8;s['y']=0
@@ -54,7 +63,7 @@ def act(s,a):
     elif k=='forge' and 'artisan' in s['skills'] and abs(x)+abs(y)<=1 and 'Лунный клык' in s['inventory']:
         s['inventory'].remove('Лунный клык');s['weapon']='Лунный коготь';s['xp']+=20
     elif k=='learn':
-        skill=a.get('skill');requirements={'claw':s['power']>=4,'renew':s['mercy']>=2,'shadow':s['shadow']>=2,'artisan':s['craft']>=1}
+        skill=a.get('skill');requirements={'claw':s['power']>=4,'renew':s['mercy']>=2,'shadow':s['shadow']>=2,'artisan':s['craft']>=1,'alchemy':len(s['herbs'])>=2,'mystic':s['xp']>=60,'tracker':s['wolf']==0}
         if skill not in requirements or not requirements[skill] or skill in s['skills']:raise ValueError()
         s['skills'].append(skill);s['events'].append('Освоена новая способность.')
     elif k=='renew' and 'renew' in s['skills'] and s['energy']>=25 and 0<s['hp']<100:
@@ -132,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.6.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.7.0'})
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
