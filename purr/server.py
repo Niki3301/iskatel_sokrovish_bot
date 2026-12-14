@@ -8,6 +8,16 @@ ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PURR_DB_PATH',str(ROOT/'world.db')))
 lock=Lock()
 hits={}
+presence={}
+chat=[]
+def public_player(t,s):
+    return dict(id=s['public_id'],name=s['name'],x=s['x'],y=s['y'],region=s['region'],level=1+s['xp']//30)
+def touch(t,s):
+    with lock:
+        now=time.monotonic()
+        for key in list(presence):
+            if now-presence[key][0]>20:del presence[key]
+        presence[t]=(now,public_player(t,s))
 def db():
     c=sqlite3.connect(DB,timeout=10)
     c.execute('CREATE TABLE IF NOT EXISTS players (token TEXT PRIMARY KEY,state TEXT NOT NULL)')
@@ -15,6 +25,8 @@ def db():
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 def migrate(s):
+    if 'public_id' not in s:s['public_id']=secrets.token_hex(8)
+    s.setdefault('name','Странник '+s['public_id'][:4])
     s.setdefault('ascended_boss',600);s.setdefault('ascended_reward',False);s.setdefault('ascended_turn',0)
     s.setdefault('ancient_boss',450);s.setdefault('ancient_reward',False);s.setdefault('ancient_turn',0)
     s.setdefault('faction',None);s.setdefault('reputation',0);s.setdefault('exile_quest',False);s.setdefault('forbidden_reward',False);s.setdefault('forbidden_boss',380)
@@ -42,7 +54,11 @@ def act(s,a):
     if any(n>=2 for n in sets.values()):bonuses['weapon']=bonuses.get('weapon',0)+4
     if any(n>=3 for n in sets.values()):bonuses['armor']=bonuses.get('armor',0)+5
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
-    if k=='ancient_travel' and s['region']=='forbidden' and s['forbidden_reward'] and abs(x-8)+abs(y)<=1:
+    if k=='rename':
+        name=a.get('name')
+        if not isinstance(name,str) or not 2<=len(name.strip())<=20 or not all(c.isalnum() or c in ' _-' for c in name):raise ValueError()
+        s['name']=name.strip()
+    elif k=='ancient_travel' and s['region']=='forbidden' and s['forbidden_reward'] and abs(x-8)+abs(y)<=1:
         s['region']='ancient';s['x']=-8;s['y']=0
     elif k=='travel' and s['region']=='ancient' and abs(x+8)+abs(y)<=1:
         s['region']='forbidden';s['x']=8;s['y']=0
@@ -325,13 +341,23 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.19.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.20.0'})
+        if path=='/world':
+            t=self.token()
+            with db() as c:
+                r=c.execute('SELECT state FROM players WHERE token=?',(t,)).fetchone()
+            if not r:return self.reply({'error':'Unauthorized'},401)
+            s=migrate(json.loads(r[0]));touch(t,s)
+            with lock:
+                result=dict(players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+            return self.reply(result)
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
-            if r:return self.reply(migrate(json.loads(r[0])))
-            t=secrets.token_urlsafe(32);s=fresh();c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
-        self.reply(migrate(s),cookie=t)
+            if r:
+                s=migrate(json.loads(r[0]));c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),self.token()));touch(self.token(),s);return self.reply(s)
+            t=secrets.token_urlsafe(32);s=migrate(fresh());c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
+        touch(t,s);self.reply(s,cookie=t)
     def do_POST(self):
         if urlparse(self.path).path!='/act':return self.reply({'error':'Not found'},404)
         origin=self.headers.get('Origin')
@@ -354,8 +380,16 @@ class Handler(BaseHTTPRequestHandler):
                     if now-start>60:start,count=now,0
                     if count>=120:return self.reply({'error':'Слишком много действий'},429)
                     hits[t]=(start,count+1)
-                s=act(json.loads(r[0]),a);c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
-            self.reply(s)
+                if a.get('kind')=='chat':
+                    s=migrate(json.loads(r[0]));msg=a.get('text')
+                    if not isinstance(msg,str) or not 1<=len(msg.strip())<=160:raise ValueError()
+                    with lock:
+                        now=time.monotonic()
+                        if now-s.get('chat_at',0)<2:raise ValueError()
+                        s['chat_at']=now;chat.append(dict(name=s['name'],text=msg.strip(),region=s['region']));del chat[:-200]
+                else:s=act(json.loads(r[0]),a)
+                c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
+            touch(t,s);self.reply(s)
         except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith('Портал') else 'Действие недоступно'},400)
 if __name__=='__main__':
     ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8000'))),Handler).serve_forever()
