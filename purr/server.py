@@ -87,8 +87,10 @@ def act(s,a):
         entry=REPLAY.get(s['region'])
         if not entry or abs(x)+abs(y)>1:raise ValueError()
         enemy,hp,flag=entry
-        if s.get(enemy)!=0 or not s.get(flag) or time.time()-s['replay_at'].get(enemy,0)<120:raise ValueError()
-        s[enemy]=hp;s[enemy+'_turn']=0;s['replay_at'][enemy]=time.time()
+        if s.get(enemy)!=0 or (s.get(flag)!='done' if flag=='sage' else not s.get(flag)) or time.time()-s['replay_at'].get(enemy,0)<120:raise ValueError()
+        s[enemy]=hp;s[enemy+'_turn']=0
+        if enemy=='boss':s['sage']='active';s['boss_turn']=0
+        s['guard']=0;s['replay_at'][enemy]=time.time()
     elif k=='daily_claim':
         if s['daily']['kills']<3 or s['daily']['claimed']:raise ValueError()
         s['daily']['claimed']=True;s['coins']+=50;s['essence']+=3
@@ -389,7 +391,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.30.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.30.1'})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -405,6 +407,7 @@ class Handler(BaseHTTPRequestHandler):
         with db() as c:
             r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
             if r:
+                c.execute('BEGIN IMMEDIATE');r=c.execute('SELECT state FROM players WHERE token=?',(self.token(),)).fetchone()
                 s=migrate(json.loads(r[0]));c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),self.token()));touch(self.token(),s);return self.reply(s)
             t=secrets.token_urlsafe(32);s=migrate(fresh());c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
         touch(t,s);self.reply(s,cookie=t)
@@ -523,7 +526,7 @@ class Handler(BaseHTTPRequestHandler):
                     s=migrate(json.loads(r[0]));msg=a.get('text')
                     if not isinstance(msg,str) or not 1<=len(msg.strip())<=160:raise ValueError()
                     with lock:
-                        now=time.monotonic()
+                        now=time.time()
                         if now-s.get('chat_at',0)<2:raise ValueError()
                         s['chat_at']=now;chat.append(dict(name=s['name'],text=msg.strip(),region=s['region']));del chat[:-200]
                 else:s=act(json.loads(r[0]),a)
