@@ -11,6 +11,14 @@ hits={}
 presence={}
 chat=[]
 parties={}
+duels={}
+duel_invites={}
+def duel_view(t):
+    d=duels.get(t)
+    if d and d['expires']<time.time():
+        for k in d['hp']:duels.pop(k,None)
+        d=None
+    return dict(active=dict(hp=d['hp'][t],enemy_hp=d['hp'][next(k for k in d['hp'] if k!=t)]) if d else None,invites=[dict(id=presence[k][1]['id'],name=presence[k][1]['name']) for k,e in duel_invites.get(t,{}).items() if k in presence and e>time.time()])
 invites={}
 def party_view(t):
     leader=next((k for k,v in parties.items() if t in v),None)
@@ -37,6 +45,7 @@ def db():
 def fresh():
     return dict(x=0,y=0,hp=100,coins=0,mercy=0,shadow=0,power=0,quest='new',wolf=35,inventory=[],events=['Ты переродился в Зелёной колыбели.'])
 def migrate(s):
+    s.setdefault('rating',1000);s.setdefault('wins',0);s.setdefault('losses',0)
     if 'public_id' not in s:s['public_id']=secrets.token_hex(8)
     s.setdefault('name','Странник '+s['public_id'][:4])
     s.setdefault('ascended_boss',600);s.setdefault('ascended_reward',False);s.setdefault('ascended_turn',0)
@@ -353,7 +362,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path=urlparse(self.path).path
         if path=='/':return self.reply((ROOT/'index.html').read_bytes(),html=True)
-        if path=='/healthz':return self.reply({'status':'ok','version':'0.22.0'})
+        if path=='/healthz':return self.reply({'status':'ok','version':'0.23.0'})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -361,7 +370,7 @@ class Handler(BaseHTTPRequestHandler):
             if not r:return self.reply({'error':'Unauthorized'},401)
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
-                result=dict(party=party_view(t),self_state=s,raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+                result=dict(duel=duel_view(t),party=party_view(t),self_state=s,raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
             return self.reply(result)
         if path!='/state':return self.reply({'error':'Not found'},404)
         with db() as c:
@@ -392,7 +401,36 @@ class Handler(BaseHTTPRequestHandler):
                     if now-start>60:start,count=now,0
                     if count>=120:return self.reply({'error':'Слишком много действий'},429)
                     hits[t]=(start,count+1)
-                if a.get('kind') in ('party_invite','party_accept','party_decline','party_leave'):
+                if a.get('kind') in ('duel_invite','duel_accept','duel_decline','duel_attack','duel_leave'):
+                    s=migrate(json.loads(r[0]));kind=a['kind']
+                    with lock:
+                        duel_view(t)
+                        target=next((k for k,(_,p) in presence.items() if p['id']==a.get('id')),None)
+                        if target:duel_view(target)
+                        if kind=='duel_invite':
+                            if not target or target==t or t in duels or target in duels or presence[target][1]['region']!=s['region']:raise ValueError()
+                            duel_invites.setdefault(target,{})[t]=time.time()+60
+                        elif kind=='duel_decline':duel_invites.get(t,{}).pop(target,None)
+                        elif kind=='duel_accept':
+                            if not target or target==t or t in duels or target in duels or duel_invites.get(t,{}).get(target,0)<time.time() or presence[target][1]['region']!=s['region']:raise ValueError()
+                            d=dict(hp={t:100,target:100},last={},expires=time.time()+180)
+                            duels[t]=duels[target]=d;duel_invites.pop(t,None)
+                        else:
+                            d=duels.get(t)
+                            if not d:raise ValueError()
+                            other=next(k for k in d['hp'] if k!=t)
+                            if kind=='duel_attack':
+                                if time.time()-d['last'].get(t,0)<2:raise ValueError()
+                                d['last'][t]=time.time();d['hp'][other]=max(0,d['hp'][other]-20)
+                            if kind=='duel_leave' or d['hp'][other]==0:
+                                row=c.execute('SELECT state FROM players WHERE token=?',(other,)).fetchone()
+                                if not row:raise ValueError()
+                                o=migrate(json.loads(row[0]))
+                                winner,loser=(o,s) if kind=='duel_leave' else (s,o)
+                                winner['wins']+=1;winner['rating']+=15;loser['losses']+=1;loser['rating']=max(0,loser['rating']-15)
+                                c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(o),other))
+                                duels.pop(t,None);duels.pop(other,None)
+                elif a.get('kind') in ('party_invite','party_accept','party_decline','party_leave'):
                     s=migrate(json.loads(r[0]));kind=a['kind']
                     with lock:
                         leader=next((k for k,v in parties.items() if t in v),None)
