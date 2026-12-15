@@ -38,6 +38,7 @@ def yandex():
     for i,m in enumerate(hero['pack']):m['id']='practice'+str(i)
     html=html.replace('<script src="client.js">','<script src="practice.js"></script><script src="client.js">')
     html=html.replace('<!--platform-->','<script src="/sdk.js"></script>')
+    html=html.replace('<!doctype html><html','<!DOCTYPE html>\n<html',1).replace('><head>','>\n<head>\n',1).replace('</head>','\n</head>\n',1)
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
         z.writestr('index.html',html)
         z.writestr('practice.js','const practiceWorld='+json.dumps(json.loads((ROOT/'ember/world.json').read_text()))+';const practiceHero='+json.dumps(hero)+';\n'+(ROOT/'practice.js').read_text())

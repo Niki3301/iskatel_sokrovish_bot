@@ -37,6 +37,10 @@ def run():
         p.get_by_text('Блок',exact=True).tap()
         p.wait_for_function('()=>s.daily.guard===1&&!busy')
         assert p.evaluate('s.hp')==hp
+        p.evaluate("""()=>{busy=true;const m=nearestWild();s.x=6;s.y=6;m.x=6;m.y=5;raidState={hp:500};render()}""")
+        assert p.is_hidden("#raidAction") and p.is_visible("#combat_strike")
+        p.reload()
+        p.wait_for_function("()=>s?.daily.guard===1")
         p.set_viewport_size({'width':1366,'height':768})
         p.tap('#atelier')
         p.locator('#vault summary').click()

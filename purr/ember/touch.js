@@ -34,6 +34,7 @@ function dragStick(e){
  keyboardStep();
 }
 function touchSetup(){
+ setupCombat();
  const stick=$('stick'),mode=$('stickMode');
  try{
   const value=localStorage.getItem('purr.stick');

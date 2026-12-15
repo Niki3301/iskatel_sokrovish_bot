@@ -77,6 +77,13 @@ function regionalMenu(){
  const area=$('localMap'),idx=zones.indexOf(s.region);
  area.replaceChildren();
  const count=Object.keys(s.jobs).length;
+ if(!practice&&s.hp&&s.first_night!=='danger'){
+   const quarry=s.pack.filter(m=>m.hp&&!m.opener&&!packSafe({...s,x:m.x,y:m.y})).sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+   if(quarry)routeLink(area,null,'По следу · '+quarry.name+' · '+distanceTo(quarry)+' кл.',()=>{
+     tab('play');releaseKeys();target={x:quarry.x,y:quarry.y,track:quarry.id};follow();
+   });
+   info(area,'Преследование '+(s.pursuit||0)+'/9 · отдых у костра сбрасывает погоню. После трёх побед на охоту выходит вожак.','small');
+ }
  info(area,'Исследовано '+s.explored.length+'/12 · поручений '+count+'/18');
  for(const n of realm.people.filter(n=>n.zone===s.region)){
   const mark=s.jobs[n.id]?' · '+(s.ties[n.id]<0?'недоверие':'союзник'):'';

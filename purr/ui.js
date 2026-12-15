@@ -258,7 +258,7 @@ function routeState(){
 function localRaid(){
  const active=raidState&&s.region==='cradle'&&Math.abs(s.x-6)+Math.abs(s.y-5)<=1;
  const b=$('raidAction');
- b.hidden=!(active&&s.hp&&!s.echo&&s.embers.lane===null);
+ b.hidden=!(active&&(!nearestWild()||packSafe(s))&&s.hp&&!s.echo&&s.embers.lane===null);
  if(!b.hidden){
    b.disabled=!raidState.hp;
    b.querySelector('strong').textContent=raidState.hp?'Удар':'Победа';

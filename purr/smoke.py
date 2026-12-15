@@ -46,14 +46,14 @@ def run():
             c.execute('UPDATE players SET state=?',(json.dumps(v),))
         page.reload()
         wait('s?.region==="ash"')
-        page.locator('#cityServices button').first.click()
+        page.locator('#storyPad .strike').click()
         wait('s.ash_mark&&!busy')
         page.click('#route button')
         wait('s.x===5&&s.y===3&&!busy')
         for n in range(5):
-            page.locator('#cityServices button').last.click()
+            page.locator('#storyPad .block').click()
             wait('s.guard&&!busy')
-            page.locator('#cityServices button').first.click()
+            page.locator('#storyPad .strike').click()
             wait('!s.guard&&!busy')
         assert page.evaluate('s.ash_reward&&s.hp>0')
         assert page.locator('#lootPanel img').count()==2

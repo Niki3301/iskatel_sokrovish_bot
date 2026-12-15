@@ -147,3 +147,38 @@ body[data-stick=on] #dialogue{left:auto;right:12px;transform:none;width:min(510p
  #raidAction small,#raidAction span{font-size:17px}
  #raidAction strong{font-size:24px}
 }
+/* Right thumb arc. Keep the centre clear and reserve the banner height once. */
+:is(#combatPad,#storyPad){position:absolute;z-index:4;right:13px;bottom:var(--dock);width:162px;height:167px;pointer-events:none;--orb:54px}
+body.panel :is(#combatPad,#storyPad),#scene.defending :is(#combatPad,#storyPad){display:none}
+:is(#combatPad,#storyPad) button{position:absolute;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;pointer-events:auto;
+ width:var(--orb);height:var(--orb);min-height:0;padding:0;border-radius:50%;touch-action:manipulation;
+ border:1.5px solid #efd094;background:radial-gradient(circle at 44% 15%,#40687a,#1e3549 60%,#0f1d2b);
+ box-shadow:0 0 0 2px #14141cdc,inset 0 0 0 3px #ffd78c21,0 4px 9px #0e162a78;color:#fff4d8;
+ font:650 10px/1.1 system-ui;text-shadow:0 1px 3px #07111b}
+:is(#combatPad,#storyPad) svg{width:44%;height:44%;fill:#ffe6a5;filter:drop-shadow(0 1px 1px #22111b)}
+:is(#combatPad,#storyPad) .strike{right:0;bottom:0;width:79px;height:79px;font:700 17px Georgia;background:radial-gradient(circle at 44% 12%,#de7644,#9d3426 48%,#501b2a);border:2px solid #ffe4a3}
+:is(#combatPad,#storyPad) .block{right:3px;bottom:90px}
+:is(#combatPad,#storyPad) .dodge{right:90px;bottom:3px}
+:is(#combatPad,#storyPad) .sweep{right:68px;bottom:68px;background:radial-gradient(circle at 44% 12%,#4fa99b,#125054 63%,#152232)}
+:is(#combatPad,#storyPad) .spare{right:131px;bottom:84px;background:radial-gradient(circle at 44% 12%,#86a969,#2b644a 63%,#132933)}
+:is(#combatPad,#storyPad) button:disabled{opacity:.68;filter:saturate(.34);pointer-events:auto}
+:is(#combatPad,#storyPad).incoming .block:enabled,:is(#combatPad,#storyPad).incoming .dodge:enabled{box-shadow:0 0 0 2px #092b30,0 0 11px #74f5ff;border-color:#acffff}
+:is(#combatPad,#storyPad) button:active:enabled{transform:scale(.91)}
+#play #danger:not([hidden]){padding:7px 12px;border-radius:15px;text-align:left;background:linear-gradient(112deg,#441f26fa,#192232f7)}
+#play #danger:not([hidden]) strong{display:block;min-height:0;margin:0;color:#ffe1a0}
+#play #danger small{display:block;color:#ffdfcb;font-size:12px}
+#play:has(#route button:not([hidden])) #danger:not([hidden]){padding-right:60px}
+#scene:has(:is(#combatPad,#storyPad):not([hidden])) #msg{pointer-events:none;max-width:40%;left:28%}
+@media(max-width:365px){:is(#combatPad,#storyPad){right:8px;transform:scale(.89);transform-origin:bottom right}}
+@media(max-height:500px){
+ :is(#combatPad,#storyPad){right:10px;display:flex;align-items:end;justify-content:flex-end;gap:7px;width:auto;height:auto;--orb:46px}
+ :is(#combatPad,#storyPad) button,:is(#combatPad,#storyPad) .strike{position:static;flex:none}
+ :is(#combatPad,#storyPad) .strike{order:6;width:60px;height:60px;font-size:14px}
+ #scene:has(:is(#combatPad,#storyPad):not([hidden])) #tools{flex-direction:row;width:auto}
+}
+
+#scene:has(#combatPad:not([hidden])) :is(#storyPad,#raidAction),#scene:has(#raidAction:not([hidden])) #storyPad{display:none}
+#storyPad .strike small{font:650 10px system-ui}
+#storyPad .strike svg{height:33%}
+#scene:has(#combatPad:not([hidden])) #dialogue{display:none}
+#play:has(#danger:not([hidden])) #interact .combat{display:none}

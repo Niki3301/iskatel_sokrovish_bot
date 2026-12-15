@@ -39,6 +39,7 @@ def run():
             busy=true;
             Object.assign(s,{name:'Никита',quest:'help',hp:10,x:6,y:6,xp:169,
                 armor:'Жилет',weapon:'Коготь',amulet:'Руна',wolf:0,hunt:'active'});
+            for(const m of s.pack)if(distanceTo(m)<=1)m.x=0;
             raidState={hp:500,max_hp:500};visual={x:6,y:6,dir:1};render();paint()
         }""")
         for w,h in [(320,568),(390,590),(412,850),(844,390)]:

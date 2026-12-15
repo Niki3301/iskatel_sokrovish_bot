@@ -118,7 +118,7 @@ class LiveWorld(unittest.TestCase):
         self.assertEqual(self.call(b,'/world')[1]['supply'],1)
         for _ in range(2):
             self.assertEqual(self.call(b,'/act',kind='rest')[1]['inventory'].count('Лечебная трава'),1)
-        with server.db() as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM history').fetchone()[0],1)
+        with server.db() as c:self.assertEqual(sorted(json.loads(r[0])['kind'] for r in c.execute('SELECT details FROM history')),['errand','first_night'])
 
     def test_caravan(self):
         a=self.player(inventory=['Лечебная трава'])

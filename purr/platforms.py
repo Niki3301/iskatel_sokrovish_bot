@@ -62,7 +62,7 @@ def check():
         page.click('#route button')
         page.wait_for_function('()=>s.x===-3&&s.y===2&&!walk')
         for hp in (23,11,0):
-            page.locator('#actions button').filter(has_text='Атаковать').first.click()
+            page.locator('#storyPad .strike').click()
             page.wait_for_function(f'()=>!busy&&s.wolf==={hp}')
         assert page.evaluate('s.wolf===0&&s.embers.won')
         page.unroute(url+'/state')

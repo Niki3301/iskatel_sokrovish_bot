@@ -1,5 +1,5 @@
 import cycles, watchfire
-import wild, billing
+import wild, billing, night
 import exchange, caravan
 import moon
 import hmac, re, storage, realm
@@ -552,7 +552,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.41.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.42.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -587,6 +587,7 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     if not self.platform():t=secrets.token_urlsafe(32)
                     s=migrate(fresh())
+                    night.begin(s)
                 c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
             cycles.accrue(s)
             c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
@@ -735,11 +736,11 @@ class Handler(BaseHTTPRequestHandler):
                             return self.reply({'error':'Шаг ещё не закончен'},429)
                         s['step_at']=now
                     prior=s.get('chronicle',[])
-                    last=prior[-1]['id'] if prior else None
+                    known={item['id'] for item in prior}
                     if a.get('kind') in ('caravan_give','caravan_claim'):caravan.run(c,migrate(s),a)
                     else:s=act(s,a,c)
-                    if s['chronicle'] and s['chronicle'][-1]['id']!=last:
-                        event=s['chronicle'][-1]
+                    for event in s['chronicle']:
+                        if event['id'] in known:continue
                         c.execute('INSERT INTO history VALUES (?,?,?)',(event['id'],s['public_id'],json.dumps(event)))
                         if event['kind']=='errand':
                             c.execute('INSERT INTO region_supply VALUES (?,?) ON CONFLICT(zone) DO UPDATE SET balance=region_supply.balance+excluded.balance',(s['region'],event['change']['stock']))

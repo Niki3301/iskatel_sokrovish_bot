@@ -48,6 +48,12 @@ function sceneArt(o,x,y,v){
        const phase=Math.min(.999,Math.max(0,(clock-walk.at)/STEP_MS));
        slot=4+Math.floor(phase*8);
      }else slot=[0,0,1,1,1,2,3,3,0,0,0,0][Math.floor(clock/150)%12];
+     if(life>=0&&life<170)slot=2;
+     else if(!walk&&age>320&&nearestWild()&&!packSafe(s)){
+       slot=1;
+       dir=nearestWild().x-nearestWild().y>=s.x-s.y?1:-1;
+       dy=1.5+Math.sin(clock/132)*.8;
+     }
      if(life>=0&&life<180)dx-=dir*5*Math.sin(Math.PI*life/180);
      if(clock-dodgeAt<320){dy=-18*Math.sin((clock-dodgeAt)/320*Math.PI)}
    }
@@ -87,6 +93,8 @@ function sceneArt(o,x,y,v){
  if(o.player&&!reduced){
    const t=clock-dodgeAt;
    if(t>=0&&t<320)g.rotate(-.40*Math.sin(t*Math.PI/320));
+   if(life>=0&&life<180)g.rotate(-.08*Math.sin(life/180*Math.PI));
+   else if(!walk&&clock-guardAt<360)g.scale(1.06,.87);
    if(walk)g.translate(0,-2.7*Math.abs(Math.sin((clock-walk.at)*Math.PI*2/STEP_MS)));
  }
 
