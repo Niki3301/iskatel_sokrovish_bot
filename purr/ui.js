@@ -63,6 +63,7 @@ function foldGoal(folded){
  $('play').scrollTop=0;
 }
 function updateHUD(){
+ $('bellOpen').hidden=practice||!s.archive||!s.hp||!!s.echo||s.embers.lane!==null;
  if(!s.hp||s.echo||s.embers.lane!==null)foldGoal(false);
  const ev=evolution(s),key='cat'+(ev.path||1)+'-'+(ev.stage+1);
  if($('avatar').dataset.key!==key){

@@ -11,7 +11,7 @@ function releaseStick(){
  stick.classList.remove('held');$('thumb').style.transform='';
 }
 function stickStep(){
- if(stickPointer===null||sector<0||!s.hp||s.moon||s.echo||$('play').hidden||$('boutique').open){
+ if(stickPointer===null||sector<0||!s.hp||s.moon||s.echo||$('play').hidden||($('archive').open||$('boutique').open)){
    releaseStick();return;
  }
  const choices=sectors[sector];
@@ -75,7 +75,7 @@ function coatFilter(){
 }
 let portraitAt=-Infinity;
 function paintLikeness(){
- if($('hero').hidden||$('boutique').open||!sheet('hero'))return;
+ if($('hero').hidden||($('archive').open||$('boutique').open)||!sheet('hero'))return;
  const still=reduced||quality==='low';
  if(!still&&clock-portraitAt<78)return;
  portraitAt=clock;

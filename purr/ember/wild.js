@@ -252,7 +252,7 @@ function packPanel(){
  if(warn){$('play').scrollTop=0;concert?.accent('alert')}
 }
 function packClock(){
- if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||$('boutique').open)return;
+ if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||($('archive').open||$('boutique').open))return;
  pulseJob=act({kind:'prowl'}).finally(()=>{pulseJob=null});
 }
 setInterval(packClock,2100);

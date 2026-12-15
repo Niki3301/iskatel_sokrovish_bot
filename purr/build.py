@@ -13,6 +13,9 @@ ASSETS.update({'ember/biomes.webp':'image/webp','ember/meadow.webp':'image/webp'
                'ember/dawn.css':'text/css; charset=utf-8','ember/dawn.js':'text/javascript; charset=utf-8',
                'ember/score.js':'text/javascript; charset=utf-8'})
 ASSETS.update({'ember/touch.css':'text/css; charset=utf-8','ember/touch.js':'text/javascript; charset=utf-8'})
+ASSETS.update({'ember/stack.js':'text/javascript; charset=utf-8','ember/stack.css':'text/css; charset=utf-8',
+               'ember/campfire_loop.webp':'image/webp','ember/portal_loop.webp':'image/webp',
+               'ember/memory_fragment.wav':'audio/wav','ember/rare_drop.wav':'audio/wav'})
 def ember_pack():
     out=BytesIO()
     with ZipFile(out,'w',ZIP_DEFLATED) as z:

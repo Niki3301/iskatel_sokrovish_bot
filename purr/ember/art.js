@@ -23,13 +23,13 @@ function sceneArt(o,x,y,v){
  if(o.wild)return drawWild(o,x,y);
  if(o.home){
    x-=43;y+=7;
-   if(!sprite(g,'scenery',4,x,y,45))return false;
+   if(!loopArt('campfire_loop',x,y,45)&&!sprite(g,'scenery',4,x,y,45))return false;
    if(!reduced){ellipse(x,y-16,13+Math.sin(clock/140)*3,12,'#ffc25238')}
    return true;
  }
  if(o.house||o.lava)return sprite(g,'scenery',o.house?(o.x<0?8:9):11,x,y,o.house?79:55);
  if(o.portal){
-   if(!sprite(g,'scenery',7,x,y,74))return false;
+   if(!loopArt('portal_loop',x,y,74)&&!sprite(g,'scenery',7,x,y,74))return false;
    if(!reduced)for(let i=0;i<8;i++){
      const a=clock*.002+i*.785;
      ellipse(x+15*Math.cos(a),y-27+18*Math.sin(a),1.3,1.3,'#c7ffff');
@@ -40,7 +40,7 @@ function sceneArt(o,x,y,v){
  const age=clock-attackAt,hit=clock-enemyHurtAt,life=clock-hurtAt;
  if(o.player||o.remote){
    id='hero';dir=o.player?v.dir:1;
-   size=o.player?58+evolution(s).stage*3:53;
+   size=o.player?58+evolution(s).stage*3+(s.bell?.forms||0)*3:53;
    if(o.player&&!reduced){
      if(age>=0&&age<320){
        slot=12+Math.floor(age/80);dx=dir*Math.sin(age/320*Math.PI)*13;

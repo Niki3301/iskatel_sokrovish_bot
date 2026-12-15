@@ -1,3 +1,4 @@
+import cycles, watchfire
 import wild, billing
 import exchange, caravan
 import moon
@@ -76,10 +77,11 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
-    return wild.init(realm.init(s))
-def act(s,a):
+    return cycles.init(wild.init(realm.init(s)))
+def act(s,a,conn=None):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
+    cycles.accrue(s)
     old={key:s[key] for key in ('hp','region','guard')}
     old['dodge']=s.get('dodge')
     old['technique']=s.get('technique')
@@ -97,6 +99,8 @@ def act(s,a):
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_guardian','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
     if k in ('moon_start','moon_turn'):moon.run(s,a)
     elif s.get('moon'):raise ValueError()
+    elif k=='bell':
+        cycles.run(s,a,storage.catalog,conn)
     elif k in wild.ACTIONS:wild.run(s,a,bonuses)
     elif k in realm.ACTIVE:realm.use(s,a)
     elif k in ('ember_start','ember_hit','ember_stop'):
@@ -463,6 +467,10 @@ def act(s,a):
 SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
+    result=signed_state(t,state)
+    return dict(result,archive=cycles.view(state)) if 'bell' in state else result
+
+def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
     if not SAVE_KEY:return state
     payload=json.dumps(state,ensure_ascii=False,separators=(',',':'))
@@ -544,7 +552,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.40.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.41.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -554,6 +562,8 @@ class Handler(BaseHTTPRequestHandler):
             with lock:
                 result=dict(duel=duel_view(t),party=party_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
             with db() as c:
+                c.execute('BEGIN IMMEDIATE')
+                result['watch']=watchfire.status(c,s)
                 row=c.execute('SELECT balance FROM region_supply WHERE zone=?',(s['region'],)).fetchone()
                 result['swap']=exchange.view(c,t)
                 result['convoy']=caravan.view(c,s)
@@ -578,7 +588,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not self.platform():t=secrets.token_urlsafe(32)
                     s=migrate(fresh())
                 c.execute('INSERT INTO players VALUES (?,?)',(t,json.dumps(s)))
-            if row:c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
+            cycles.accrue(s)
+            c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
         touch(t,s)
         self.reply(checkpoint(t,s),cookie=None if self.platform() else t)
     def do_POST(self):
@@ -726,7 +737,7 @@ class Handler(BaseHTTPRequestHandler):
                     prior=s.get('chronicle',[])
                     last=prior[-1]['id'] if prior else None
                     if a.get('kind') in ('caravan_give','caravan_claim'):caravan.run(c,migrate(s),a)
-                    else:s=act(s,a)
+                    else:s=act(s,a,c)
                     if s['chronicle'] and s['chronicle'][-1]['id']!=last:
                         event=s['chronicle'][-1]
                         c.execute('INSERT INTO history VALUES (?,?,?)',(event['id'],s['public_id'],json.dumps(event)))

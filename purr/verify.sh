@@ -6,7 +6,7 @@ if [[ -n "${DATABASE_URL:-}" ]]; then
   exit 1
 fi
 python -m unittest -q
-for suite in touch_test dawn_test wild_test shop_test echo_test trail_test moon_test ember_test social_test smoke platforms interface_test performance_test; do
+for suite in archive_test touch_test dawn_test wild_test shop_test echo_test trail_test moon_test ember_test social_test smoke platforms interface_test performance_test; do
   echo "Running $suite"
   python "$suite.py"
 done

@@ -12,6 +12,7 @@ def seed(conn):
             conn.execute('INSERT INTO item_types VALUES (?,?,?) ON CONFLICT DO NOTHING',(slot,i,name))
 
 schema=(
+    'CREATE TABLE IF NOT EXISTS watches (zone TEXT PRIMARY KEY,period BIGINT NOT NULL,score INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS receipts (id TEXT PRIMARY KEY,actor TEXT NOT NULL,product TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS caravan (day INTEGER,actor TEXT,zone TEXT,claimed INTEGER,PRIMARY KEY(day,actor))',
     'CREATE INDEX IF NOT EXISTS caravan_region ON caravan(day,zone)',
@@ -60,12 +61,12 @@ def postgres_pool():
 def database(path):
     if not URL:
         with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
-            if conn.execute("PRAGMA user_version").fetchone()[0]<3:
+            if conn.execute("PRAGMA user_version").fetchone()[0]<4:
                 with init_lock,conn:
                     conn.execute('BEGIN IMMEDIATE')
                     for sql in schema:conn.execute(sql)
                     seed(conn)
-                    conn.execute("PRAGMA user_version=3")
+                    conn.execute("PRAGMA user_version=4")
             yield conn
         return
     with slots:

@@ -1,0 +1,39 @@
+#tools #bellOpen{order:3;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:10px;color:#ffdf94;background:linear-gradient(145deg,#54406b,#161a36)}
+#bellOpen:before{content:'';width:58%;aspect-ratio:1;background:url(gilded.webp) 100% 33.333%/400%}
+#tools:has(~ #outfit:not([hidden])) #bellOpen{visibility:hidden}
+#archive{width:min(460px,96vw);max-height:calc(100dvh - var(--ad) - 14px);bottom:var(--ad);padding:0;border:1px solid #caac74;border-radius:20px;color:#fff4db;background:linear-gradient(155deg,#253c48,#1d2039 60%,#111b29);overscroll-behavior:contain}
+#archive::backdrop{background:#071022b5}
+.archHead,#chapters,.seer,.point,.arena{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.archHead{font:700 19px Georgia;color:#ffdb91;padding:6px 12px}
+#archive #dust{margin-left:auto;font:600 13px system-ui}
+#archive button{background:#263e51;color:#f8eed5;padding:7px 10px;margin:3px 2px;min-height:40px;font-size:13px;border:1px solid #8e9ba05e}
+#archive button:is(.amber,[aria-pressed=true]){background:linear-gradient(#ffe49f,#ebb661);color:#322212}
+#archive #bellClose{width:40px;font-size:20px;padding:0;border-radius:50%}
+#chapters{padding:0 10px 6px;gap:2px}
+#chapters button{flex:1;padding:2px;margin:0;font-size:12px}
+#pages{padding:8px 14px 14px;font-size:14px;line-height:1.45}
+#pages h2{color:#ffdc95;font-size:21px;margin:9px 0}
+#bellReport{padding:8px 10px;background:#08162180;border-radius:10px;color:#acf2d6;margin-bottom:8px}
+#pages small{display:block;color:#b8ceda;margin:6px 0}
+.seer{justify-content:flex-start;font-style:italic;gap:12px;color:#cbe3f1}
+.seer .portrait,.seer .villager{width:62px}
+.point{border-bottom:1px solid #55697955}
+.arena{height:122px;border-radius:15px;background:linear-gradient(#28314966,#30204655),url(biomes.webp) right bottom/200% 200%;padding:8px}
+.arena span{width:32%;aspect-ratio:1;background-size:400%;filter:drop-shadow(0 4px 5px #1119)}
+.arena span:first-child{margin-right:auto}
+.arena span:not(:first-child){transform:scaleX(-1)}
+.lunge span:first-child{animation:pounce .34s ease-out}
+.lunge span:nth-child(2){animation:flare .32s ease-out}
+@keyframes pounce{50%{transform:translate(40%,-12%) rotate(9deg)}}
+@keyframes flare{50%{filter:brightness(1.9)}}
+#tools #bellOpen[hidden]{display:none}
+.arena{position:relative;isolation:isolate}
+.arena.danger{box-shadow:inset 0 0 24px #e94835b8}
+.arena.guarding span:first-child{animation:none;filter:drop-shadow(0 0 9px #88eeff)}
+.arena b{position:absolute;top:14%;font:800 19px system-ui;text-shadow:0 1px 3px #000,0 1px 7px #000;pointer-events:none}
+.heroLoss{left:10%;color:#ff9280}
+.guarding .heroLoss{color:#8cfaff}
+.enemyLoss{right:10%;color:#ffe792}
+.lunge b{animation:driftHit .7s ease-out both}
+@keyframes driftHit{0%{transform:translateY(25px) scale(.8)}35%{transform:scale(1.13)}100%{opacity:0;transform:translateY(-13px)}}
+@media(max-width:350px){#chapters button{font-size:11px}#pages{padding:8px}#archive .point button{padding:6px}}

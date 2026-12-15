@@ -1,0 +1,60 @@
+"""Private, consistent SQLite snapshots and one-time import into an empty world."""
+import argparse, os, sqlite3
+from contextlib import closing
+from pathlib import Path
+import server, storage
+
+TABLES=('players','market','standings','region_supply','history','swaps','caravan','receipts','watches')
+
+def source(path):
+    return sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)
+
+def validate(db):
+    if db.execute('PRAGMA integrity_check').fetchall()!=[('ok',)]:
+        raise ValueError('Database integrity check failed')
+    names={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not set(TABLES[:-1])<=names or names-set(TABLES)-{'item_types','sqlite_sequence'}:
+        raise ValueError('Unexpected world schema')
+    return names
+
+def snapshot(src,dst):
+    dst=Path(dst)
+    os.close(os.open(dst,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600))
+    try:
+        with closing(source(src)) as db,closing(sqlite3.connect(dst)) as out:
+            db.backup(out)
+            validate(out)
+    except BaseException:
+        dst.unlink(missing_ok=True)
+        raise
+
+def restore(src,dst):
+    with closing(source(src)) as db:
+        db.execute('BEGIN')
+        names=validate(db)
+        with storage.database(dst) as target:
+            target.execute('BEGIN IMMEDIATE')
+            for name in TABLES:
+                if target.execute('SELECT 1 FROM '+name+' LIMIT 1').fetchone():
+                    raise ValueError('Target world is not empty')
+            for name in TABLES:
+                if name not in names:continue
+                rows=db.execute('SELECT * FROM '+name)
+                cols=target.execute('SELECT * FROM '+name+' LIMIT 0').description
+                if [x[0] for x in rows.description]!=[x[0] for x in cols]:
+                    raise ValueError('Column mismatch')
+                query='INSERT INTO '+name+' VALUES ('+','.join(['?']*len(cols))+')'
+                for row in rows:target.execute(query,row)
+                if target.execute('SELECT COUNT(*) FROM '+name).fetchone()!=db.execute('SELECT COUNT(*) FROM '+name).fetchone():
+                    raise ValueError('Incomplete import')
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('action',choices=['snapshot','restore'])
+    p.add_argument('file',type=Path)
+    args=p.parse_args()
+    if args.action=='snapshot':
+        if storage.URL:p.error('For PostgreSQL use pg_dump')
+        snapshot(server.DB,args.file)
+    else:restore(args.file,server.DB)
+    print('OK')
