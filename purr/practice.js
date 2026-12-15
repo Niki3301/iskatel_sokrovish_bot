@@ -25,6 +25,7 @@ function practiceMove(a){
     return new Response(JSON.stringify(v));
   }
   if(v.moon)return fail();
+  if(k==='prowl'||k.startsWith('wild_'))return trainingPack(v,a)?new Response(JSON.stringify(v)):fail();
   switch(k){
     case 'rescue':
       if(v.companion||!v.wolf||!closeTo(-3,2)||!v.inventory.includes('Лечебная трава'))return fail();
@@ -140,4 +141,37 @@ function dreamMove(v,a){
    m.phase='won';
  }else return false;
  m.step++;return true;
+}
+
+// A separate, non-persistent training pack. No rewards leave this page.
+function trainingPack(v,a){
+ const k=a.kind,hit=(m,kind,damage)=>v.wild_hit={id:String(performance.now()),foe:m.id,kind,damage};
+ if(k==='prowl'){
+   let engaged=false;
+   for(const m of v.pack){
+     if(!m.hp)continue;
+     const d=distanceTo(m,v);
+     if(!packSafe(v)&&!engaged&&d<=1){
+       engaged=true;
+       if(m.mode==='warn'){m.mode='lunge';v.hp=Math.max(0,v.hp-7);hit(m,'hit',7)}
+       else m.mode='warn';
+       continue;
+     }
+     const moves=[[0,-1],[0,1],[1,0],[-1,0]].map(([i,j])=>({x:m.x+i,y:m.y+j}))
+      .filter(p=>Math.max(Math.abs(p.x),Math.abs(p.y))<=8&&distanceTo(p,v)&&!v.pack.some(o=>o.hp&&o.x===p.x&&o.y===p.y));
+     m.mode=d<=3&&!packSafe(v)?'chase':'roam';
+     if(moves.length)Object.assign(m,m.mode==='chase'?moves.sort((p,q)=>distanceTo(p,v)-distanceTo(q,v))[0]:moves[Math.floor(Math.random()*moves.length)]);
+   }
+ }else{
+   const m=v.pack.find(p=>p.id===a.foe);
+   if(!m||!m.hp||distanceTo(m,v)>1||packSafe(v))return false;
+   if(k==='wild_spare'&&m.hp<=m.max/2){m.hp=0;hit(m,'spare',0)}
+   else if(k==='wild_strike'){m.hp=Math.max(0,m.hp-12);hit(m,'slash',12);m.mode='warn'}
+   else if(m.mode==='warn'&&['wild_block','wild_dodge'].includes(k)){
+     m.mode='stun';const dmg=k==='wild_dodge'?0:6;m.hp=Math.max(0,m.hp-dmg);hit(m,k.slice(5),dmg);
+   }else return false;
+   m.turn++;
+   if(!m.hp)v.events.push('Тренировка · встреча завершена');
+ }
+ return true;
 }

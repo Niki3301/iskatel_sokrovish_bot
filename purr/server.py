@@ -1,3 +1,4 @@
+import wild, billing
 import exchange, caravan
 import moon
 import hmac, re, storage, realm
@@ -75,11 +76,12 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
-    return realm.init(s)
+    return wild.init(realm.init(s))
 def act(s,a):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
     old={key:s[key] for key in ('hp','region','guard')}
+    old['dodge']=s.get('dodge')
     old['technique']=s.get('technique')
     k=a.get('kind'); x,y=s['x'],s['y']
     bonuses={i['slot']:i['bonus'] for i in s['loot'] if s['equipped_loot'].get(i['slot'])==i['id']}
@@ -95,6 +97,7 @@ def act(s,a):
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_guardian','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
     if k in ('moon_start','moon_turn'):moon.run(s,a)
     elif s.get('moon'):raise ValueError()
+    elif k in wild.ACTIONS:wild.run(s,a,bonuses)
     elif k in realm.ACTIVE:realm.use(s,a)
     elif k in ('ember_start','ember_hit','ember_stop'):
         e=s['embers']
@@ -445,7 +448,7 @@ def act(s,a):
     for enemy,hp in before.items():
         if k in ('rescue','guide','echo_pact','valley_pass'):continue
         if hp>0 and s.get(enemy)==0:
-            s['daily']['kills']+=1
+            s['daily']['kills']+=1;s['daily']['resolve']+=1
             if enemy in [v[0] for v in REPLAY.values()]:s['boss_kills']+=1;s['essence']+=2
         if hp>0 and s.get(enemy)==0 and len(s['loot'])<100:
             roll=secrets.randbelow(1000);rank=5 if roll<2 else 4 if roll<15 else 3 if roll<65 else 2 if roll<215 else 1 if roll<515 else 0
@@ -454,12 +457,13 @@ def act(s,a):
             names={'weapon':'Коготь','armor':'Панцирь','accessory':'Талисман'}
             item=dict(id=secrets.token_hex(8),slot=slot,name=secrets.choice({'weapon':WEAPONS,'armor':ARMORS,'accessory':ACCESSORIES}[slot]),set=theme,rarity=('Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
+    wild.track(s,k,old)
     s['events']=s['events'][-60:]
     return s
 SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
-    if storage.URL:return dict(state,persistent=True)
+    if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
     if not SAVE_KEY:return state
     payload=json.dumps(state,ensure_ascii=False,separators=(',',':'))
     signature=hmac.digest(SAVE_KEY,(t+'|'+payload).encode(),'sha256').hex()
@@ -540,7 +544,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.37.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.38.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -579,12 +583,13 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(checkpoint(t,s),cookie=None if self.platform() else t)
     def do_POST(self):
         path=urlparse(self.path).path
-        if path not in ('/act','/state'):return self.reply({'error':'Not found'},404)
+        if path not in ('/act','/state','/receipt'):return self.reply({'error':'Not found'},404)
         origin=self.headers.get('Origin')
         if origin and not self.platform() and urlparse(origin).netloc!=self.headers.get('Host'):return self.reply({'error':'Недопустимый источник'},403)
         try:
+            consumed=[]
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=(524288 if path=='/state' else 2048):raise ValueError()
+            if not 0<size<=(524288 if path in ('/state','/receipt') else 2048):raise ValueError()
             a=json.loads(self.rfile.read(size))
             if not isinstance(a,dict):raise ValueError()
             if path=='/state':return self.load_player(a.get('checkpoint'))
@@ -601,7 +606,11 @@ class Handler(BaseHTTPRequestHandler):
                     if now-start>60:start,count=now,0
                     if count>=240:return self.reply({'error':'Слишком много действий'},429)
                     hits[t]=(start,count+1)
-                if a.get('kind') in exchange.KINDS:
+                if path=='/receipt':
+                    if not self.platform():raise ValueError()
+                    s=migrate(json.loads(r[0]))
+                    consumed=billing.credit(c,s,a.get('signature'))
+                elif a.get('kind') in exchange.KINDS:
                     s=migrate(json.loads(r[0]))
                     with lock:
                         partner=next((k for k,(stamp,p) in presence.items() if p['id']==a.get('id') and time.monotonic()-stamp<20),None)
@@ -732,7 +741,10 @@ class Handler(BaseHTTPRequestHandler):
                 if s['wins']+s['losses']>0:
                     c.execute('INSERT INTO standings VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,name=excluded.name',(s['public_id'],s['name'],s['rating']))
                 c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
-            touch(t,s);self.reply(checkpoint(t,s))
+            touch(t,s)
+            response=checkpoint(t,s)
+            if path=='/receipt':response['consumed']=consumed
+            self.reply(response)
         except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith('Портал') else 'Действие недоступно'},400)
 if __name__=='__main__':
     ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8000'))),Handler).serve_forever()

@@ -25,6 +25,10 @@ function dialogue(){
    el.hidden=true;talkKey='';spoken='';return;
  }
  const person=cast[i],lines=person.lines(s);
+ const standing=s.renown[s.region]||0;
+ if(standing<=-3)lines.push(['У костра шепчутся о твоих проделках. За тропой следи вдвое внимательнее. Звери чуют вражду.','Я всё понял']);
+ if(standing>=3)lines.push(['Ты своих в беде не бросаешь. За охоту на здешнюю стаю жители доплатят ещё три монеты.','Спасибо']);
+ if(s.mercy_marks&&i===0)lines.push(['Видела следы у воды. Тот зверь, которого ты отпустил, добрался до ручья.','Рад слышать']);
  const key=i+lines[0][0];
  if(key!==talkKey){lineNo=0;talkKey=key}
  const [text,reply]=lines[lineNo];

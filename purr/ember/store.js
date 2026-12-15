@@ -21,7 +21,7 @@ function repaintSkin(){
 }
 function skinPreview(){
  if(!s||shopBusy)return;
- clearTimeout(previewTimer);
+ clearTimeout(previewTimer);clearTimeout(caseTimer);tryCase='';
  if(nightOwned){
    nightEquipped=!nightEquipped;
    try{storage?.setItem('purr.wear.night',nightEquipped?'on':'off')}catch{}
@@ -44,28 +44,33 @@ function shopState(message){
  if(!b.hidden)b.textContent='Купить · '+offer.price;
 }
 async function refreshStore(){
- if(shopBusy||!isYa||!ysdk)return;
+ if(caseBusy||shopBusy||!isYa||!ysdk)return;
  shopBusy=true;offer=null;shopState('Проверяем покупки…');
  let message='Покупки пока недоступны.';
  try{
    shopApi=await ysdk.getPayments();
    const purchases=await shopApi.getPurchases();
    if(!Array.isArray(purchases))throw Error();
+   ownedCases=new Set(purchases.map(p=>p.productID));
+   try{selected=storage?.getItem('purr.outfit')||''}catch{}
+   const products=await shopApi.getCatalog().catch(()=>[]);
+   caseCatalog=products.filter(p=>p.price&&p.priceCurrencyCode);
    nightOwned=purchases.some(item=>item.productID===nightId);
    if(nightOwned){
      clearTimeout(previewTimer);preview=false;nightEquipped=true;
      try{nightEquipped=storage?.getItem('purr.wear.night')!=='off'}catch{}
      message='Облик куплен навсегда.';
    }else{
-     const catalog=await shopApi.getCatalog();
+     const catalog=caseCatalog;
      offer=catalog.find(item=>item.id===nightId&&item.price&&item.priceCurrencyCode);
      if(offer)message='Разовая покупка для аккаунта Яндекса.';
    }
  }catch{offer=null}
- finally{shopBusy=false;shopState(message);repaintSkin()}
+ finally{shopBusy=false;shopState(message);repaintSkin();drawVault()}
+ if(s?.gold_shop)await goldPayment(false);
 }
 async function buyNight(){
- if(shopBusy||nightOwned||!offer||!shopApi||paused)return;
+ if(caseBusy||shopBusy||nightOwned||!offer||!shopApi||paused)return;
  shopBusy=true;shopState('Ожидаем подтверждения Яндекса…');
  let message='Покупка не завершена. Проверь список покупок.';
  try{
@@ -83,7 +88,9 @@ function setupStore(){
  $('atelier').onclick=()=>{
    if(!s||busy||d.open||s.echo||s.embers.lane!==null)return;
    releaseKeys();target=null;routeState();
-   $('rack').append($('wardrobe'));d.showModal();
+   drawVault();$('vaultStatus').textContent='';$('checkVault').hidden=!isYa;
+   $('checkVault').onclick=refreshStore;
+   $('rack').append($('wardrobe'));d.showModal();d.scrollTop=0;
  };
  d.onclose=()=>$('closet').append($('wardrobe'));
  $('shopClose').onclick=()=>d.close();

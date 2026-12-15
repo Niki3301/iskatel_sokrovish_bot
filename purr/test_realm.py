@@ -99,6 +99,13 @@ class LiveWorld(unittest.TestCase):
             c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),cookie.split('=',1)[1]))
         return cookie
 
+    def test_sunrise_race(self):
+        p=self.player()
+        day=self.call(p)[1]['daily']['day']
+        def claim(_):return self.call(p,'/act',kind='sunrise',day=day)[0]
+        with ThreadPoolExecutor(2) as pool:self.assertEqual(sorted(pool.map(claim,range(2))),[200,400])
+        self.assertTrue(self.call(p)[1]['daily']['sunrise'])
+
     def test_living_world(self):
         p=realm.PEOPLE[5]
         a=self.player(coins=12,x=p['x'],y=p['y'])

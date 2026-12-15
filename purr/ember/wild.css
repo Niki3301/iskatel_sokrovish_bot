@@ -1,0 +1,33 @@
+#danger{background:linear-gradient(125deg,#4e2323f5,#201929f5);border:1px solid #f4a469;border-radius:13px;margin:0 0 6px;padding:6px;text-align:center;box-shadow:0 4px 14px #20101859}
+#danger strong{color:#ffe0a7;font-size:13px}
+#danger>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:4px}
+#danger button{font-size:13px;padding:3px;min-height:41px}
+#danger button:first-child{color:#321e17;background:#ffcb74}
+#play:has(#danger:not([hidden])) #practice{display:none}
+#play:has(#danger:not([hidden])) #route{border-top:var(--rim);border-radius:14px}
+#play:has(#danger:not([hidden])) #foldGoal{display:none}
+#play:has(#danger:not([hidden])) .place{display:none}
+#play:has(#danger:not([hidden])){max-height:46%}
+@media(max-height:520px){#play:has(#danger:not([hidden])){max-height:95%}}
+#atelier.ready{position:relative}
+#atelier.ready:after{content:"";position:absolute;width:8px;height:8px;right:-1px;top:-1px;background:#ffce67;box-shadow:0 0 8px #ffbe47;border-radius:50%}
+#play #danger button:last-child:nth-child(4){grid-column:1/-1}
+#msg:has(button){pointer-events:auto}
+#boutique{padding:0;overscroll-behavior:contain}
+#boutique .boutiqueTitle{position:sticky;top:0;background:#122030;padding:10px 14px;border-bottom:1px solid #576779;z-index:2}
+#rack,#vault,#vaultStatus,#checkVault{margin:10px 13px}
+#vault h3{margin:16px 0 3px}
+#vault small{display:block;font-size:12px;margin:3px 0}
+.goods{display:flex;align-items:center;gap:12px;border-radius:16px;border:1px solid #485069;background:linear-gradient(110deg,#293649,#151f2e);padding:10px;margin-top:9px}
+.goods strong{color:#ffdf9f;font:700 17px Georgia}
+.coffer{flex:none;width:clamp(54px,17vw,83px);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--shell) 60%,transparent))}
+.coffer svg{width:100%;height:auto}
+.unlocked .lid{transform-origin:12px 29px;transform:rotate(-12deg);animation:unlock .55s ease-out}
+@keyframes unlock{0%{transform:rotate(0)}45%{transform:rotate(-24deg)}}
+#vault button,#checkVault{font-size:13px;padding:7px 9px;margin-right:3px;margin-top:4px;min-height:40px}
+#vaultStatus{color:#aaf3d4;font-size:14px}
+#vault .goldBtn{background:linear-gradient(#ffdf99,#edaf52);color:#291f1a}
+.task{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
+.task button{flex:none}
+#nature{font-size:14px;color:#9eeed6}
+@media(prefers-reduced-motion:reduce){.unlocked .lid{animation:none}}

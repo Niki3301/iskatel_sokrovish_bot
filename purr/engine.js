@@ -99,7 +99,7 @@ function renderTiles(){
    const ctx=terrain.getContext('2d');
    ctx.setTransform(2,0,0,2,0,0);
    ctx.clearRect(0,0,900,600);
-   makeTiles(ctx);terrainRegion=s.region;
+   makeTiles(ctx);enrich(ctx);terrainRegion=s.region;
  }
  g.drawImage(terrain,0,0,900,600);
 }
@@ -140,6 +140,10 @@ function setupEngine(){
  };
  addEventListener('keydown',e=>{
    if(!s||s.moon||s.echo||$('boutique').open||paused||s.embers.lane!==null||$('play').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+   const foeWild=nearestWild();
+   if(foeWild&&!packSafe(s)&&!e.repeat&&['KeyQ','KeyF','Space'].includes(e.code)&&!e.target.closest('button')){
+     e.preventDefault();wildAction(foeWild,e.code==='KeyQ'?'dodge':e.code==='KeyF'?'block':'strike');return;
+   }
    if(e.code==='KeyQ'&&!e.repeat&&!busy&&!walk&&!s.guard&&!s.dodge&&s.hp&&s.energy>=(s.skills.includes('shadow')?12:18)&&points.some(p=>p.o.wolf&&p.o.enemy!=='raid'&&!p.o.dying&&closeTo(p.o.x,p.o.y))){
      e.preventDefault();act({kind:'dodge'});return;
    }

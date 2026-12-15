@@ -4,7 +4,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from io import BytesIO
 
 ROOT=Path(__file__).resolve().parent
-ASSETS={'ember/hud.css':'text/css; charset=utf-8','ember/store.js':'text/javascript; charset=utf-8','ember/moon.js':'text/javascript; charset=utf-8','ember/moon.css':'text/css; charset=utf-8','ember/world.json':'application/json','ember/beasts.webp':'image/webp','ember/villagers.webp':'image/webp','ember/realm.js':'text/javascript; charset=utf-8','ember/realm.css':'text/css; charset=utf-8','ember/cast.js':'text/javascript; charset=utf-8','ember/episode.js':'text/javascript; charset=utf-8',
+ASSETS={'ember/wild.js':'text/javascript; charset=utf-8','ember/wild.css':'text/css; charset=utf-8','ember/hud.css':'text/css; charset=utf-8','ember/store.js':'text/javascript; charset=utf-8','ember/moon.js':'text/javascript; charset=utf-8','ember/moon.css':'text/css; charset=utf-8','ember/world.json':'application/json','ember/beasts.webp':'image/webp','ember/villagers.webp':'image/webp','ember/realm.js':'text/javascript; charset=utf-8','ember/realm.css':'text/css; charset=utf-8','ember/cast.js':'text/javascript; charset=utf-8','ember/episode.js':'text/javascript; charset=utf-8',
         'ember/episode.css':'text/css; charset=utf-8','ember/portraits.webp':'image/webp'}
 ASSETS.update({'ember/'+n+'.wav':'audio/wav' for n in ('attack','heal','loot','portal','step','click')})
 ASSETS.update({'ember/'+n+'.webp':'image/webp' for n in ('actors','hero','scenery','monsters')})
@@ -27,7 +27,8 @@ def yandex():
     html=(ROOT/'index.html').read_text().replace('<html lang="ru">','<html lang="ru" data-platform="ya">')
     import json, server
     hero=server.migrate(server.fresh())
-    hero.update(public_id='training',name='Искорка')
+    hero.update(public_id='training',name='Искорка',wild_at=0)
+    for i,m in enumerate(hero['pack']):m['id']='practice'+str(i)
     html=html.replace('<script src="client.js">','<script src="practice.js"></script><script src="client.js">')
     html=html.replace('<!--platform-->','<script src="/sdk.js"></script>')
     with ZipFile(out,'w',ZIP_DEFLATED) as z:

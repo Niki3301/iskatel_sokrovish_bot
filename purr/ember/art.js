@@ -20,6 +20,7 @@ function sprite(ctx,id,slot,x,y,size,anchor=.89){
  return true;
 }
 function sceneArt(o,x,y,v){
+ if(o.wild)return drawWild(o,x,y);
  if(o.home){
    x-=43;y+=7;
    if(!sprite(g,'scenery',4,x,y,45))return false;
@@ -86,19 +87,20 @@ function sceneArt(o,x,y,v){
    if(wearsNight())g.filter='hue-rotate(198deg) saturate(1.3)';
    else if(s.dye!=='russet')g.filter=({snow:'grayscale(1) brightness(1.8)',smoke:'grayscale(.85) brightness(.77)',honey:'hue-rotate(15deg) saturate(1.35)'})[s.dye];
  }
+ if(o.player&&!reduced){
+   const t=clock-dodgeAt;
+   if(t>=0&&t<320)g.rotate(-.40*Math.sin(t*Math.PI/320));
+   if(walk)g.translate(0,-2.7*Math.abs(Math.sin((clock-walk.at)*Math.PI*2/STEP_MS)));
+ }
+ if(o.player&&activePalette())g.filter='hue-rotate('+cases.find(r=>r[2]===activePalette()[0])[5]+'deg) saturate(1.2)';
+ if(o.wolf&&o.enemy===hitTarget&&!reduced&&reaction&&hit>160&&hit<380){
+   g.save();g.scale(reaction.x>x?1:-1,1);clawFan(Math.sin(Math.PI*(hit-160)/220));g.restore();
+ }
  sprite(g,id,slot,0,0,size);
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}
-   if(s.armor||s.equipped_loot.armor){
-     g.fillStyle='#455671';g.strokeStyle='#e7c479';g.lineWidth=1;
-     g.beginPath();g.moveTo(-11,-22);g.lineTo(-2,-24);g.lineTo(3,-18);g.lineTo(-6,-13);g.lineTo(-13,-16);g.closePath();g.fill();g.stroke();
-   }
-   if(s.amulet||s.equipped_loot.accessory)ellipse(12,-17,2,2,'#83ecf6');
-   if(s.weapon||s.equipped_loot.weapon){
-     g.lineWidth=1.3;g.strokeStyle=s.weapon_upgrade>2?'#8ff5ff':'#fff7cd';
-     for(let i=0;i<3;i++){g.beginPath();g.moveTo(12+i*2,-4);g.lineTo(15+i*2,-1);g.stroke()}
-   }
+   regalia(size,slot);
    if(wearsNight()){ellipse(10,-36,3.8,3.8,'#ffec99');ellipse(11.5,-37,3,3,'#263554')}
  }
  g.restore();mark(o,x,y);return true;

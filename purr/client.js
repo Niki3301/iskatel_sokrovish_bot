@@ -213,7 +213,7 @@ function paint(){
   }
   if(!reduced)drawEffect();
   if(quality!=='low')atmosphere();
-  weather();
+  weather();wind();
   counterEffect();
   g.restore();
 }

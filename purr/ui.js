@@ -167,7 +167,7 @@ let points=[];
 function mark(o,a,b){
  if(o.player||o.dying)return;
  const names={wolf:'Волк',raid:'Древний зверь',ash_guardian:'Пепельный страж',ash_boss:'Пепельный владыка',ice_boss:'Ледяной хранитель',valley_beast:'Хранитель долины',boar:'Кабан',forest_wolf:'Лунный волк',boss:'Древний страж',ruins_boss:'Страж глубин',under_boss:'Обсидиановый король',forbidden_boss:'Безымянный страж',ancient_boss:'Прародитель',ascended_boss:'Владыка вечности'};
- const name=o.optional?o.name:o.portal?'Портал':o.npc?(o.name||(o.sage?'Мудрец Ива':'Лиска')):names[o.enemy];
+ const name=o.wild?o.name:o.optional?o.name:o.portal?'Портал':o.npc?(o.name||(o.sage?'Мудрец Ива':'Лиска')):names[o.enemy];
  if(!name)return;
  points.push({name,o,a,b});
 }
@@ -204,6 +204,11 @@ function selectPoint(u,v){
     (rect&&u>=rect[0]&&u<=rect[2]&&v>=rect[1]&&v<=rect[3])||
     ((u-a)/21)**2+((v-b+21)/22)**2<=1));
  if(found){
+   if(found.o.wild){
+     const m=found.o.wild;
+     if(distanceTo(m)<=1)wildAction(m,'strike');else navigateTo(m.x,m.y);
+     return true;
+   }
    const {x,y}=found.o;
    if(Math.abs(x-s.x)+Math.abs(y-s.y)<=1){
      target=null;tab('play');

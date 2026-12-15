@@ -3,7 +3,7 @@ const shades={russet:'',snow:'#dce3da',smoke:'#6d7790',honey:'#daa44d'};
 const elements={fire:'Огонь',ice:'Лёд',storm:'Гроза'};
 const statusNames={stun:'Оглушение',slow:'Замедление',poison:'Яд',bleed:'Кровотечение',burn:'Ожог'};
 const signs={claw:'Рывок · +12',renew:'Опека · щит и лечение',shadow:'Уход в тень',mystic:'Поток · +5 и энергия',tracker:'Засада · щит и +4',alchemy:'Противоядие',artisan:'Полевой ремонт',beast:'Бешенство · +16',lord:'Приказ · запасной блок',anomaly:'Разлом · щит и +6'};
-const habits={guard:'Защита',attack:'Напор',help:'Забота',make:'Мастерство',fish:'Терпение',donate:'Щедрость',steal:'Хитрость',sway:'Влияние',scout:'Любопытство',leave:'Независимость',wardens:'Верность',wanderers:'Свобода'};
+const habits={spare:'Пощада',hunt_wild:'Охота',rescue:'Спасение',guard:'Защита',attack:'Напор',help:'Забота',make:'Мастерство',fish:'Терпение',donate:'Щедрость',steal:'Хитрость',sway:'Влияние',scout:'Любопытство',leave:'Независимость',wardens:'Верность',wanderers:'Свобода'};
 const closeTo=(x,y)=>Math.abs(s.x-x)+Math.abs(s.y-y)<=1;
 function regionButton(parent,label,fn,cls=''){
  const b=document.createElement('button');b.textContent=label;b.className=cls;
@@ -166,6 +166,7 @@ function fillRecord(){
    const label=info(row,titles[i],'div');
    info(label,oath?(oath==='free'?'Дух на свободе · защита +2':'Искра · атака без защиты +2'):s.explored.includes(z)?'Сон ждёт у костра':'Не исследовано','small');
  }
+ $('nature').textContent=natureText[s.nature]+' · доверие региона '+(s.renown[s.region]||0)+' · пощажено '+s.mercy_marks;
  const r=$('record');r.replaceChildren();
  if(s.pact)info(r,s.pact==='roots'?'Пакт корней · мирный путь в долине':'Пакт звона · +2 к каждому третьему удару');
  if(s.companion)info(r,'Дымок · поглощает до 4 урона на каждом третьем ответном ударе зверя.');
