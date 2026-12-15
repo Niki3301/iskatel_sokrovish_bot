@@ -29,6 +29,7 @@ function syncRoads(){
 function tab(id){
  if(id!=='play'&&(!s||practice||s.echo||s.embers.lane!==null))return;
  if(id!=='play')releaseKeys();
+ if(id==='hero')portraitAt=-Infinity;
  $('backMap').hidden=id==='play';
  $('mapLabel').textContent=id==='play'?'Карта':'Мир';
  $('mapLabel').parentElement.title=$('mapLabel').textContent;
@@ -69,10 +70,13 @@ function updateHUD(){
    $('avatar').replaceChildren(icon(key,40));
  }
  $('level').textContent=1+Math.floor(s.xp/30);
- if($('identity').dataset.cached!==key+s.name){
-   $('identity').dataset.cached=key+s.name;
-   $('identity').replaceChildren(icon(key,56),s.name+' · '+ev.name);
- }
+ $('heroName').textContent=s.name;
+ $('heroStage').textContent=ev.name;
+ $('heroRank').textContent='Уровень '+(1+Math.floor(s.xp/30));
+ $('heroXP').value=s.xp%30;
+ $('heroNext').textContent=(30-s.xp%30)+' опыта до роста';
+ $('stick').hidden=!!(!s.hp||s.echo||s.moon||s.embers.lane!==null);
+ if($('stick').hidden)releaseStick();
  $('life').style.width=s.hp+'%';
  $('hp').textContent='Здоровье  '+s.hp+'/100';
  $('stamina').style.width=s.energy+'%';
@@ -99,7 +103,7 @@ function setupUI(){
  $('team').append(social);
  $('challenges').append(endgame);
  endgame.open=true;
- $('hero').insertBefore(nick,$('save'));nick.after(rename);
+ nick.setAttribute('aria-label',nick.placeholder);$('editName').append(nick,rename);
  $('team').append(duelPanel,partyPanel,raidPanel);
  $('pack').append(marketPanel);
  chatInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send.click()};
@@ -156,6 +160,7 @@ function landscape(){
    cliff(ctx,rand,frost?6:ash?11:12);
  }
  g.drawImage(shoreline,-360,-300);
+ shoals();
 }
 function ground(a,b,x,y,g,ellipse){
  const n=Math.abs(x*101+y*19+x*y*3);
@@ -251,15 +256,12 @@ function routeState(){
 }
 function localRaid(){
  const active=raidState&&s.region==='cradle'&&Math.abs(s.x-6)+Math.abs(s.y-5)<=1;
- let b=$('raidAction');
- if(!b){
-   b=document.createElement('button');b.id='raidAction';
-   b.onclick=()=>act({kind:'raid_attack'});
-   $('near').append(b);
- }
- b.hidden=!active;
- if(active){
-  b.textContent=raidState.hp?'Атаковать общего босса · '+raidState.hp+' HP':'Общий босс повержен';
-  b.disabled=!raidState.hp||!s.hp;
+ const b=$('raidAction');
+ b.hidden=!(active&&s.hp&&!s.echo&&s.embers.lane===null);
+ if(!b.hidden){
+   b.disabled=!raidState.hp;
+   b.querySelector('strong').textContent=raidState.hp?'Удар':'Победа';
+   b.querySelector('small').textContent=raidState.hp+' HP';
+   b.setAttribute('aria-label',raidState.hp?'Атаковать общего босса · '+raidState.hp+' HP':'Общий босс повержен');
  }
 }

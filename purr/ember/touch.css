@@ -1,0 +1,149 @@
+/* The map extends to the edge. Only touch targets need banner clearance. */
+:root{--pad:clamp(82px,24vw,104px);--dock:calc(var(--ad) + 13px)}
+#stick,#raidAction{position:absolute;z-index:2;bottom:var(--dock);user-select:none}
+#stick{display:none;left:14px;width:var(--pad);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;-webkit-touch-callout:none;
+ background:radial-gradient(circle,#0819259c 32%,#142d39b5 62%,#5e705081 69%,#121d29bf 70%);
+ border:1px solid #fee3a8a1;box-shadow:0 4px 15px #06121f61,inset 0 0 12px #07111e85}
+#stick svg{pointer-events:none}
+#stick>svg{width:100%;height:100%;stroke:#ffde98;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.2}
+#stick>svg circle{stroke:#ffeaab57;stroke-width:.8}
+#thumb{display:grid;place-items:center;position:absolute;inset:25%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(ellipse at 40% 16%,#476779,#193142 69%,#0d1826);border:1px solid #ffdd94;
+ box-shadow:0 3px 6px #050f1caa,inset 0 1px 3px #fff7c455}
+#thumb svg{fill:#ffdf9b;width:67%;height:67%}
+#stick.held{cursor:grabbing;border-color:#fff4b8}
+#stick.held #thumb{box-shadow:0 0 13px #ffca70ae;background:#35576a}
+body[data-stick=on] #stick{display:block}
+@media(any-pointer:coarse),(orientation:portrait){body[data-stick=auto] #stick{display:block}}
+body.panel #scene :is(#stick,#raidAction),#scene.defending :is(#stick,#raidAction),
+body:has(#melody:not([hidden])) #scene :is(#stick,#raidAction){visibility:hidden}
+#raidAction{right:15px;display:grid;align-content:center;width:84px;height:84px;border-radius:50%;padding:0;gap:0;
+ line-height:1.1;text-shadow:0 1px 2px #351618;background:radial-gradient(circle at 50% 12%,#b84930,#71262a 53%,#321a29);
+ border:2px solid #ffe49f;box-shadow:0 0 0 3px #491e25,0 4px 16px #0d1626aa,inset 0 0 0 3px #e8ad6040}
+#raidAction span,#raidAction small{font:650 12px system-ui;color:#ffe1a5}
+#raidAction strong{font:700 18px Georgia,serif;color:#fff3d4}
+#dialogue,#msg{bottom:var(--dock)}
+#dialogue{max-height:min(34%,calc(54% - var(--ad)));overscroll-behavior:contain}
+#scene:has(#stick.held) #dialogue{pointer-events:none;opacity:.25}
+#play:not(.defending):not(:has(#melody:not([hidden]))){max-height:min(32%,165px);scrollbar-width:none}
+#play:not(.folded) .place{min-height:26px;padding:4px 9px 1px;font-size:12px}
+#route{padding:3px 6px 6px 10px;margin-bottom:4px}
+#route strong{line-height:1.17}
+#route small{margin:1px 0 0;display:block;font-variant-numeric:tabular-nums;color:#c4e3d9}
+#route progress{height:5px;margin:3px 0 1px}
+#route button{min-height:40px}
+#play.folded>:is(#near,#interact,#paths,#repeatHunt):not(:empty){display:grid}
+#play.folded #foldGoal{margin-bottom:4px}
+#play:has(#danger:not([hidden])):not(.defending) :is(#events,#combo){display:none}
+#play #danger{padding:5px;margin:0 0 3px}
+#play #danger>div{grid-template-columns:repeat(auto-fit,minmax(min(62px,29%),1fr));margin-top:3px}
+#play #danger button{min-height:40px}
+#danger button:last-child:nth-child(4){min-height:33px}
+#combo:not([hidden]){font-size:12px}
+#bonus{z-index:3;top:34%}
+body.panel aside{scroll-padding:56px 0 calc(var(--ad) + 12px);overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 0 0,#31585955,transparent 56%),linear-gradient(145deg,#182f3b,#101d2b 64%);scrollbar-width:thin}
+body.panel aside article:not([hidden]){padding:0 14px calc(18px + var(--ad))}
+body.panel article h2{position:sticky;top:0;z-index:2;background:linear-gradient(120deg,#284650,#182737);
+ display:flex;align-items:center;gap:9px;height:54px;font-size:21px;padding:0 51px 0 12px;margin:0 -14px 12px;
+ border-bottom:1px solid #d3ae7355;box-shadow:0 3px 10px #060e1e33}
+body.panel #backMap{z-index:4;background:#11222faa;border-color:#ddbc7880;color:#ffedc5}
+.gilt body.panel article h2:before{content:'';width:32px;height:32px;flex:none;background:url(gilded.webp) 0 66.667%/400% 400%;filter:drop-shadow(0 2px 3px #0a121c)}
+.gilt body.panel #hero h2:before{background-position:33.333% 66.667%}
+.gilt body.panel #pack h2:before{background-position:66.667% 66.667%}
+.gilt body.panel #journal h2:before{background-position:100% 66.667%}
+.gilt body.panel #team h2:before{background-position:0 100%}
+body.panel :is(details,.skillrow,#log p,#stats,#team>div){border-color:#b6d6dc30;background:linear-gradient(130deg,#34505e66,#14283877);padding:11px}
+body.panel summary{line-height:1.35}
+body.panel details[open]{border-color:#dfb66578}
+body.panel #identity{position:relative;isolation:isolate;display:flex;overflow:hidden;gap:2px;min-height:135px;
+ border-radius:18px;border:1px solid #e5b665a6;background:#234542;margin:0 0 10px;box-shadow:0 5px 10px #07162244}
+#identity:before,#identity:after{content:'';pointer-events:none;position:absolute;z-index:-1}
+#identity:before{inset:-9%;background:url(meadow.webp) 20% 80%/cover;filter:saturate(.84) brightness(.85)}
+#identity:after{inset:0;background:linear-gradient(90deg,#0a292830 5%,#0b232b52 31%,#102631ea 60%,#101b29fa),linear-gradient(0deg,#07182597,transparent 28%)}
+#likeness{width:45%;max-width:157px;flex:none;align-self:center}
+#bio{display:grid;align-content:center;flex:1;min-width:0;padding:10px 9px 10px 0;line-height:1.26;text-shadow:0 1px 2px #081526}
+#heroName{font:700 21px Georgia;color:#fff3ca;overflow-wrap:anywhere}
+#heroStage{color:#ffda8d;font-size:13px;font-weight:600}
+#bio small{color:#def6ee;font-size:11px}
+#bio #heroRank{font-size:13px;margin-top:10px}
+#bio progress{height:7px;margin:4px 0;accent-color:#82edc7}
+#heroTabs{display:flex;background:#0a1823;padding:3px;gap:2px;border:1px solid #47616d;border-radius:13px;margin-bottom:12px}
+#heroTabs button{flex:1;min-height:38px;border:0;background:none;color:#b6ced8;font-size:12px;padding:2px;line-height:1.15}
+#heroTabs button[aria-pressed=true]{background:linear-gradient(#ffdf98,#e2a652);color:#2b1b0d;box-shadow:inset 0 -2px #af743a;border-radius:10px}
+#summaryPane #nature{font-size:13px;line-height:1.4;color:#a9efce}
+#record p{margin:4px 0;color:#c5d6e3}
+#hero #save{font-size:11px;margin:8px 0}
+#hero #wardrobe{display:grid;grid-template-columns:auto minmax(0,1fr);padding:10px;margin:10px 0}
+#hero #wardrobe .portrait{grid-column:1;grid-row:1;width:clamp(45px,15vw,70px)}
+#hero #wardrobe>div{grid-column:2}
+#hero #wardrobe strong{font-size:16px}
+#hero #wardrobe small{font-size:12px}
+#prefs>label:not(.mix){display:flex;align-items:center;justify-content:space-between;font-size:14px}
+#prefs select{max-width:58%;margin:6px 0;border-radius:10px}
+#prefs p{font-size:13px;color:#bfd3da}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.saving) #identity:before{animation:panorama 17s alternate infinite ease-in-out}
+ body.panel article:not([hidden]),#hero section:not([hidden]){animation:pageIn .2s ease-out}
+ @keyframes panorama{from{transform:translate3d(-3%,0,0)}to{transform:translate3d(4%,-4%,0)}}
+ @keyframes pageIn{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(max-width:480px){
+ body.panel aside article:not([hidden]){padding-left:10px;padding-right:10px}
+ body.panel article h2{margin:0 -10px 10px;font-size:20px}
+ #route strong{font-size:13px}
+ #route small{font-size:11px}
+ #play:not(.defending):not(:has(#melody:not([hidden]))){max-height:min(30%,144px)}
+ body.panel #identity{min-height:120px}
+ #heroTabs button{font-size:clamp(10px,3.15vw,13px)}
+ #heroName{font-size:19px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ :root{--pad:80px;--dock:calc(var(--ad) + 9px)}
+ #stick{left:9px}
+ #raidAction{width:72px;height:72px;right:10px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ :root{--pad:72px;--dock:calc(var(--ad) + 8px)}
+ #stick{left:calc(var(--rail) + 2px)}
+ #raidAction{width:70px;height:70px}
+ #play:not(.defending):not(:has(#melody:not([hidden]))){width:min(245px,34%);max-height:calc(100% - 2 * var(--edge) - var(--pad) - var(--dock))}
+ #dialogue{max-height:55%}
+ body.panel #identity{min-height:100px}
+ #likeness{width:104px}
+}
+@media(max-width:359px){
+ #hero #wardrobe{gap:6px}
+ #heroTabs button{font-size:10px}
+ #bio #heroRank{margin-top:5px}
+ #heroName{font-size:17px}
+ #heroStage{font-size:12px}
+}
+/* In a skirmish keep the route control usable without drawing a second card. */
+#play:has(#danger:not([hidden])) #route{display:none}
+#play:has(#danger:not([hidden])) #route:has(button:not([hidden])){
+ display:block;background:none;box-shadow:none;padding:0;margin:0;position:absolute;top:4px;right:5px;border:0}
+#play:has(#danger:not([hidden])) #route>:not(button){display:none}
+#play:has(#danger:not([hidden])) #route button{font-size:12px;padding:3px 6px;min-width:48px;min-height:37px}
+#play:has(#route button:not([hidden])) #danger strong{display:flex;align-items:center;min-height:37px;margin-right:53px;line-height:1.12;text-align:left}
+#play:has(#route button:not([hidden])) #danger>div{margin-top:5px}
+#play #danger button:last-child:nth-child(4){min-height:34px}
+body[data-stick=on] #dialogue{left:auto;right:12px;transform:none;width:min(510px,100% - var(--pad) - 43px)}
+@media(any-pointer:coarse),(orientation:portrait){
+ body[data-stick=auto] #dialogue{left:auto;right:12px;transform:none;width:min(510px,100% - var(--pad) - 43px)}
+}
+@media(max-width:440px){
+ #dialogue:not([hidden]){font-size:12px;gap:6px;align-items:flex-start;max-height:min(30%,calc(50% - var(--ad) - 24px))}
+ #dialogue .portrait,#dialogue .villager{width:41px}
+ #dialogue strong{font-size:16px}
+ #dialogue>div{min-width:0}
+ #dialogue p{margin:4px 0}
+}
+@media(max-width:360px){#dialogue .portrait,#dialogue .villager{display:none}}
+@media(min-width:700px) and (orientation:portrait){
+ :root{--pad:145px}
+ body[data-stick] #dialogue{width:min(440px,100% - 135px)}
+ #raidAction{width:124px;height:124px;right:21px}
+ #raidAction small,#raidAction span{font-size:17px}
+ #raidAction strong{font-size:24px}
+}

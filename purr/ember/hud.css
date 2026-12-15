@@ -1,7 +1,7 @@
 /* Keep all controls inside the playable viewport, above the platform banner. */
 :root{--ad:0px}
 html[data-platform=ya]{--ad:104px}
-body{height:calc(100dvh - var(--ad));grid-template-rows:auto minmax(0,1fr)}
+body{height:100dvh;grid-template-rows:auto minmax(0,1fr)}
 header{grid-area:status}main{grid-area:game;min-width:0}
 #atelier{display:grid;place-items:center;min-width:42px;width:42px;height:42px;min-height:42px;padding:0;border-color:#9673c6;background:linear-gradient(140deg,#493377,#25253d);color:#ffe7a4}
 #atelier svg{fill:#9462c2}

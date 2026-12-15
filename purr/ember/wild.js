@@ -141,7 +141,7 @@ function actionFX(size){
  }
  g.restore();
 }
-function regalia(size,slot){
+function regalia(size,slot,g){
  const stage=evolution(s).stage;
  const colors=activePalette()||({warden:['#198b80','#b4ffe8'],fang:['#a22b39','#ffcf71'],balance:['#5940ae','#b2edff']})[s.nature]||['#246094','#ffe096'];
  const [base,trim]=colors;
@@ -183,7 +183,7 @@ function regalia(size,slot){
     const metal=ramp(-6,-24,-3,-11,'#fbffff',j?base:'#7795aa',shade,base,shade);
     patch(plate,metal,seam,1.8);patch(plate,metal,trim,.7);
     patch('M-7 -18Q-2 -16 3 -19Q0 -16 -6 -16Z',trim,'#fff7ca',.22);
-    ellipse(-5,-21,.75,.75,'#fff5ce');
+    ellipseOn(g,-5,-21,.75,.75,'#fff5ce');
     if(!j)jewel(-2,-16,1.85);
     g.restore();
    }
@@ -192,18 +192,18 @@ function regalia(size,slot){
    const crown='M2 -42L8 -40L9 -44L12 -41L16 -47L19 -41L23 -44L22 -38Q13 -36 4 -38Z';
    patch(crown,gold,seam,1.55);patch(crown,gold,trim,.5);
    patch('M5 -40Q13 -38 22 -40L21 -38Q12 -36 5 -38Z',base,trim,.45);
-   jewel(15,-41,2.2);ellipse(15.6,-46,.8,.8,'#fffce5');
+   jewel(15,-41,2.2);ellipseOn(g,15.6,-46,.8,.8,'#fffce5');
  }
  if(s.amulet||s.accessory||s.equipped_loot.accessory){
    patch('M2 -21Q10 -17 19 -22Q14 -17 10 -17Z',trim,seam,.6);
-   ellipse(11,-17,4.4,4.9,seam);jewel(11,-17,3.15);
+   ellipseOn(g,11,-17,4.4,4.9,seam);jewel(11,-17,3.15);
  }
  if(s.weapon||s.equipped_loot.weapon){
    patch('M6 -11 Q10 -10 14 -13 L17 -7 L9 -5Z',silk,trim,.82);
    const ivory=ramp(10,-8,12,-1,'#558092','#ecffff','#9ad9fa','#335885');
    for(let i=2;i>=0;i--){g.save();g.translate(i*2.3,-i*1.25);patch('M10 -6 L12 -8 Q18 -7 20 -1 Q15 -4 11 -3Z',ivory,shade,.62);g.restore()}
  }
- g.restore();actionFX(size);
+ g.restore();
 }
 function enrich(ctx){
  const index=zones.indexOf(s.region);

@@ -93,7 +93,7 @@ function renderTiles(){
 const STEP_MS=380,keys=new Map();
 let nextStep=0,quality='auto';
 const directions={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
-function releaseKeys(){keys.clear()}
+function releaseKeys(){keys.clear();releaseStick()}
 function cancelStep(){
  releaseKeys();target=null;walk=null;nextStep=0;
  if(s&&visual){visual.x=s.x;visual.y=s.y;routeState()}
@@ -113,15 +113,19 @@ function beginStep({dx,dy}){
 }
 function keyboardStep(){
  if(!keys.size||!s||busy||walk||paused||performance.now()<nextStep)return;
- const [dx,dy]=Array.from(keys.values()).at(-1);
+ const direction=keys.has('Stick')?stickStep():Array.from(keys.values()).at(-1);
+ if(!direction)return;
+ const [dx,dy]=direction;
  if(Math.abs(s.x+dx)>8||Math.abs(s.y+dy)>8){releaseKeys();return}
  act({kind:'move',dx,dy});
 }
 function setupEngine(){
  try{quality=localStorage.getItem('purr.quality')||'auto'}catch{}
  $('quality').value=quality;
+ document.body.classList.toggle('saving',quality==='low');
  $('quality').onchange=e=>{
    quality=e.target.value;
+   document.body.classList.toggle('saving',quality==='low');
    try{localStorage.setItem('purr.quality',quality)}catch{}
    dirty=true;
  };
@@ -145,7 +149,7 @@ function setupEngine(){
    const d=directions[e.code];
    if(!d)return;
    e.preventDefault();if(e.repeat)return;
-   target=null;keys.set(e.code,d);keyboardStep();
+   releaseStick();target=null;keys.set(e.code,d);keyboardStep();
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  addEventListener('blur',()=>{releaseKeys();target=null;routeState()});

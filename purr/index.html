@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--platform--><title>PURR: REBIRTH</title><link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="ember/episode.css"><link rel="stylesheet" href="ember/realm.css"><link rel="stylesheet" href="ember/moon.css"><link rel="stylesheet" href="ember/hud.css"><link rel="stylesheet" href="ember/wild.css"><link rel="stylesheet" href="ember/dawn.css"></head><body>
+<link rel="stylesheet" href="ember/episode.css"><link rel="stylesheet" href="ember/realm.css"><link rel="stylesheet" href="ember/moon.css"><link rel="stylesheet" href="ember/hud.css"><link rel="stylesheet" href="ember/wild.css"><link rel="stylesheet" href="ember/dawn.css"><link rel="stylesheet" href="ember/touch.css"></head><body>
 <header>
  <div class="brand"><b>PURR</b><em>REBIRTH</em></div>
  <button id="profile" aria-label="Персонаж" onclick="tab('hero')"><span id="avatar"></span><span id="level"></span></button>
@@ -21,6 +21,11 @@
   <button id="zoom" onclick="changeZoom()" aria-label="Изменить масштаб"></button>
   <button id="camp" onclick="goCamp()" aria-label="К костру" title="К костру" data-glyph="fire"></button>
  </div>
+ <div id="stick" hidden role="group" aria-label="Джойстик. Потяни в сторону движения">
+   <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><path d="M44 15L50 9L56 15M85 44L91 50L85 56M44 85L50 91L56 85M15 44L9 50L15 56"/></svg>
+   <span id="thumb"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 23Q7 20 12 15Q16 11 20 15Q26 20 25 24Q24 28 19 26Q16 25 13 26Q7 28 7 23Z"/><ellipse cx="6" cy="13" rx="2.8" ry="4"/><ellipse cx="12.5" cy="8" rx="2.8" ry="4"/><ellipse cx="20" cy="8" rx="2.8" ry="4"/><ellipse cx="26" cy="13" rx="2.8" ry="4"/></svg></span>
+ </div>
+ <button id="raidAction" hidden><span>Босс</span><strong></strong><small></small></button>
  <div id="dialogue" hidden></div>
  <button id="outfit" hidden>Снять примерку</button>
  <div id="battle" hidden><div id="count"></div><progress id="sparks" max="8"></progress><div id="lanes"></div></div>
@@ -43,11 +48,25 @@
  <article id="atlas" hidden><h2>Карта мира</h2><h3 id="areaName"></h3><div id="roads"></div>
    <details id="convoy" hidden><summary id="convoyLabel"></summary><div id="cargo"></div></details><details id="explore"><summary>Карта · жители и ресурсы</summary><p id="supply"></p><div id="localMap"></div></details><div id="latest"></div>
  </article>
- <article id="hero" hidden><h2>Персонаж</h2><div id="identity"></div><small id="save"></small><div id="closet"><div id="wardrobe"><div><strong>Лунная ночь</strong><small>Лунная шерсть, золотой полумесяц и звёздный след. Без боевых бонусов.</small><button id="trySkin">Примерить · 12 с</button><button id="buySkin" hidden></button><small id="shopStatus" role="status"></small><button id="recoverSkin" hidden>Проверить покупки</button></div></div></div><div id="nature"></div><div id="record"></div><div id="stats"></div><details id="prefs"><summary>Графика, звук и управление</summary>
+ <article id="hero" hidden><h2>Персонаж</h2><div id="identity">
+   <canvas id="likeness" width="264" height="272" aria-label="Герой в текущей экипировке"></canvas>
+   <div id="bio"><b id="heroName"></b><span id="heroStage"></span><small id="heroRank"></small><progress id="heroXP" max="30"></progress><small id="heroNext"></small></div>
+ </div>
+ <div id="heroTabs" role="group" aria-label="Разделы персонажа">
+   <button data-pane="summaryPane" aria-pressed="true">Профиль</button>
+   <button data-pane="skillsPane" aria-pressed="false">Развитие</button>
+   <button data-pane="prefsPane" aria-pressed="false">Настройки</button>
+ </div>
+ <section id="summaryPane"><div id="nature"></div><div id="record"></div>
+ <details id="editName"><summary>Изменить имя</summary></details><small id="save"></small>
+ <div id="closet"><div id="wardrobe"><div><strong>Лунная ночь</strong><small>Лунная шерсть, золотой полумесяц и звёздный след. Без боевых бонусов.</small><button id="trySkin">Примерить · 12 с</button><button id="buySkin" hidden></button><small id="shopStatus" role="status"></small><button id="recoverSkin" hidden>Проверить покупки</button></div></div></div></section>
+ <section id="skillsPane" hidden><div id="stats"></div><h3>Навыки</h3><div id="skills"></div></section>
+ <section id="prefsPane" hidden><div id="prefs">
+ <label>Джойстик <select id="stickMode"><option value="auto">Авто</option><option value="on">Вкл.</option><option value="off">Выкл.</option></select></label>
 <label>Качество <select id="quality"><option value="auto">Авто</option><option value="low">Экономное</option><option value="high">Высокое</option></select></label>
 <label class="mix">Музыка<input id="music" type="range" min="0" max="100" value="54"></label>
 <label class="mix">Эффекты<input id="effects" type="range" min="0" max="100" value="75"></label>
-<p>WASD или стрелки — движение. Нажми на цель, чтобы подойти, и ещё раз для атаки. Q — уклонение перед атакой. Пробел — удар по ближайшему противнику. Esc — вернуться к карте.</p></details><h3>Развитие</h3><div id="skills"></div></article>
+<p>Потяни джойстик в нужную сторону и отпусти, чтобы остановиться.</p><p>WASD или стрелки — движение. Нажми на цель, чтобы подойти, и ещё раз для атаки. Q — уклонение перед атакой. Пробел — удар по ближайшему противнику. Esc — вернуться к карте.</p></div></section></article>
  <article id="pack" hidden><h2>Рюкзак</h2><div id="resources"></div><input hidden id="marketSearch" placeholder="Поиск по рынку"><div id="bag"></div><details><summary>Торговля с Лиской</summary><div id="shop"></div></details></article>
  <article id="journal" hidden><h2>Журнал</h2><details><summary>Зов Луны · память регионов</summary><div id="moonBook"></div></details><details><summary>Принятые решения</summary><div id="decisions"></div></details><div id="challenges"></div><h3>События</h3><div id="log"></div></article>
  <article id="team" hidden><h2>Игроки</h2><details id="exchange"></details><details><summary>Рейтинг дуэлей</summary><div id="ranking"></div></details></article>
@@ -60,7 +79,7 @@
  <button data-tab="journal" data-glyph="book">Журнал</button>
  <button data-tab="team" data-glyph="team">Игроки</button>
 </nav>
-<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/score.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
+<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/score.js"></script><script src="ember/touch.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
 <script>
 let s,busy=false;const c=document.querySelector('canvas'),g=c.getContext('2d');const $=id=>document.getElementById(id);function iso(x,y){return [450+(x-y)*25,285+(x+y)*13]}
 function ellipse(x,y,rx,ry,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
@@ -78,7 +97,7 @@ function frame(now){
  const fps=active?(quality==='low'?30:60):(quality==='low'?12:24);
  if(now-lastFrame<1000/fps-1&&!dirty)return;
  if(!dirty&&!active&&(reduced||s.embers.lane!==null))return;
- lastFrame=now;clock=now;pose(now);motionIcon();paint();dirty=false;
+ lastFrame=now;clock=now;pose(now);motionIcon();paintLikeness();paint();dirty=false;
  if(!walk&&!busy&&now>=nextStep&&s.embers.lane===null){
    if(keys.size)keyboardStep();
    else if(target)follow();
@@ -140,4 +159,4 @@ if(v.market){marketRows=v.market;drawMarket(v.market)}else marketPanel.hidden=tr
 setInterval(pollWorld,3000);
 $('explore').ontoggle=()=>{if(s&&$('explore').open){regionalMenu();settlement()}};
 $('marketSearch').oninput=()=>drawMarket(marketRows);
-setupUI();soundSetup();setupEpisode();setupStore();setupEngine();boot();</script></body></html>
+setupUI();touchSetup();soundSetup();setupEpisode();setupStore();setupEngine();boot();</script></body></html>

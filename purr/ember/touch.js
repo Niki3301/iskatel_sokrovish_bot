@@ -1,0 +1,139 @@
+// Map eight screen sectors to server-authorized cardinal grid steps.
+// A horizontal or vertical drag alternates two neighbours on the isometric grid.
+let stickPointer=null,stickOrigin=null,sector=-1,alternate=0;
+const sectors=[[[1,0],[0,-1]],[[1,0]],[[1,0],[0,1]],[[0,1]],
+ [[-1,0],[0,1]],[[-1,0]],[[-1,0],[0,-1]],[[0,-1]]];
+function releaseStick(){
+ keys.delete('Stick');sector=-1;alternate=0;
+ if(stickPointer===null)return;
+ const stick=$('stick'),id=stickPointer;stickPointer=null;
+ if(stick.hasPointerCapture(id))stick.releasePointerCapture(id);
+ stick.classList.remove('held');$('thumb').style.transform='';
+}
+function stickStep(){
+ if(stickPointer===null||sector<0||!s.hp||s.moon||s.echo||$('play').hidden||$('boutique').open){
+   releaseStick();return;
+ }
+ const choices=sectors[sector];
+ for(let i=0;i<choices.length;i++){
+   const step=choices[alternate++%choices.length];
+   if(Math.abs(s.x+step[0])<=8&&Math.abs(s.y+step[1])<=8)return step;
+ }
+ // Keep capture at a boundary so the player can turn without lifting a finger.
+ keys.delete('Stick');
+}
+function dragStick(e){
+ if(e.pointerId!==stickPointer)return;
+ const x=e.clientX-stickOrigin.x,y=e.clientY-stickOrigin.y;
+ const distance=Math.hypot(x,y),factor=Math.min(1,stickOrigin.r/(distance||1));
+ $('thumb').style.transform='translate('+x*factor+'px,'+y*factor+'px)';
+ if(distance<stickOrigin.r*.29){keys.delete('Stick');sector=-1;return}
+ const next=(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8;
+ if(next!==sector){sector=next;alternate=0}
+ keys.set('Stick',true);
+ keyboardStep();
+}
+function touchSetup(){
+ const stick=$('stick'),mode=$('stickMode');
+ try{
+  const value=localStorage.getItem('purr.stick');
+  if(['on','off','auto'].includes(value))mode.value=value;
+ }catch{}
+ function prefer(){
+   releaseStick();document.body.dataset.stick=mode.value;
+ }
+ mode.onchange=()=>{prefer();try{localStorage.setItem('purr.stick',mode.value)}catch{}};
+ prefer();
+ stick.onpointerdown=e=>{
+   if(stickPointer!==null||e.button!==0||!s||!s.hp||paused||s.moon||s.echo||s.embers.lane!==null||$('play').hidden)return;
+   e.preventDefault();releaseKeys();target=null;routeState();
+   const rect=stick.getBoundingClientRect();
+   stickOrigin={x:rect.x+rect.width/2,y:rect.y+rect.height/2,r:rect.width*.31};
+   stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);stick.classList.add('held');
+   dragStick(e);
+ };
+ stick.onpointermove=dragStick;
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+   if(e.pointerId===stickPointer)releaseStick();
+ };
+ addEventListener('resize',releaseStick);
+ $('raidAction').onclick=()=>{releaseKeys();act({kind:'raid_attack'})};
+ const panes=[...document.querySelectorAll('#heroTabs button')];
+ for(const button of panes)button.onclick=()=>{
+   for(const other of panes){
+     $(other.dataset.pane).hidden=other!==button;
+     other.setAttribute('aria-pressed',String(other===button));
+   }
+   document.querySelector('aside').scrollTop=0;
+ };
+}
+function coatFilter(){
+ const palette=activePalette();
+ if(palette)return 'hue-rotate('+cases.find(row=>row[2]===palette[0])[5]+'deg) saturate(1.2)';
+ if(wearsNight())return 'hue-rotate(198deg) saturate(1.3)';
+ return ({snow:'grayscale(1) brightness(1.8)',smoke:'grayscale(.85) brightness(.77)',honey:'hue-rotate(15deg) saturate(1.35)'})[s.dye]||'none';
+}
+let portraitAt=-Infinity;
+function paintLikeness(){
+ if($('hero').hidden||$('boutique').open||!sheet('hero'))return;
+ const still=reduced||quality==='low';
+ if(!still&&clock-portraitAt<78)return;
+ portraitAt=clock;
+ const brush=$('likeness').getContext('2d'),t=still?0:clock*.001;
+ brush.clearRect(0,0,264,272);
+ brush.save();brush.scale(2,2);
+ const star=brush.createRadialGradient(65,70,2,65,70,67);
+ star.addColorStop(0,'#fff0aaab');star.addColorStop(.6,'#f6b9603a');star.addColorStop(1,'#ffc36b00');
+ brush.fillStyle=star;brush.fillRect(0,0,132,136);
+ for(let i=0;i<15;i++){
+   const age=(t*.18+i*.381)%1,x=5+(i*39%122)+Math.sin(t+i)*6,y=122-age*110;
+   brush.globalAlpha=Math.sin(Math.PI*age)*.9;
+   ellipseOn(brush,x,y,i%2?.9:1.3,1.05,'#fff4a5');
+ }
+ brush.globalAlpha=1;
+ ellipseOn(brush,66,111,43,7,'#09172284');
+ brush.translate(65,111);
+ const size=99+evolution(s).stage*4;
+ const blink=Math.floor(t*10)%43;
+ const frame=blink===36?2:blink===37?3:blink>25&&blink<36?1:0;
+ brush.scale(1,1+Math.sin(t*2.9)*.012);
+ brush.filter=coatFilter();sprite(brush,'hero',frame,0,0,size);brush.filter='none';
+ regalia(size,frame,brush);
+ if(wearsNight()){
+   ellipseOn(brush,16,-58,6,6,'#ffec99');ellipseOn(brush,18,-59,5,5,'#263554');
+ }
+ brush.restore();
+}
+
+// Small shoals follow the southern shore, outside the walkable diamond.
+function shoals(){
+ if(quality==='low'||['ash','under','ice','ascended'].includes(s.region))return;
+ const halfW=c.width/(camera.k*2),halfH=c.height/(camera.k*2);
+ if(camera.y+halfH<418||Math.abs(camera.x-450)>halfW+300)return;
+ const t=reduced?0:clock*.001;
+ g.save();
+ for(let i=0;i<12;i++){
+   const angle=t*(i<6?.18:-.14)+i*.73;
+   const x=(i<6?329:570)+Math.cos(angle)*98;
+   const y=568-Math.abs(x-450)*.37+Math.sin(angle)*24+i%3*10;
+   if(Math.abs(x-camera.x)>halfW+21||Math.abs(y-camera.y)>halfH+18)continue;
+   g.save();g.translate(x,y);
+   const wave=Math.sin(t*4+i*7);
+   const dx=-98*Math.sin(angle),dy=-Math.sign(x-450)*.37*dx+24*Math.cos(angle);
+   g.rotate(Math.atan2(dy,dx)+(i<6?0:Math.PI)+.08*wave);
+   const size=.64+i%4*.15;g.scale(size,size);
+   g.globalAlpha=.5;
+   ellipseOn(g,1,3,11,3.2,'#0b3949a0');
+   g.save();g.translate(-6,0);g.rotate(.52*wave);
+   g.fillStyle='#ffe6bb';g.beginPath();g.moveTo(1,0);g.quadraticCurveTo(-6,-1,-10,-4);
+   g.lineTo(-8,0);g.lineTo(-10,4);g.quadraticCurveTo(-5,1,1,0);g.fill();g.restore();
+   ellipseOn(g,0,0,9,3.4,i%3?'#ffaf52':'#fff9df');
+   ellipseOn(g,4,-.5,3,2.4,i%3?'#fff1c6':'#ff792e');
+   ellipseOn(g,-2,1,2.5,1.7,'#dc572b');
+   g.restore();
+   const age=(t*.45+i*.42)%1;
+   g.strokeStyle='rgba(195,255,246,'+(.4*(1-age))+')';g.lineWidth=.86;
+   g.beginPath();g.ellipse(x,y,6+age*18,2+age*6,0,.2,2.6);g.stroke();
+ }
+ g.restore();
+}
