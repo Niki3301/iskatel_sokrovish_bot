@@ -9,6 +9,7 @@ function meadow(ctx){
  const light=['#d4e86c','#98d97f','#ffe39a','#ffddbb','#ff9359','#ffffff','#88fcf8','#b589ff','#f9cd85','#ef96f5','#fff59e','#cbd4ff'][ix];
  const ground=greens[ix],lush=ix<3||ix===8||ix===10;
  ctx.save();ctx.beginPath();ctx.moveTo(450,64);ctx.lineTo(875,285);ctx.lineTo(450,506);ctx.lineTo(25,285);ctx.closePath();ctx.clip();
+ if(!paintedLand(ctx,ix)){
  ctx.fillStyle=ground;ctx.fillRect(20,60,860,450);
  for(let n=0;n<240;n++){
    const x=rnd()*850+25,y=64+rnd()*440,r=20+rnd()*90;
@@ -41,23 +42,8 @@ function meadow(ctx){
    }
    if(i%44===0&&ix!==3)sprite(ctx,'scenery',lush?13:14,x,y,8+rnd()*12);
  }
- if(ix===0){
-   ctx.save();ctx.lineCap='round';
-   for(const [width,color] of [[26,'#1c322266'],[22,'#bea469'],[17,'#265959'],[14,'#438e84'],[9,'#66b8a2']]){
-     ctx.beginPath();ctx.moveTo(407,344);ctx.bezierCurveTo(365,368,330,322,311,363);
-     ctx.bezierCurveTo(299,386,280,369,247,406);
-     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-   }
-   for(const [u,v] of [[400,347],[374,352],[353,345],[328,347],[311,360],[302,370],[283,379],[261,393]]){
-     ctx.fillStyle='#d3ffff95';ctx.fillRect(u-4,v,8,1.3);
-     sprite(ctx,'scenery',14,u-3,v-8,10+rnd()*7);
-   }
-   for(let i=0;i<5;i++){
-     ctx.fillStyle='#684333';ctx.fillRect(313+i*6,331,5.7,30);
-     ctx.fillStyle='#ba8547';ctx.fillRect(313+i*6,332,4.7,26);
-   }
-   ctx.restore();
  }
+ if(ix===0)brook(ctx,rnd);
  for(const [tx,ty] of [[0,0],[8,0],[-8,0],[-5,-5],[0,8]]){
    const [x,y]=iso(tx,ty);
    const a=ctx.createRadialGradient(x,y,0,x,y,52);
@@ -81,12 +67,13 @@ function trail(){
 function makeTiles(g){
  meadow(g);
  for(const [x,y,t] of [[-2,-4,12],[2,-3,13],[-3,5,14],[6,-1,15],[3,6,12],[-5,6,13],[1,5,13],[-6,-2,14],[1,-7,14],[7,7,10]]){
-   const [a,b]=iso(x,y);sprite(g,'scenery',t,a,b,t===15?32:t===10?43:23);
+   const [a,b]=iso(x,y);const debris=['ash','under','ice','ascended'].includes(s.region)&&[12,13].includes(t);
+   sprite(g,'scenery',debris?6:t,a,b,t===15?32:t===10?43:23);
  }
  if(s.region!=='city'){
    const grove=[[-8,-4],[-7,-5],[-6,-7],[-3,-7],[3,-7],[6,-6],[-7,4],[5,7],[-7,-1],[-6,-4],[-8,2],[-7,6],[-5,7],[-2,7],[-1,8],[6,-8],[8,-6],[8,3],[4,8]];
    for(const [x,y] of grove){const [a,b]=iso(x,y);const n=Math.abs(x*7+y);
-   const variation=({ice:3,ruins:10,ash:11,under:11,ascended:2,ancient:10,exile:14,forbidden:2})[s.region]??(n%3===0?1:0);
+   const variation=({ice:3,ruins:10,ash:11,under:11,ascended:2,ancient:10,exile:14,forbidden:2})[s.region]??((n+x)%3===0?1:0);
    if(!sprite(g,'scenery',variation,a,b,76+n%17))pine(g,a,b,.74+n%5*.06,0)}
  }
 }
@@ -168,10 +155,11 @@ function setupEngine(){
 function weather(){
  const minutes=(Date.now()/60000)%24;
  const night=(1+Math.cos(minutes*Math.PI/12))*.5;
- g.fillStyle='rgba(20,27,83,'+(.29*night)+')';
+ g.fillStyle='rgba(20,27,83,'+(.18*night)+')';
  g.fillRect(camera.x-c.width/(2*camera.k),camera.y-c.height/(2*camera.k),c.width/camera.k,c.height/camera.k);
- if(quality==='low'||reduced)return;
  const rainy=['forest','valley','cradle','city'].includes(s.region)&&Math.floor(Date.now()/180000)%3===1;
+ glade(night,rainy);
+ if(quality==='low'||reduced)return;
  if(rainy){
    g.beginPath();g.strokeStyle='#cbe9ff7a';g.lineWidth=.85;
    for(let i=0;i<60;i++){

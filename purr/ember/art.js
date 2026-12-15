@@ -3,7 +3,7 @@ function sheet(id){
  if(!art.has(id)){
    const img=new Image();
    img.decoding='async';
-   img.onload=()=>{dirty=true;if(id==='scenery'){terrainRegion='';shoreline=null}};
+   img.onload=()=>{dirty=true;if(id==='scenery')shoreline=null;if(['scenery','meadow','biomes'].includes(id))terrainRegion=''};
    img.src='ember/'+id+'.webp';art.set(id,img);
  }
  const image=art.get(id);
@@ -108,18 +108,19 @@ function sceneArt(o,x,y,v){
 let dodgeAt=-1000;
 function sample(id,volume=.16){
  if(!soundOn||!audio||paused)return;
+ concert?.accent(id,visual?.dir*.32||0);
  if(!audioBank.has(id)){
    audioBank.set(id,fetch('ember/'+id+'.wav').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).catch(()=>null));
  }
  audioBank.get(id).then(buffer=>{
   if(!buffer||!soundOn||paused)return;
   const src=audio.createBufferSource(),gain=audio.createGain();gain.gain.value=volume;
-  src.buffer=buffer;src.connect(gain);gain.connect(master);src.start();
+  src.playbackRate.value=id==='step'||id==='attack'?.94+Math.random()*.12:1;src.buffer=buffer;src.connect(gain);gain.connect(master);src.start();
  });
 }
 let poseAction='idle',poseTime=0;
 function motionIcon(){
- if(!s||reduced||wearsNight()||paused||document.hidden||!$('avatar').firstChild)return;
+ if(document.documentElement.classList.contains('gilt')||!s||reduced||wearsNight()||paused||document.hidden||!$('avatar').firstChild)return;
  const name=$('avatar').dataset.key,now=performance.now();
  if(!name||!Object.hasOwn(atlas,name))return;
  const mode=now-poseTime<520?poseAction:'idle';
@@ -142,7 +143,7 @@ function feel(a,old,v){
    const [x,y]=iso(old.x,old.y);
    reaction=(harm>0||blocked)?{x,y,at:performance.now()+180,zone:old.region,
      protectedHit:blocked,text:(blocked?(old.dodge?'Уворот':'Блок'):'')+(harm>0?' −'+harm:'')}:null;
-   if(blocked)tone(760,380,.14,.09,'triangle',.18);
+   if(blocked||harm>0)concert?.accent(blocked?(old.dodge?'dodge':'block'):'hit',-.28,.18);
  }
  const k=a.kind;
  if(k==='attack'||k==='challenge'||k==='raid_attack'){poseAction='attack';poseTime=performance.now();sample('attack')}

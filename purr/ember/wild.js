@@ -37,7 +37,7 @@ function wildChange(a,old,v){
    if(k==='hit')hurtAt=now;
    if(['block','dodge','hit'].includes(k)){
      reaction={x,y,at:now,zone:v.region,protectedHit:k!=='hit',text:k==='dodge'?'Уворот':k==='block'?'Контрудар':'−'+hit.damage};
-     tone(k==='hit'?130:800,170,.18,.12);
+     concert?.accent(k,m.x-m.y>=v.x-v.y?.45:-.45);
    }else if(k!=='spare'){
      attackAt=now;hitTarget=m.id;sample('attack');
      if(visual)visual.dir=(m.x-m.y>=v.x-v.y)?1:-1;
@@ -156,23 +156,52 @@ function regalia(size,slot){
      patch('M0 -3L1 -1L3 0L1 1L0 3L-1 1L-3 0L-1 -1Z',trim,base,.5);g.restore();
    }
  }
+ const ramp=(x,y,u,v,...colors)=>{
+   const grad=g.createLinearGradient(x,y,u,v);
+   colors.forEach((color,i)=>grad.addColorStop(i/(colors.length-1),color));return grad;
+ };
+ g.lineJoin='round';g.lineCap='round';
+ const seam='#402123',shade='#151831';
+ const silk=ramp(-14,-27,-15,-12,trim,base,shade,base,shade);
+ const gold=ramp(3,-46,3,-37,'#fff9df',trim,'#b47932',trim,'#653726');
+ const jewel=(x,y,r)=>{
+   g.save();g.translate(x,y);g.scale(r,r);
+   patch('M0 -1.3L1 -.1L0 1.25L-1 -.1Z',ramp(-.6,-1,.4,1,'#f1ffff','#29e3e2','#116a9f','#231d5b'),trim,.34);
+   patch('M0 -1L.1 .15L-.7 -.15Z','#fff9d7','#fff9d7',.08);g.restore();
+ };
  if(stage||activePalette()||s.nature!=='kit'){
-   const sway=reduced?0:Math.sin(clock/(walk?80:240))*2.5;
-   patch('M8 -24 Q -4 -30 -29 '+(-24+sway)+' L-22 -18 L-29 '+(-14+sway)+' Q-11 -12 7 -19Z',base);
-   patch('M-2 -26 Q6 -20 17 -23 L14 -18 Q6 -15 -3 -22Z',base);
+   const sway=reduced?0:Math.sin(clock/(walk?80:240))*2.8;
+   const cape='M6 -23 C-8 -30 -15 '+(-19+sway)+' -31 '+(-24+sway)+' L-25 -19 L-29 '+(-14+sway)+' Q-16 -11 2 -17Z';
+   patch(cape,silk,seam,1.6);patch(cape,silk,trim,.62);
+   patch('M-5 -22 Q-19 '+(-15+sway)+' -25 '+(-19+sway)+' Q-19 -21 -5 -22Z',base,trim,.36);
+   patch('M-3 -25 Q6 -20 17 -23 L14 -18 Q6 -15 -3 -22Z',silk,seam,.76);
  }
  if(s.armor||s.equipped_loot.armor){
-   patch('M-17 -20 L-7 -25 L3 -22 L6 -15 L-5 -8 L-17 -13Z','#243750');
-   for(let j=0;j<3;j++){g.save();g.translate(-j*5,1-j);patch('M-3 -23 L3 -21 L2 -15 L-3 -11 L-7 -17Z',j===0?'#849bb2':base);g.restore()}
+   for(let j=2;j>=0;j--){
+    g.save();g.translate(-j*5,-j*1.1);g.rotate(-j*.12);
+    const plate='M-8 -22 Q-5 -25 1 -23 Q5 -20 4 -16 Q2 -12 -4 -10 Q-9 -14 -8 -22Z';
+    const metal=ramp(-6,-24,-3,-11,'#fbffff',j?base:'#7795aa',shade,base,shade);
+    patch(plate,metal,seam,1.8);patch(plate,metal,trim,.7);
+    patch('M-7 -18Q-2 -16 3 -19Q0 -16 -6 -16Z',trim,'#fff7ca',.22);
+    ellipse(-5,-21,.75,.75,'#fff5ce');
+    if(!j)jewel(-2,-16,1.85);
+    g.restore();
+   }
  }
  if(stage>=2||activePalette()){
-   patch('M3 -39 L6 -44 L10 -40 L15 -45 L19 -40 L23 -43 L22 -38 Q12 -36 3 -39Z',base);
-   ellipse(14,-40,1.6,2,trim);
+   const crown='M2 -42L8 -40L9 -44L12 -41L16 -47L19 -41L23 -44L22 -38Q13 -36 4 -38Z';
+   patch(crown,gold,seam,1.55);patch(crown,gold,trim,.5);
+   patch('M5 -40Q13 -38 22 -40L21 -38Q12 -36 5 -38Z',base,trim,.45);
+   jewel(15,-41,2.2);ellipse(15.6,-46,.8,.8,'#fffce5');
  }
- if(s.amulet||s.accessory||s.equipped_loot.accessory)patch('M11 -22 L16 -18 L12 -12 L7 -18Z','#4dfae2','#fff3af',1.7);
+ if(s.amulet||s.accessory||s.equipped_loot.accessory){
+   patch('M2 -21Q10 -17 19 -22Q14 -17 10 -17Z',trim,seam,.6);
+   ellipse(11,-17,4.4,4.9,seam);jewel(11,-17,3.15);
+ }
  if(s.weapon||s.equipped_loot.weapon){
-   patch('M7 -10 L14 -12 L17 -6 L10 -4Z',base);
-   for(let i=0;i<3;i++){g.save();g.translate(i*3,-i*1.6);patch('M11 -5 L14 -7 Q19 -6 21 -1 Q15 -4 11 -3Z','#fffbe0','#8ed5ef',.7);g.restore()}
+   patch('M6 -11 Q10 -10 14 -13 L17 -7 L9 -5Z',silk,trim,.82);
+   const ivory=ramp(10,-8,12,-1,'#558092','#ecffff','#9ad9fa','#335885');
+   for(let i=2;i>=0;i--){g.save();g.translate(i*2.3,-i*1.25);patch('M10 -6 L12 -8 Q18 -7 20 -1 Q15 -4 11 -3Z',ivory,shade,.62);g.restore()}
  }
  g.restore();actionFX(size);
 }
@@ -182,7 +211,7 @@ function enrich(ctx){
  for(let i=0;i<46;i++){
    const u=(i*37+17)%151/10-7.5,v=(i*61+3)%149/10-7.4;
    if(Math.abs(u-v)<1.1||Math.abs(u+v)<1.2||Math.abs(v)<.9)continue;
-   const [x,y]=iso(u,v),slot=(index===4||index===7||index===9)?[6,11,14][i%3]:[12,13,14,13][i%4];
+   const [x,y]=iso(u,v),slot=(index===4||index===7||index===9)?[6,11,14][i%3]:index===5||index===11?[6,14,14][i%3]:[12,13,14,13][i%4];
    ellipseOn(ctx,x,y,10,3,'#10252142');sprite(ctx,'scenery',slot,x,y,12+i%13);
  }
  for(const [x,y,id] of [[-6,1,6],[0,8,5],[-5,-5,10],[-7,-7,9],[6,-7,8]]){
@@ -220,7 +249,7 @@ function packPanel(){
    if(k==='spare'&&m.hp*2>m.max||['block','dodge'].includes(k)&&!warn)continue;
    regionButton(row,label,()=>wildAction(m,k));
  }
- if(warn){$('play').scrollTop=0;tone(160,310,.18,.08)}
+ if(warn){$('play').scrollTop=0;concert?.accent('alert')}
 }
 function packClock(){
  if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||$('boutique').open)return;
@@ -253,7 +282,10 @@ function caseLook(item,trial){
 function coffer(box,base,trim,open){
  const badge=info(box,'','span');badge.className='coffer'+(open?' unlocked':'');
  badge.style.setProperty('--shell',base);badge.style.setProperty('--edgeGold',trim);
- badge.innerHTML='<svg viewBox="0 0 90 74" aria-hidden="true"><path fill="#0004" d="M2 63L38 73L89 59L55 51Z"/><g stroke="#170f20" stroke-width="2" stroke-linejoin="round"><path fill="var(--shell)" d="M8 29L66 33L84 25V57L66 68L8 61Z"/><path fill="#03081866" d="M66 34L84 25V57L66 68Z"/><path fill="var(--edgeGold)" d="M8 30L14 31V56L59 61V32L66 33V68L8 61Z"/><g class="lid"><path fill="var(--shell)" d="M8 30Q4 8 22 7L41 2L74 5Q86 7 84 25L66 36Z"/><path fill="var(--edgeGold)" d="M8 31V25L65 30L84 20V26L66 37Z M14 26Q12 10 24 7L31 8Q20 11 21 27Z M53 29Q53 11 63 10L70 11Q60 15 61 30Z"/></g><path fill="var(--edgeGold)" d="M26 30L37 24L48 33L43 46L36 50L28 44Z"/><path fill="white" d="M37 29L43 35L37 44L32 35Z"/></g></svg>';
+ box.style.setProperty('--jewel',base);
+ const index=cases.findIndex(item=>item[2]===base);
+ badge.style.backgroundPosition=(index>=0?index*100/3:open?100/3:0)+'% '+(index<0?100/3:0)+'%';
+ if(open&&index>=0)badge.classList.add('owned');
 }
 function drawVault(){
  if(!s)return;
@@ -288,7 +320,7 @@ function drawVault(){
    if(!owned&&product)regionButton(body,'Купить · '+product.price,()=>buyCase(item),'goldBtn');
  }
  const gold=caseCatalog.find(p=>p.id==='purr_gold_250');
- const purse=info(root,'','div');purse.className='goods';info(purse,'250 монет','strong');
+ const purse=info(root,'','div');purse.className='goods';info(purse,'','span').className='bullion';info(purse,'250 монет','strong');
  if(gold&&s.gold_shop&&!practice)regionButton(purse,'Купить · '+gold.price,()=>goldPayment(true),'goldBtn');
  else info(purse,'Пополнение временно недоступно','small');
 }

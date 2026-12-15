@@ -9,6 +9,9 @@ ASSETS={'ember/wild.js':'text/javascript; charset=utf-8','ember/wild.css':'text/
 ASSETS.update({'ember/'+n+'.wav':'audio/wav' for n in ('attack','heal','loot','portal','step','click')})
 ASSETS.update({'ember/'+n+'.webp':'image/webp' for n in ('actors','hero','scenery','monsters')})
 ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('motions','art')})
+ASSETS.update({'ember/biomes.webp':'image/webp','ember/meadow.webp':'image/webp','ember/gilded.webp':'image/webp',
+               'ember/dawn.css':'text/css; charset=utf-8','ember/dawn.js':'text/javascript; charset=utf-8',
+               'ember/score.js':'text/javascript; charset=utf-8'})
 def ember_pack():
     out=BytesIO()
     with ZipFile(out,'w',ZIP_DEFLATED) as z:

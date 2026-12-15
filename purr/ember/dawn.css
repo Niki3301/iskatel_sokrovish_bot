@@ -1,0 +1,50 @@
+/* Golden hour. The vector UI stays available until the atlas decodes. */
+:root{--ink:#111e27f2;--rim:1px solid #edc6789c;--lift:0 4px 12px #040f208a;--gold:#ffdc94}
+header{background:radial-gradient(ellipse at 24% 0,#33545a6e,transparent 60%),linear-gradient(#1b303a,#101a27);box-shadow:0 2px 0 #36271b,0 4px 16px #0f233b55}
+.brand{text-shadow:0 2px 2px #120d0d,0 0 14px #ffc37544}
+.vitals>div{border-radius:20px;box-shadow:0 0 0 1px #c199584d,inset 1px 2px 3px #000c}
+.vitals #life{background:linear-gradient(#ff9680,#de4b47 40%,#ad2632 85%,#e75644)}
+.vitals #stamina{background:linear-gradient(#7df7e3,#1ba79c 40%,#117777 85%,#27aeae)}
+.vitals b{text-shadow:0 1px 2px #142130,0 0 4px #241711}
+#profile{background:radial-gradient(#517a81,#132836);border-color:#f3cc7d;box-shadow:0 0 0 2px #553a22,inset 0 0 4px #ffda92}
+#level{background:linear-gradient(#ffedb9,#eaa84b);box-shadow:0 1px 3px #151823;border:1px solid #6a462a}
+nav button,#tools button,#atelier{background:linear-gradient(150deg,#2e4852,#12252ff7 70%);border:1px solid #d0b578bf;box-shadow:inset 0 1px 3px #fff4c444,inset 0 -2px 4px #081022aa,0 2px 0 #241a16aa}
+nav button[aria-current],#atelier{border-color:#ffdc87;background:radial-gradient(ellipse at 50% 40%,#95602c,#472619 85%)}
+.gilt :is(nav button,#camp,#atelier) svg,.gilt #avatar img{display:none}
+.gilt :where(nav button,#camp,#atelier,#coins,#events button):before,.gilt #avatar:not([data-key=preview]),.gilt .coffer,.gilt .bullion{
+ content:'';display:block;flex:none;width:calc(var(--slot)*.56);aspect-ratio:1;background:transparent url(gilded.webp) 0 0/400% 400% no-repeat;
+ filter:drop-shadow(0 2px 1px #040d1ca1)
+}
+.gilt nav [data-tab=play]:before{background-position:0 66.667%}
+.gilt nav [data-tab=hero]:before{background-position:33.333% 66.667%}
+.gilt nav [data-tab=pack]:before{background-position:66.667% 66.667%}
+.gilt nav [data-tab=journal]:before{background-position:100% 66.667%}
+.gilt nav [data-tab=team]:before{background-position:0 100%}
+.gilt #camp:before{background-position:33.333% 100%;width:75%;margin:auto}
+.gilt #atelier:before{background-position:0 33.333%;width:92%}
+.gilt #avatar:not([data-key=preview]){background-position:33.333% 66.667%;width:94%;margin:auto}
+.gilt #coins:before,.gilt .bullion{background-color:transparent;background-image:url(gilded.webp);background-size:400% 400%;width:22px;height:22px;border:0;border-radius:0;box-shadow:none;background-position:66.667% 33.333%}
+.gilt .bullion{width:49px;height:auto}
+.gilt #events button:before{content:"";display:inline-block;width:18px;vertical-align:middle;background-position:33.333% 100%;margin:0 3px 0 0}
+.gilt #events #moonStart:before{background-position:66.667% 100%}
+#events button{background:linear-gradient(#964127,#51231dfa);border-color:#ffcf87;color:#fff4d5;text-shadow:0 1px 3px #291518}
+#events #moonStart{background:linear-gradient(#514379,#221e41fa);border-color:#bcace9}
+#events button:after{color:#ffefcd}
+#play .place{background:linear-gradient(100deg,#243c43f7,#16242df7);border-color:#dfbc78a8}
+#route{background:linear-gradient(115deg,#162930f7,#101d26fa);border-color:#dfbc78a8;box-shadow:0 3px 0 #19181744}
+#route button,#vault .goldBtn,#danger button:first-child{background:linear-gradient(#ffedb9,#ffcc71 55%,#e49c42);border:1px solid #ffe9ac;box-shadow:inset 0 -2px #ad642e,0 2px 3px #080f1c;color:#452410}
+#danger{background:radial-gradient(ellipse at top,#792d29,#271c24f7);border-color:#ffc088}
+body.panel aside,#dialogue,#boutique{border-color:#e5be77a8;background:linear-gradient(145deg,#20383d,#101c28 52%,#151b28);box-shadow:inset 0 0 0 3px #080e183d,0 7px 24px #070e18ab}
+#dialogue .portrait{border:1px solid var(--gold);box-shadow:0 0 0 2px #291d1b}
+body.panel h2,.boutiqueTitle strong{color:#ffdda3;text-shadow:0 2px 4px #0b1017;font-family:Georgia,serif}
+#boutique .boutiqueTitle{background:linear-gradient(110deg,#2c4347,#182435);border-color:#d6b67394}
+.goods{border-color:#a5895e94;background:linear-gradient(125deg,#314451,#172435 71%)}
+.goods:has(.coffer){background:radial-gradient(circle at 9% 52%,color-mix(in srgb,var(--jewel) 57%,#132436),transparent 47%),#162332}
+.gilt .coffer{position:relative;width:clamp(62px,19vw,92px);filter:drop-shadow(0 3px 4px #060e1a88) drop-shadow(0 0 10px color-mix(in srgb,var(--edgeGold) 25%,transparent))}
+.coffer.owned:after{content:'✓';position:absolute;bottom:0;right:0;border-radius:50%;background:#134635;color:#b7ffcc;padding:0 5px;border:1px solid #b7ffcc}
+#prefs .mix{display:grid;grid-template-columns:85px minmax(0,1fr);align-items:center;margin:6px 0}
+#prefs .mix input{width:100%;min-height:32px;accent-color:var(--gold);padding:0}
+@media(max-width:359px){.gilt #events button:before{display:none}.gilt #coins:before{width:15px;height:15px}.gilt .bullion{display:none}}
+@media(max-height:520px){.gilt nav button:before{width:30px}}
+@media(hover:hover){nav button:hover,#tools button:hover,#atelier:hover,.goods:hover{border-color:#ffe59e;box-shadow:inset 0 0 16px #ffbb5544}}
+@media(prefers-reduced-motion:no-preference){.gilt .coffer.unlocked{animation:gleam .48s ease-out}@keyframes gleam{50%{transform:translateY(-4px) scale(1.07);filter:brightness(1.35)}}}

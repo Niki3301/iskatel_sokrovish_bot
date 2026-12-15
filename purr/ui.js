@@ -120,14 +120,18 @@ function pine(ctx,x,y,z,fog){
  }
  ctx.restore();
 }
-let shoreline;
+let shoreZone='',shoreline;
 function landscape(){
- if(!shoreline){
+ if(!shoreline||shoreZone!==s.region){
+   shoreZone=s.region;
+   const frost=['ice','ascended'].includes(shoreZone),ash=['ash','under'].includes(shoreZone);
+   const waterColors=frost?['#c3ebff','#5785aa','#2f4271']:ash?['#c34722','#56202b','#190f20']:
+    ['forest','forbidden'].includes(shoreZone)?['#2c8d90','#193955','#181f39']:['#52b3a5','#296970','#153943'];
    shoreline=document.createElement('canvas');shoreline.width=1620;shoreline.height=1200;
    const ctx=shoreline.getContext('2d');ctx.translate(360,300);
    let seed=341,rand=()=>((seed=seed*16807%2147483647)/2147483647);
    const water=ctx.createRadialGradient(450,280,130,450,280,600);
-   water.addColorStop(0,'#52b3a5');water.addColorStop(.58,'#296970');water.addColorStop(1,'#153943');
+   water.addColorStop(0,waterColors[0]);water.addColorStop(.58,waterColors[1]);water.addColorStop(1,waterColors[2]);
    ctx.fillStyle=water;ctx.fillRect(-360,-300,1620,1200);
    for(let i=0;i<2900;i++){
      let x=rand()*1620-360,y=rand()*1200-300;
@@ -137,7 +141,9 @@ function landscape(){
    for(let row=-2;row<=16;row++)for(let i=-6;i<30;i++){
      let x=i*42+rand()*22,y=row*36+rand()*18-8;
      if(Math.abs(x-450)/425+Math.abs(y-285)/221<1.34||y>300)continue;
-     pine(ctx,x,y,.7+rand()*.65,1);
+     ctx.globalAlpha=.46+rand()*.32;
+     if(!sprite(ctx,'scenery',frost?3:ash?11:shoreZone==='forbidden'?2:i%6?0:1,x,y,77+rand()*53))pine(ctx,x,y,.7+rand()*.65,1);
+     ctx.globalAlpha=1;
    }
    for(const [offset,color] of [[36,'#7bd1b8'],[32,'#23505a'],[25,'#4e5851'],[15,'#796950'],[6,'#426448']]){
      ctx.beginPath();ctx.moveTo(450,64+offset);ctx.lineTo(875,285+offset);ctx.lineTo(450,506+offset);ctx.lineTo(25,285+offset);ctx.closePath();
@@ -147,6 +153,7 @@ function landscape(){
      let x=25+i*25,y=506-Math.abs(450-x)*.52;
      ctx.fillStyle='#392f3440';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+8,y+5);ctx.lineTo(x+8,y+29);ctx.lineTo(x,y+30);ctx.fill();
    }
+   cliff(ctx,rand,frost?6:ash?11:12);
  }
  g.drawImage(shoreline,-360,-300);
 }

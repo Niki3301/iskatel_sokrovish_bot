@@ -58,7 +58,7 @@ function lost(){
 }
 async function boot(){
   try{
-    const visuals=['hero','scenery','actors'].map(id=>{
+    const visuals=['hero','scenery','actors','meadow'].map(id=>{
       sheet(id);
       return art.get(id).decode().catch(()=>{});
     });
