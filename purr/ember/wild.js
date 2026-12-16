@@ -72,7 +72,7 @@ function drawWild(o,x,y){
  const leap=wave*(rush?.67:-.15),recoil=wave*(impact?.kind==='evade'?17:0);
  const dir=px<x?1:-1;
  const gait=t<1?Math.sin(t*Math.PI*5):0;
- const size=46+m.max*.11+(m.elite?10:0);
+ const size=46+Math.min(16,m.max*.11)+(m.elite?10:0);
  g.save();
  if(!m.hp)g.globalAlpha=Math.max(0,1-age/390);
  if(charging){
@@ -103,7 +103,9 @@ function drawWild(o,x,y){
  }
  if(!reduced)g.scale(1,1+Math.sin(clock/310+m.slot)*.021);
  if(m.mode==='lunge'&&wave&&!reduced){g.save();g.scale(-1,1);clawFan(wave);g.restore()}
- if(t<1&&!reduced&&quality!=='low'&&sheet('actors')){
+ if(m.shade&&m.elite&&sheet('monsters')){
+   sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
+ }else if(t<1&&!reduced&&quality!=='low'&&sheet('actors')){
    // Keep the torso stable, offset fore and hind paws in opposite phases.
    const img=sheet('actors'),w=img.width/4,h=img.height;
    const top=(m.slot<12?.49:.705)*h+1,sy=(m.slot<12?.215:.295)*h-2;
@@ -117,7 +119,7 @@ function drawWild(o,x,y){
      g.restore();
    }
  }else sprite(g,'actors',m.slot,0,0,size);
- if((charging||m.elite||m.mode==='chase')&&m.hp){
+ if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)){
    // Eye positions within the non-uniform creature atlas.
    const [u,v]=jawPoints[m.slot]||jawPoints[8];
    const lit=charging||m.elite;
@@ -141,7 +143,7 @@ function drawWild(o,x,y){
  if(age>=0&&age<680&&impact.kind!=='hit'){
    const words={parry:'Блок',evade:'Уворот',spare:'Свобода',dodge:'Промах'};
    g.save();g.font='bold 13px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#191723';g.fillStyle='#ffe9a6';
-   const label=words[impact.kind]||(impact.combo===3?'Серия ×3  ':'')+'−'+impact.damage;
+   const label=words[impact.kind]||(impact.critical?'Крит! ':impact.combo===3?'Серия ×3  ':'')+'−'+impact.damage;
    g.strokeText(label,x,y-32-age/21);g.fillText(label,x,y-32-age/21);g.restore();
  }
  return true;

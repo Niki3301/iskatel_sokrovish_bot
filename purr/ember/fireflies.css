@@ -39,3 +39,6 @@ body.panel #hero:has(#prefsPane:not([hidden])) :is(h2,#heroTabs){flex-shrink:0}
 #hero #prefsPane{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px calc(var(--ad) + 10px)}
 #vault .goods canvas+div strong{display:block}
 body.panel aside:has(#hero:not([hidden]) #prefsPane:not([hidden])) #backMap{position:absolute;float:none;right:7px;top:6px;margin:0}
+.trackPages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+#vault .trackPages button{padding:4px 0;font-size:11px;min-height:38px}
+#vault .trackPages button:disabled{background:#ffcf77;color:#34213c;opacity:1}

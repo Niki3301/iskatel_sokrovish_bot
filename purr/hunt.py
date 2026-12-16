@@ -1,7 +1,7 @@
 """Personal encounters on the existing map, with a reversible patrol swap."""
 import secrets
 import time
-import realm
+import realm, storage, cycles, fireflies
 
 MEDALS = (
  ('clear',1,'Первая заря'),('clear',5,'Пять рассветов'),('clear',15,'Проводник теней'),
@@ -9,7 +9,8 @@ MEDALS = (
  ('block',5,'Железная лапа'),('dodge',5,'Легче ветра'),('combo',5,'Третий коготь'),
  ('multihit',3,'Круговая оборона'),('clean',1,'Без царапины'),('spare',5,'Тихий голос'),
  ('zones',3,'Дальние огни'),('zones',12,'На краю мира'),('elite',3,'Громче стаи'),
- ('perfect',1,'Последний шанс'))
+ ('perfect',1,'Последний шанс'),('record',5,'За первой стеной'),('record',10,'Врата ночи'),
+ ('record',25,'В сердце разлома'),('record',50,'Бесстрашный'),('riftboss',3,'Звон победы'))
 CHAPTERS = (
  ('Зола на лапах','Погаси первые три отголоска у костра','shades',3),
  ('Чужое имя','Одолей вожака третьей волны','clear',1),
@@ -57,16 +58,18 @@ def wave(s,run,paths):
     z=s['region']
     idx=realm.ZONES.index(z)
     stage=run['wave']
-    kinds=WAVES[stage-1]
+    endless=run.get('endless')
+    kinds=secrets.SystemRandom().sample(range(6),min(5,2+stage//3)) if endless else WAVES[stage-1]
     pool=[p for p,d in paths.items() if 1<=d<=4]
     secrets.SystemRandom().shuffle(pool)
     pool.sort(key=lambda p:paths[p])
     if len(pool)<len(kinds):raise ValueError()
     team=[]
     for j,k in enumerate(kinds):
-        boss=stage==3 and j==2
+        boss=(stage%10==0 and j==0) if endless else (stage==3 and j==2)
         name,slot=KINDS[(k+idx)%len(KINDS)]
         hp=(65 if boss else 12+stage*5+j*3)+idx*4+run['rank']*3
+        if endless:hp=(80+stage*3 if boss else 12+stage*2+j*2)+idx*4
         x,y=pool.pop(0 if not j else min(len(pool)-1,3))
         team.append(dict(id=secrets.token_hex(6),name=BOSSES[idx] if boss else name,
              shade=True,elite=boss,slot=11 if boss else slot,x=x,y=y,hp=hp,max=hp,
@@ -77,6 +80,8 @@ def stop(s,reason):
     h=s['hunts']
     run=h['run']
     if not run:return
+    if run.get('endless'):
+        reason=f"Разлом · {run['won']} волн · +{run['total']} пыли · +{run['supplies']} припасов"
     if run['zone']==s['region']:
         s.update(pack=run['patrol'],wild_at=time.time()+2)
         for m in s['pack']:
@@ -105,6 +110,15 @@ def command(s,a,paths):
         else:raise ValueError()
         return
     if a.get('serial')!=h['serial']:raise ValueError()
+    if k=='hunt_pick':
+        run=h['run'];key=a.get('key')
+        if (not paths or not run or not run.get('options') or key not in run['options']
+            or a.get('wave')!=run['wave']):raise ValueError()
+        run['buffs'][key]=run['buffs'].get(key,0)+1
+        if key=='bloom':s['hp']=min(100,s['hp']+30)
+        run.update(options=[],wave=run['wave']+1)
+        wave(s,run,paths)
+        return
     if k=='hunt_stop':
         if not h['run']:raise ValueError()
         stop(s,'Прорыв прерван · добыча за волны осталась у тебя')
@@ -116,6 +130,8 @@ def command(s,a,paths):
     h['serial']+=1
     h['report']=''
     run=dict(zone=z,wave=1,patrol=s['pack'],rank=min(8,h['regions'].get(z,0)),clean=True)
+    if a.get('mode')=='rift':
+        run.update(endless=True,options=[],buffs={},won=0,total=0,supplies=0)
     h['run']=run
     wave(s,run,paths)
 
@@ -132,9 +148,15 @@ def after(s,k,old,paths):
     if not s['hp'] or s['region']!=run['zone'] or k in ('return_home','rest','moon_start','ember_start') or not paths:
         stop(s,'Прорыв окончен · стая отступила')
         return
+    if run.get('options'):return
     if not any(m['hp'] for m in s['pack']):
         stage=run['wave']
         s['energy']=min(100,s['energy']+8)
+        if run.get('endless'):
+            finish_stage(s,run,paths)
+            return
+        s['village']['supplies']+=1
+        s['village']['bond']+=1
         s['xp']+=4*stage
         if stage<3:
             run['wave']+=1
@@ -150,3 +172,47 @@ def after(s,k,old,paths):
         s['bell']['dust']+=amount
         stop(s,f'Прорыв пройден · +{amount} пыли · +24 опыта за волны')
         realm.note(s,'breakthrough',BOSSES[realm.ZONES.index(z)],h['report'],dict(region=z),dust=amount)
+
+def finish_stage(s,r,paths):
+    h=s['hunts'];stage=r['wave'];boss=stage%10==0
+    add(h,'waves')
+    s['lantern']['points']=min(fireflies.LEVELS[-1],s['lantern']['points']+3)
+    h['stats']['record']=max(stage,h['stats'].get('record',0))
+    dust=10 if boss else 2
+    goods=1+int(stage%3==0)
+    s['bell']['dust']+=dust;s['xp']+=6+(14 if boss else 0)
+    s['village']['supplies']+=goods
+    s['village']['bond']+=1
+    r['won']=stage;r['total']+=dust;r['supplies']+=goods
+    s['hp']=min(100,s['hp']+r['buffs'].get('well',0)*5+s['bell']['stats']['mend']//6)
+    r['drop']=''
+    if boss:
+        add(h,'riftboss')
+        s['essence']+=2
+        if len(s['loot'])<100:
+            slot=secrets.choice(tuple(storage.catalog))
+            name=secrets.choice(storage.catalog[slot])
+            rank=min(4,2+stage//30)
+            s['loot'].append(dict(id=secrets.token_hex(8),slot=slot,name=name,set='Разлом',
+                rarity=cycles.RANKS[rank],bonus=1+rank*2,value=5+rank*5))
+            r['drop']=name+' · '+cycles.RANKS[rank]
+        else:
+            s['essence']+=4;r['drop']='Рюкзак полон · +4 эссенции'
+        realm.note(s,'rift',s['region'],r['drop'],dict(wave=stage),essence=2)
+    if stage%3==1 or boss:
+        r['options']=secrets.SystemRandom().sample(['claw','shell','well','charge','bloom','spark'],3)
+        return
+    r['wave']+=1
+    wave(s,r,paths)
+
+def strike(s,m,damage):
+    r=s['hunts']['run']
+    if not r or not r.get('endless') or not damage:return damage
+    b=r['buffs'];v=s['bell']['stats']
+    damage+=4*b.get('claw',0)+v['force']//4
+    if m['turn']%3==0:damage+=12*b.get('charge',0)
+    if secrets.randbelow(100)<min(65,5+v['luck']//2+12*b.get('spark',0)):
+        s['wild_hit']['critical']=True
+        damage+=damage*(50+v['fang'])//100
+    s['wild_hit']['damage']=damage
+    return damage

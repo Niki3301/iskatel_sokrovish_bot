@@ -11,6 +11,14 @@ const goldTrack=[
  ['leaf','Свет рощи','#83ffa7','trail'],['nightwing','Крылан Нокс','#9e96ff','bat'],
  ['rose','Звёздная пыль','#ff8eb9','trail'],['dawn','Сова Заря','#ffce60','owl']
 ];
+// Preserve the original eight permanent unlocks and their IDs.
+const passThemes=[['сакуры','#ff89b8'],['прилива','#50d3fc'],['лавы','#ff7244'],['рассвета','#ffc545'],['мха','#98df65'],['грозы','#b19aff'],['северной звезды','#d7faff']];
+for(const [i,[name,tint]] of passThemes.entries()){
+ for(const [j,[kind,label]] of [['trail','Пыль'],['bat','Крылан'],['trail','Кольца'],['moth','Мотылёк'],['trail','Лепестки'],['owl','Сова']].entries()){
+   goldTrack.push(['glow_'+i+'_'+j,label+' '+name,tint,kind,j/2]);
+ }
+}
+let passPage=0;
 const wisp=['wisp','Светлячок','#caff74','moth'];
 const fluff=['fluff','Шмель Пушок','#ffc139','bee'];
 const lights=[...familiars,...goldTrack,wisp,fluff];
@@ -22,7 +30,7 @@ function confirmedGoods(rows){
 }
 function unlocked(item){
  if(!s?.lantern)return false;
- if(item===fluff)return s.hunts?.stats.shades>=2;
+ if(item===fluff)return !!s.camp?.bonded;
  if(item===wisp)return s.lantern.claimed.includes(7);
  const i=goldTrack.indexOf(item);
  return i<0?ownedCases.has(item[0]):ownedCases.has(lanternPass)&&s.lantern.points>=s.rewards?.levels[i];
@@ -54,7 +62,10 @@ function lightIcon(ctx,item,t){
  if(kind==='trail'){
    for(let i=0;i<5;i++){
      ctx.save();ctx.translate(i*7-14,Math.sin(i*1.6+t)*6);ctx.rotate(.78);
-     ctx.fillStyle=i%2?'#fffbd9':color;ctx.fillRect(-3,-3,6,6);ctx.restore();
+     ctx.fillStyle=i%2?'#fffbd9':color;if(item[4]===1){ctx.lineWidth=1.6;ctx.strokeStyle=color;ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.stroke()}
+     else if(item[4]===2)oval(0,0,4,2,color,t+i);
+     else ctx.fillRect(-3,-3,6,6);
+     ctx.restore();
    }
    return;
  }
@@ -63,7 +74,7 @@ function lightIcon(ctx,item,t){
 function fireflyArt(x,y,dir){
  if(clock>=trialEnd)lightTrial=null;
  const pick=k=>lightTrial&&slotFor(lightTrial)===k?lightTrial:lightChoice(k);
- const pet=pick('pet'),trail=pick('trail'),t=reduced?0:clock*.005;
+ const pet=s.village?.trip&&pick('pet')===fluff?null:pick('pet'),trail=pick('trail'),t=reduced?0:clock*.005;
  if(!pet&&!trail)return;
  g.save();
  if(trail){
@@ -71,7 +82,9 @@ function fireflyArt(x,y,dir){
      const a=(i/7+t*.13)%1;
      g.globalAlpha=1-a;g.fillStyle=trail[2];
      const u=x-dir*(10+a*42),v=y-2-a*16+5*Math.sin(i*2+t);
-     g.fillRect(u-3,v-1,6,2);g.fillRect(u-1,v-3,2,6);
+     if(trail[4]===1){g.strokeStyle=trail[2];g.lineWidth=1.3;g.beginPath();g.arc(u,v,2+a*4,0,7);g.stroke()}
+     else if(trail[4]===2){g.beginPath();g.ellipse(u,v,4,1.8,a*7+t,0,7);g.fill()}
+     else{g.fillRect(u-3,v-1,6,2);g.fillRect(u-1,v-3,2,6)}
    }
    g.globalAlpha=1;
  }
@@ -145,14 +158,19 @@ function passPanel(root){
  const {points,claimed}=s.lantern,{levels,free}=s.rewards;
  const paid=ownedCases.has(lanternPass);
  const head=info(root,'','div');head.className='passSky';
- info(head,'Тропа огней','h3');info(head,'Уровень '+levels.filter(n=>points>=n).length+' из 8 · '+points+' / 255 огней','strong');
+ info(head,'Тропа огней','h3');info(head,'Уровень '+levels.filter(n=>points>=n).length+' из '+levels.length+' · '+points+' / '+levels.at(-1)+' огней','strong');
  const meter=info(head,'','progress');meter.max=levels.at(-1);meter.value=points;
- info(head,'+20 за задание дня, +10 за сундук рассвета, +5 за колесо и за победу или пощаду.','small');
+ info(head,'+20 за задание дня, +10 за сундук рассвета, +5 за колесо и за победу или пощаду. Ещё по 3 за волну разлома и дела поселения.','small');
  info(head,paid?'Премиум открыт навсегда':'Без срока. Премиум откроет все пройденные уровни. Только украшения.','small');
  sale(head,lanternPass);
+ const pages=info(root,'','div');pages.className='trackPages';
+ for(let i=0;i<levels.length;i+=10){
+   regionButton(pages,(i+1)+'–'+Math.min(levels.length,i+10),()=>{passPage=i;drawVault()}).disabled=passPage===i;
+ }
  const grid=info(root,'','div');grid.className='passGrid';
  for(const name of ['Огни','Бесплатно','Премиум'])info(grid,name,'strong');
  levels.forEach((v,i)=>{
+   if(i<passPage||i>=passPage+10)return;
    const ready=points>=v;
    info(grid,String(v),'b').className=ready?'lit':'';
    const gift=info(grid,'','div');info(gift,free[i],'small');

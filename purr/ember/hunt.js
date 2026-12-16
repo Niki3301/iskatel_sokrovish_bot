@@ -4,15 +4,17 @@ function huntPanel(){
  const h=s.hunts,button=$('huntOpen');
  button.hidden=!h||practice||s.echo||s.moon||s.embers.lane!==null||s.first_night==='danger';
  const run=h?.run;
+ $('homeJournal').hidden=practice||!s.camp;
+ if(run?.options?.length&&!document.querySelector('dialog[open]')&&!$('play').hidden)fieldMenu('Охота');
  $('play').classList.toggle('hunting',!!run);
  $('huntStrip').hidden=!run;
  if(!h||practice||!s.honors)return;
  const i=h.chapter,ch=s.honors.chapters[i];
  const ready=ch&&h.stats[ch[2]]>=ch[3]||s.honors.medals.some(([key,n],idx)=>h.stats[key]>=n&&!h.medals.includes(idx));
  button.classList.toggle('earned',!!ready);
- $('huntName').textContent=run?run.wave+'/3':'Охота';
+ $('huntName').textContent=run?run.wave+(run.endless?' ∞':'/3'):'Охота';
  if(run){
-   $('huntWave').textContent='Волна '+run.wave+'/3 · '+s.pack.filter(m=>m.hp).length+' живых';
+   $('huntWave').textContent='Волна '+run.wave+(run.endless?' · ':'/3 · ')+s.pack.filter(m=>m.hp).length+' живых';
    $('huntMode').setAttribute('aria-pressed',String(huntAuto));
    $('huntMode').textContent=huntAuto?'Авто ✓':'Вручную';
  }
@@ -20,7 +22,7 @@ function huntPanel(){
 function huntFeedback(a,old,v){
  const prior=old.hunts?.run,next=v.hunts?.run;
  if(v.daily.resolve>old.daily.resolve||v.hunts?.stats.shades>(old.hunts?.stats.shades||0))petJoy=performance.now()+890;
- if(a.kind==='hunt_reward'){
+ if(['hunt_reward','deed','order'].includes(a.kind)){
    sample('loot');petJoy=performance.now()+1000;
    if($('huntBook').open)drawHuntBook(v);
  }
@@ -29,18 +31,22 @@ function huntFeedback(a,old,v){
    streakNotice(v.hunts.report);
    if(v.hunts.stats.clear>(old.hunts.stats.clear||0))sample('rare_drop');
  }else if(next&&next.wave!==prior?.wave){
-   streakNotice(next.wave===3?'Вожак вышел на след!':'Прорыв · волна '+next.wave+'/3');
+   streakNotice(next.endless?(next.wave%10===0?'Вожак разлома!':'Разлом · '+next.wave):next.wave===3?'Вожак вышел на след!':'Прорыв · волна '+next.wave+'/3');
    tone(285,660,.25,.06);beatDue=performance.now()+950;
  }
 }
 function drawHuntBook(v=s){
  const h=v.hunts,{medals,chapters,story}=v.honors;
  const body=$('huntBody');body.replaceChildren();
+ travelTabs(v);
+ if(fieldPage!=='Охота'){paintVillage(body,v);return}
  const intro=info(body,'','div');intro.className='huntIntro';
  const run=h.run;
- info(intro,run?'Волна '+run.wave+' из 3':'Прорыв · три волны','strong');
+ if(run?.options?.length){riftChoice(intro,h);return}
+ info(intro,run?'Волна '+run.wave+(run.endless?' · Разлом':' из 3'):'Прорыв · три волны','strong');
  info(intro,run?'Войди под защиту костра или жителей, чтобы отступить.':'Восемь теней. На третьей волне выходит вожак. За все волны +24 опыта и от 8 пыли. Каждая победа в регионе усиливает следующую стаю.','p');
  if(run){
+   if(run.endless)info(intro,'Пыль +'+run.total+' · припасы +'+run.supplies+' · '+Object.entries(run.buffs).map(([k,n])=>riftSkills[k][0]+' ×'+n).join(' · '),'small');
    regionButton(intro,'Вернуться в бой',()=>$('huntBook').close());
    regionButton(intro,'Отступить',async()=>{if(await act({kind:'hunt_stop',serial:h.serial}))$('huntBook').close()});
  }else if(!v.hp)info(intro,'Вернись к костру, чтобы ожить.','p');
@@ -50,7 +56,14 @@ function drawHuntBook(v=s){
    regionButton(intro,'Автобой',()=>launchHunt(true));
    info(intro,'Из укрытия кот сам выйдет на тропу. Авто действует только против теней.','small');
  }
- if(!(h.stats.shades>=2))info(intro,'За две тени откроется шмель Пушок в разделе «Спутники».','small');
+ if(!run&&v.hp&&v.first_night!=='danger'&&!v.bell.battle){
+   const r=info(body,'','section');r.className='rift';
+   info(r,'Бесконечный разлом · рекорд '+(h.stats.record||0),'strong');
+   info(r,'Каждая десятая волна даёт босса, снаряжение и эссенцию. Дары действуют до выхода. Добыча остаётся.','p');
+   regionButton(r,'В разлом',()=>launchHunt(false,'rift'),'huntGold');
+   regionButton(r,'Авто ∞',()=>launchHunt(true,'rift'));
+ }
+ if(!v.camp?.bonded)info(intro,'За две тени откроется шмель Пушок в разделе «Спутники».','small');
  if(h.report&&!run)info(intro,h.report,'small');
  info(body,'Колокольчик · '+h.chapter+'/'+chapters.length,'h3');
  const ch=chapters[h.chapter];
@@ -69,9 +82,10 @@ function drawHuntBook(v=s){
    for(const line of story)info(notes,line,'p');
    info(body,story.at(-1),'blockquote');
  }
- info(body,'Достижения · '+h.medals.length+'/'+medals.length,'h3');
+ info(body,'Достижения · '+(h.medals.length+Object.values(h.ranks||{}).reduce((a,b)=>a+b,0))+'/150','h3');
+ drawRanks(body,v);
  const grid=info(body,'','div');grid.className='medals';
- const captions={clear:'Пройти прорывы',shades:'Развеять тени',block:'Блокировать',dodge:'Увернуться',combo:'Завершить серии ×3',multihit:'Вихрь по группе',clean:'Победить без ран',spare:'Пощадить зверей',zones:'Прорывы в разных землях',elite:'Одолеть вожаков',perfect:'Победить с 20 HP или меньше'};
+ const captions={record:'Пройти волн подряд',riftboss:'Победить вожаков разлома',clear:'Пройти прорывы',shades:'Развеять тени',block:'Блокировать',dodge:'Увернуться',combo:'Завершить серии ×3',multihit:'Вихрь по группе',clean:'Победить без ран',spare:'Пощадить зверей',zones:'Прорывы в разных землях',elite:'Одолеть вожаков',perfect:'Победить с 20 HP или меньше'};
  const priority=([key,n],i)=>h.medals.includes(i)?2:(h.stats[key]||0)>=n?0:1;
  medals.forEach(([key,n,label],i)=>{
    const card=info(grid,'','section');card.style.order=priority(medals[i],i);
@@ -80,7 +94,7 @@ function drawHuntBook(v=s){
    else reward(card,'medals',i,key,n);
  });
 }
-async function launchHunt(auto){
+async function launchHunt(auto,mode='short'){
  if(preparing||busy||walk||!s.hp)return;
  preparing=true;
  try{
@@ -104,7 +118,7 @@ async function launchHunt(auto){
      if(s.x!==path.x||s.y!==path.y)return;
    }
    huntAuto=auto;
-   if(!await act({kind:'hunt_start',serial:s.hunts.serial})){
+   if(!await act({kind:'hunt_start',mode,serial:s.hunts.serial})){
      huntAuto=false;streakNotice('Передохни несколько секунд и начни снова');
    }
  }finally{preparing=false}
@@ -112,13 +126,15 @@ async function launchHunt(auto){
 function setupHunt(){
  $('huntOpen').onclick=$('huntJournal').onclick=()=>{
    if(!s?.honors||practice)return;
-   releaseKeys();target=null;routeState();drawHuntBook();$('huntBook').showModal();$('huntBook').scrollTop=0;
+   fieldMenu('Охота');
  };
+ $('homeJournal').onclick=()=>fieldMenu('Дом');
  $('huntClose').onclick=()=>$('huntBook').close();
  $('huntMode').onclick=()=>{huntAuto=!huntAuto;huntPanel()};
 }
 setInterval(()=>{
  if(!started||!s?.hunts?.run||!s.hp||busy||walk||paused||target||document.hidden||$('play').hidden||document.querySelector('dialog[open]'))return;
+ if(s.hunts.run.options?.length){fieldMenu('Охота');return}
  const now=performance.now();
  if(now>=beatDue){beatDue=now+1000;packClock();return}
  if(!huntAuto||now<combatReady)return;

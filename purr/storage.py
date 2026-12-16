@@ -12,6 +12,7 @@ def seed(conn):
             conn.execute('INSERT INTO item_types VALUES (?,?,?) ON CONFLICT DO NOTHING',(slot,i,name))
 
 schema=(
+    'CREATE TABLE IF NOT EXISTS banners (period INTEGER,actor TEXT,team INTEGER,score INTEGER,claimed INTEGER,PRIMARY KEY(period,actor))',
     'CREATE TABLE IF NOT EXISTS watches (zone TEXT PRIMARY KEY,period BIGINT NOT NULL,score INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS receipts (id TEXT PRIMARY KEY,actor TEXT NOT NULL,product TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS caravan (day INTEGER,actor TEXT,zone TEXT,claimed INTEGER,PRIMARY KEY(day,actor))',
@@ -48,7 +49,13 @@ def postgres_pool():
             try:
                 with conn:
                     Postgres(conn).execute('BEGIN IMMEDIATE')
-                    for sql in schema:Postgres(conn).execute(sql)
+                    # Managed production schema is provisioned by a separate owner.
+                    if Postgres(conn).execute("SELECT has_schema_privilege('public','CREATE')").fetchone()[0]:
+                        for sql in schema:Postgres(conn).execute(sql)
+                    else:
+                        for sql in schema:
+                            if sql.startswith('CREATE TABLE'):
+                                Postgres(conn).execute('SELECT 1 FROM '+sql.split()[5]+' LIMIT 0')
                     seed(Postgres(conn))
             except Exception:
                 candidate.closeall()
@@ -61,18 +68,25 @@ def postgres_pool():
 def database(path):
     if not URL:
         with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
-            if conn.execute("PRAGMA user_version").fetchone()[0]<4:
+            if conn.execute("PRAGMA user_version").fetchone()[0]<5:
                 with init_lock,conn:
                     conn.execute('BEGIN IMMEDIATE')
                     for sql in schema:conn.execute(sql)
                     seed(conn)
-                    conn.execute("PRAGMA user_version=4")
+                    conn.execute("PRAGMA user_version=5")
             yield conn
         return
     with slots:
         current=postgres_pool()
         conn=current.getconn()
         try:
+            # Cold starts can invalidate an idle connection. Retry only before handing it to a caller.
+            try:
+                with conn:Postgres(conn).execute('SELECT 1')
+            except Exception:
+                current.putconn(conn,close=True)
+                conn=None
+                conn=current.getconn()
             with conn:yield Postgres(conn)
         finally:
-            current.putconn(conn,close=bool(conn.closed))
+            if conn is not None:current.putconn(conn,close=bool(conn.closed))

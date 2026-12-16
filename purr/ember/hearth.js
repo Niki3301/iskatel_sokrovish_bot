@@ -1,0 +1,269 @@
+let fieldPage='Охота',fieldTarget=null;
+const riftSkills={
+ claw:['Багряный коготь','+4 урона за попадание'],
+ shell:['Каменная шерсть','−3 входящего урона, минимум 2'],
+ charge:['Третий звон','Каждый третий ход против цели наносит ещё 12 урона'],
+ spark:['Око совы','+12% к шансу критического удара, максимум 65%'],
+ bloom:['Цветок жизни','Сразу восстановить 30 здоровья'],
+ well:['Роса','+5 здоровья после каждой волны']
+};
+function travelTabs(v){
+ const nav=$('fieldNav');nav.replaceChildren();
+ for(const title of ['Охота','Тайна','Дом','Пушок','Гильдии']){
+   const b=regionButton(nav,title,()=>{fieldPage=title;drawHuntBook();$('huntBook').scrollTop=0});
+   b.setAttribute('aria-pressed',String(fieldPage===title));
+ }
+}
+function fieldMenu(page){
+ if(!s?.camp||practice)return;
+ releaseKeys();target=null;routeState();fieldPage=page;drawHuntBook();
+ if(!$('huntBook').open)$('huntBook').showModal();
+ $('huntBook').scrollTop=0;
+}
+function trailTo(x,y){
+ $('huntBook').close();fieldTarget={x,y,zone:s.region,page:fieldPage};navigateTo(x,y);
+}
+function arrived(){
+ if(!fieldTarget||!s||busy||walk||target||document.hidden||paused)return;
+ const f=fieldTarget;fieldTarget=null;
+ if(s.region===f.zone&&s.hp&&closeTo(f.x,f.y)&&!document.querySelector('dialog[open]'))fieldMenu(f.page);
+}
+setInterval(arrived,250);
+function riftChoice(box,h){
+ const r=h.run;
+ info(box,'Волна '+r.wave+' пройдена · '+r.total+' пыли','strong');
+ if(r.drop)info(box,r.drop,'small');
+ info(box,'Выбери дар до конца этого забега.','p');
+ for(const key of r.options){
+   const b=regionButton(box,'',async()=>{
+     if(await act({kind:'hunt_pick',serial:h.serial,wave:r.wave,key}))$('huntBook').close();
+   },'gift '+key);
+   info(b,riftSkills[key][0],'strong');info(b,riftSkills[key][1],'small');
+ }
+ regionButton(box,'Завершить и уйти',async()=>{if(await act({kind:'hunt_stop',serial:h.serial}))$('huntBook').close()});
+}
+function paintVillage(root,v){
+ if(fieldPage==='Гильдии'){guildBoard(root);return}
+ const c=v.camp,d=v.village,z=v.region,L=d.levels,atHome=closeTo(0,0);
+ const box=info(root,'','section');box.className='homestead';
+ const title=(m)=>info(box,m,'strong'),p=m=>info(box,m,'p'),tip=m=>info(box,m,'small');
+ function doIt(label,op,extra={},locked=false,node=box){
+   regionButton(node,label,async()=>{
+     const pos=$('huntBook').scrollTop;
+     if(await act({kind:'village',op,zone:z,rev:d.rev,...extra})){
+       petJoy=performance.now()+1200;sample('loot');drawHuntBook();$('huntBook').scrollTop=pos;
+     }else tip('Действие недоступно. Проверь ресурсы и положение на карте.');
+   },'huntGold').disabled=locked;
+ }
+ if(v.hunts.run||v.first_night==='danger'||v.bell.battle||v.echo||!v.hp||v.moon||v.embers.lane!==null){
+   p('Сначала вернись к мирному исследованию карты.');return;
+ }
+ if(fieldPage==='Тайна'){
+   box.append(portrait(realm.people.find(n=>n.zone===z).id));
+   title(c.tale[0]);tip(c.host+' · доверие '+c.trust+' · находки '+Object.keys(d.choices).length+'/12');
+   const choice=d.choices[z];
+   if(choice===undefined){
+     p(c.tale[1]);
+     if(!closeTo(...c.spot)){
+       regionButton(box,'По следу · '+(Math.abs(v.x-c.spot[0])+Math.abs(v.y-c.spot[1]))+' кл.',()=>trailTo(...c.spot),'huntGold');
+       tip('Ищи золотой огонёк на карте.');
+     }else{
+       doIt('Отдать жителям','discover',{choice:0});tip('+2 доверия, 3 припаса и 1 материал');
+       doIt('Забрать себе','discover',{choice:1});tip('−1 доверие, 6 припасов и 3 материала');
+     }
+   }else{
+     p(c.tale[2+choice]);tip('Пушок теперь доступен в магазине спутников.');
+     regionButton(box,'К поселению',()=>fieldMenu('Дом'));
+   }
+   if(choice!==undefined){
+     const area=info(root,'','section');area.className='mineRoom';cavern(area,v);
+     if(v.depth&&v.depth.level<3)root.prepend(area);
+   }
+   drawOrders(root,v);
+   info(root,'Память земель','h3');
+   for(const [name,text] of c.memories){const row=info(root,'','section');info(row,name,'strong');info(row,text,'p')}
+   if(!c.memories.length)info(root,'В каждом регионе тебя ждёт одна история. Выбор сохраняется.','p');
+   return;
+ }
+ if(fieldPage==='Пушок'){
+   miniature(box,fluff);
+   title(['Малыш','Искатель','Золотой страж'][c.form-1]+' · Пушок');
+   tip('Дружба '+d.bond+' · рыба '+(v.stock.fish||0));
+   const bar=info(box,'','progress');bar.max=c.form===1?10:30;bar.value=d.bond;
+   p(c.form===3?'Высшая форма.':('Следующая форма при '+bar.max+' очках. Находки, волны, кормление и вылазки укрепляют дружбу.'));
+   if(!c.bonded){tip('Раскрой тайну региона или развей две тени.');return}
+   if(!d.trip)regionButton(box,lightChoice('pet')===fluff?'Оставить дома':'Взять с собой',()=>{$('huntBook').close();wearLight(fluff)},'huntGold');
+   if(!atHome){regionButton(box,'К костру',()=>trailTo(0,0));return}
+   if(d.trip){
+     const due=d.trip.end-c.now;
+     const b=regionButton(box,'',()=>doCollect(),'huntGold');
+     const start=performance.now();
+     function refresh(){
+       if(!b.isConnected)return;
+       const left=Math.ceil(due-(performance.now()-start)/1000);
+       b.disabled=left>0;b.textContent=left>0?'До возвращения · '+left+' с':'Встретить Пушка';
+       if(left>0)setTimeout(refresh,1000);
+     }
+     async function doCollect(){
+       if(await act({kind:'village',op:'collect',zone:z,rev:d.rev})){sample('loot');drawHuntBook()}
+     }
+     refresh();
+   }else{
+     doIt('Угостить рыбой · +4','feed',{},!v.stock.fish);
+     if(L.nest)doIt('В экспедицию · 5 мин','send');
+     else tip('Построй питомник в разделе «Дом», чтобы отправлять Пушка на поиски.');
+   }
+   tip(d.report);return;
+ }
+ title('Убежище у огня');tip('Припасы '+d.supplies+' · эссенция '+v.essence);
+ p(c.material+' ×'+(v.stock[z]||0));tip(d.report);
+ if(!atHome){regionButton(box,'Вернуться к костру',()=>trailTo(0,0),'huntGold');return}
+ if(c.harvest)doIt('Собрать урожай · +'+c.harvest,'harvest');
+ if(L.lab)doIt('Сварить зелья ×'+L.lab+' · 1 материал','brew',{},!v.stock[z]);
+ if(L.house&&d.choices[z]!==undefined&&!d.friends.includes(z)){
+   tip(c.host+' · нужно доверие от 1 и место в доме');
+   doIt('Пригласить в сад','invite',{},d.friends.length>=L.house||c.trust<1);
+ }
+ tip('Жители · '+(c.guests.join(', ')||'пока никого')+' · '+d.friends.length+'/'+(L.house||0));
+ info(root,'Строительство','h3');
+ info(root,'Запасы дают тайны земель, охота, сад и экспедиции.','small');
+ for(const [key,[name,text]] of Object.entries(c.plans)){
+   const row=info(root,'','section'),lvl=L[key]||0,cost=3*(lvl+1);
+   info(row,name+' · '+lvl+'/3','strong');info(row,text,'p');
+   if(lvl<3)doIt((lvl?'Улучшить':'Построить')+' · '+cost+' прип.', 'build',{building:key},d.supplies<cost,row);
+   if(key==='forge'&&lvl){
+     for(const i of v.loot){
+       const n=(i.temper||0)+1;
+       if(n<=lvl)doIt(i.name+' +'+n+' · 2 прип. и '+n+' эсс.','temper',{item:i.id},v.essence<n||d.supplies<2,row);
+     }
+   }
+ }
+}
+function drawDiscovery(){
+ if(!s.camp||s.hunts.run||s.village.choices[s.region]!==undefined)return;
+ const [x,y]=iso(...s.camp.spot);
+ g.save();g.translate(x,y);
+ const offset=reduced?0:Math.sin(clock*.004)*3;
+ ellipse(0,0,14,5,'#ffb42566');
+ g.translate(0,-17+offset);g.fillStyle='#ffdc70';g.strokeStyle='#6b3627';g.lineWidth=1.5;
+ g.beginPath();g.moveTo(0,-11);g.lineTo(6,0);g.lineTo(0,9);g.lineTo(-6,0);g.closePath();g.fill();g.stroke();
+ ellipse(-1,-3,1.8,3,'#fffce7');g.restore();
+}
+let bannerState;
+function guildBoard(root){
+ const board=info(root,'','section');board.className='homestead';
+ info(board,'Гильдии · общий сундук','strong');
+ info(board,'Выбери знамя до понедельника, 03:00 МСК. Охота на зверя, пощада и волна разлома дают по 1 очку, стройка 3, находка 5, экспедиция 2, урожай 1.','p');
+ const b=bannerState;
+ if(!b){info(board,'Загружаем таблицу…','small');return}
+ async function send(op,team){
+   if(await act({kind:'banner',op,team,period:b.period})){
+     sample('loot');await pollWorld();drawHuntBook();
+   }
+ }
+ for(const [i,t] of b.teams.entries()){
+   const row=info(root,'','section');
+   info(row,t.name+(b.team===i?' · твоя гильдия':''),'strong');
+   info(row,'Участников '+t.members+' · очков '+t.score,'p');
+   const bar=info(row,'','progress');bar.max=30;bar.value=t.score;
+   if(b.team===null)regionButton(row,'Вступить на неделю',()=>send('join',i),'huntGold');
+   if(b.team===i){
+     info(row,'Нужно 30 общих очков. Твой вклад '+b.score+' из 5.','small');
+     if(!b.claimed)regionButton(row,'6 припасов и 30 пыли',()=>send('claim',i),'huntGold').disabled=t.score<30||b.score<5;
+     else info(row,'Сундук получен','small');
+   }
+ }
+}
+function drawOrders(root,v){
+ const orders=v.orders||[],d=v.village;
+ info(root,'Заказы · '+(d.orders||[]).length+'/100','h3');
+ info(root,'За заказ получишь 12 монет, 8 опыта и +1 доверия.','small');
+ for(const o of orders){
+   const el=info(root,'','section');
+   info(el,o.name+' · '+o.task,'strong');
+   const [label,count]={fish:['Рыба',v.stock.fish],supplies:['Припасы',d.supplies],dust:['Пыль',v.bell.dust],stock:[v.camp.material,v.stock[v.region]],essence:['Эссенция',v.essence]}[o.kind];
+   info(el,label+' · '+(count||0)+' / '+o.qty,'p');
+   if(closeTo(o.x,o.y))regionButton(el,'Передать ×'+o.qty,{kind:'order',id:o.id},'huntGold').disabled=!(count>=o.qty);
+   else regionButton(el,'К жителю',()=>trailTo(o.x,o.y));
+ }
+ if(!orders.length)info(root,'Все заказы этого региона выполнены.','p');
+}
+function drawRanks(root,v){
+ const block=info(root,'','details'),stat=v.hunts.stats;
+ const earned=([key,,,n])=>(stat[key]||0)>=n;
+ const ready=v.ranks.filter(earned).length;
+ info(block,'Ремесло и странствия · доступно '+ready,'summary');
+ block.open=ready>0;
+ const grid=info(block,'','div');grid.className='medals';
+ for(const row of v.ranks){
+   const [key,name,rank,n]=row,card=info(grid,'','section');
+   info(card,name+' · '+(rank+1),'strong');
+   info(card,(stat[key]||0)+' / '+n,'small');
+   if(earned(row)){card.style.order=-1;regionButton(card,'+4 пыли',{kind:'deed',key,rank},'huntGold')}
+ }
+}
+let digBusy=false;
+function cavern(root,v){
+ const scene=v.depth;
+ if(!scene){regionButton(root,'К спуску в шахту',()=>trailTo(...v.camp.spot),'huntGold');return}
+ if(scene.level===3){info(root,'Все три этажа исследованы.','small');return}
+ const [x,y]=scene.pos,r=scene.radius;
+ info(root,scene.title+' · '+(scene.level+1)+'/3','strong');
+ info(root,'До лестницы → '+(15-x)+'   ↓ '+(15-y)+' · здоровье '+v.hp+' · энергия '+v.energy,'small');
+ const map=info(root,'','canvas');map.width=600;map.height=410;map.className='caveView';
+ const ctx=map.getContext('2d');
+ function drawMap(){
+  const k=260/(2*r+1),t=k*.56;
+  for(const [u,w,kind] of scene.tiles){
+   const a=300+(u-x-w+y)*k,b=224+(u-x+w-y)*t;
+   const wall=kind==='wall';
+   ctx.fillStyle=wall?'#0c182b':(u+w)%2?'#475164':'#4a586d';
+   ctx.strokeStyle='#1f2c40';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(a-k,b);ctx.lineTo(a,b-t);ctx.lineTo(a+k,b);ctx.lineTo(a,b+t);ctx.closePath();ctx.fill();ctx.stroke();
+   if(wall){
+     ctx.globalAlpha=.55;sprite(ctx,'scenery',6,a,b+t*.5,k*1.15);ctx.globalAlpha=1;
+   }else if(u===x&&w===y){
+     ellipseOn(ctx,a,b,k*.69,t*.7,'#ffec99');sprite(ctx,'hero',0,a,b,k*1.8);
+   }else if(kind==='rock')sprite(ctx,'scenery',6,a,b,k*1.22);
+   else if(kind==='exit')sprite(ctx,'scenery',7,a,b,k*1.65);
+   else if(kind!=='floor'){
+     ctx.fillStyle={chest:'#ffd569',trap:'#fe8c76',spring:'#69eacc',echo:'#e0acff',event:'#f6ddbc'}[kind];
+     ctx.textAlign='center';ctx.font='bold 25px Georgia';
+     ctx.fillText({chest:'◆',trap:'!',spring:'≈',echo:'✦',event:'?'}[kind],a,b+8);
+   }
+  }
+ }
+ drawMap();
+ const atlas=art.get('scenery');
+ if(atlas&&!atlas.complete)atlas.addEventListener('load',()=>{if(map.isConnected)drawMap()},{once:true});
+ info(root,scene.report,'small');
+ if(scene.event){
+   const e=scene.event;
+   info(root,e.place,'strong');info(root,e.text,'p');info(root,e.price+' · '+e.gift,'small');
+   for(const accept of [true,false])regionButton(root,accept?'Согласиться':'Пройти мимо',async()=>{
+     const top=$('huntBook').scrollTop;
+     if(await act({kind:'depth_event',zone:v.region,revision:scene.revision,accept})){
+       drawHuntBook();$('huntBook').scrollTop=top;
+     }else if(!root.querySelector('.lack'))info(root,'Не хватает ресурсов. Вернись позже или пройди мимо.','p').className='lack';
+   });
+   return;
+ }
+ const nav=info(root,'','div');nav.className='caveNav';
+ for(const [i,[dx,dy,label]] of [[1,0,'Восток'],[0,1,'Юг'],[-1,0,'Запад'],[0,-1,'Север']].entries()){
+   const cell=scene.tiles.find(([u,w])=>u===x+dx&&w===y+dy);
+   const b=regionButton(nav,(cell[2]==='rock'?'Разбить · ':'')+label,async()=>{
+     if(digBusy||busy)return;
+     digBusy=true;
+     try{
+       const top=0;
+       if(await act({kind:'depth',zone:v.region,revision:scene.revision,direction:i})){
+         if(cell[2]==='chest')sample('loot');
+         else tone(185,110,.07,.035);
+         drawHuntBook();$('huntBook').scrollTop=top;
+       }
+     }finally{digBusy=false}
+   });
+   b.disabled=cell[2]==='wall'||cell[2]==='rock'&&v.energy<3;
+ }
+ info(root,'? встреча · ◆ тайник · ! обвал · ≈ источник · ✦ эхо. На разбор завала нужно 3 энергии. Выйти можно в любой момент.','p');
+}

@@ -5,6 +5,8 @@ import realm
 LEVELS = (10, 30, 55, 85, 120, 160, 205, 255)
 FREE = (('coins',10), ('dust',8), ('essence',1), ('coins',25),
         ('dust',15), ('essence',2), ('coins',40), ('wisp',1))
+LEVELS+=tuple(255+40*n+2*n*(n-1) for n in range(1,43))
+FREE+=tuple((('dust',8+n//3),('coins',15+n),('essence',1+n//15))[n%3] for n in range(42))
 WHEEL = (('coins',8), ('dust',4), ('coins',12), ('essence',1), ('coins',18), ('dust',7))
 NAMES = dict(coins='монет', dust='пыли', essence='эссенции', wisp='Светлячок')
 
@@ -23,6 +25,8 @@ def progress(s,kind,before):
     d=s['daily']
     score={'contract':20,'sunrise':10,'wheel':5}.get(kind,0)
     if d['resolve']>before:score+=5
+    if kind=='village':score+=3
+    if kind=='hunt_reward':score+=5
     book['points']=min(LEVELS[-1],book['points']+score)
 
 def run(s,a):

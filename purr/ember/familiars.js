@@ -81,6 +81,9 @@ function drawFamiliar(ctx,item,t){
    ctx.save();ctx.scale(d,1);ctx.rotate(flap*.36);draw(a.wing);ctx.restore();
  }
  draw(a.body);ctx.rotate(tilt*(happy?.32:.13));draw(happy||t%31>29.9?a.smile:a.face);
+ if(item===fluff&&s.camp?.form>=2){
+   dotCrown(ctx,s.camp.form);
+ }
  if(happy){
    ctx.translate(11,-16+flap);
    ctx.fillStyle='#ff7286';ctx.fill(new Path2D('M0 4 C-10 -2 -3 -6 0 -3 C3 -6 10 -2 0 4'));
@@ -89,12 +92,17 @@ function drawFamiliar(ctx,item,t){
 }
 let petFollow;
 setInterval(()=>{
- if(reduced||document.hidden||!$('boutique')?.open)return;
+ if(reduced||document.hidden||!$('boutique')?.open&&!$('huntBook')?.open)return;
  const t=performance.now()*.01;
- for(const el of $('boutique').querySelectorAll('canvas')){
+ for(const el of document.querySelectorAll('dialog[open] canvas')){
    if(!el.lightItem)continue;
    const rect=el.getBoundingClientRect();
    if(rect.bottom<0||rect.top>innerHeight)continue;
    const c=el.getContext('2d');c.clearRect(-25,-25,50,50);lightIcon(c,el.lightItem,t);
  }
 },66);
+function dotCrown(c,stage){
+ c.fillStyle=stage===3?'#ffc54f':'#88f6d2';c.strokeStyle='#6e3a35';c.lineWidth=.85;
+ const p=new Path2D(stage===3?'M-6 -12L-7 -19L-3 -16L0 -22L3 -16L7 -19L6 -12Z':'M0 -12Q-10 -12 -8 -19Q-2 -18 0 -12Q3 -20 9 -18Q8 -12 0 -12');
+ c.fill(p);c.stroke(p);
+}

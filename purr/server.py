@@ -1,4 +1,4 @@
-import cycles, watchfire, fireflies, hunt
+import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths
 import wild, billing, night, terrain
 import exchange, caravan
 import moon
@@ -77,7 +77,7 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
-    return hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s))))))
+    return hearth.init(hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))))
 def act(s,a,conn=None):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
@@ -86,6 +86,7 @@ def act(s,a,conn=None):
     old['dodge']=s.get('dodge')
     old['technique']=s.get('technique')
     resolved=s['daily']['resolve']
+    waves_before=s['hunts']['stats'].get('waves',0)
     k=a.get('kind'); x,y=s['x'],s['y']
     bonuses={i['slot']:i['bonus'] for i in s['loot'] if s['equipped_loot'].get(i['slot'])==i['id']}
     sets={}
@@ -102,8 +103,14 @@ def act(s,a,conn=None):
     elif s.get('moon'):raise ValueError()
     elif k=='bell':
         cycles.run(s,a,storage.catalog,conn)
-    elif k in ('hunt_start','hunt_stop','hunt_reward'):
-        paths=wild.pursuit(s['region'],(x,y)) if k=='hunt_start' and not wild.safe(s['region'],x,y) else None
+    elif k=='banner' and conn is not None:banners.run(conn,s,a)
+    elif k=='order':deeds.deliver(s,a)
+    elif k=='deed':deeds.claim(s,a)
+    elif k=='depth_event':depths.decide(s,a)
+    elif k=='depth':depths.move(s,a)
+    elif k=='village':hearth.run(s,a)
+    elif k in ('hunt_start','hunt_stop','hunt_reward','hunt_pick'):
+        paths=wild.pursuit(s['region'],(x,y)) if k in ('hunt_start','hunt_pick') and not wild.safe(s['region'],x,y) else None
         hunt.command(s,a,paths)
     elif k in ('wheel','lantern_claim'):fireflies.run(s,a)
     elif k in wild.ACTIONS:wild.run(s,a,bonuses)
@@ -473,13 +480,17 @@ def act(s,a,conn=None):
     if s['hunts']['run'] and not wild.safe(s['region'],s['x'],s['y']):
         paths=wild.pursuit(s['region'],(s['x'],s['y']))
     hunt.after(s,k,old,paths)
+    deeds.mark(s,a)
+    score=s['hunts']['stats'].get('waves',0)-waves_before+int(s['daily']['resolve']>resolved)
+    if k=='village':score+=dict(discover=5,build=3,collect=2,harvest=1).get(a.get('op'),0)
+    banners.contribute(conn,s,score)
     s['events']=s['events'][-60:]
     return s
 SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
     result=signed_state(t,state)
-    return dict(result,archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state)) if 'bell' in state else result
+    return dict(result,archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -563,7 +574,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.45.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.46.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -575,6 +586,7 @@ class Handler(BaseHTTPRequestHandler):
             with db() as c:
                 c.execute('BEGIN IMMEDIATE')
                 result['watch']=watchfire.status(c,s)
+                result['banners']=banners.standings(c,s)
                 row=c.execute('SELECT balance FROM region_supply WHERE zone=?',(s['region'],)).fetchone()
                 result['swap']=exchange.view(c,t)
                 result['convoy']=caravan.view(c,s)
@@ -769,5 +781,22 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/receipt':response['consumed']=consumed
             self.reply(response)
         except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith('Портал') else 'Действие недоступно'},400)
+def start_database():
+    if not storage.URL:return
+    # The original Render service has a no-op build command. Use a private, ephemeral
+    # wheel directory until its build command installs requirements.txt.
+    if os.getenv('RENDER'):
+        import importlib.util
+        if importlib.util.find_spec('psycopg2') is None:
+            import subprocess,sys,tempfile
+            folder=tempfile.mkdtemp(prefix='purr-pg-')
+            env={k:os.environ[k] for k in ('PATH','HOME','LANG') if k in os.environ}
+            subprocess.run([sys.executable,'-m','pip','--isolated','install','--only-binary=:all:',
+                '--disable-pip-version-check','--no-deps','--target',folder,'-r',str(ROOT/'requirements.txt')],
+                env=env,check=True,timeout=90)
+            sys.path.insert(0,folder)
+    with db() as c:c.execute('SELECT 1')
+
 if __name__=='__main__':
+    start_database()
     ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8000'))),Handler).serve_forever()

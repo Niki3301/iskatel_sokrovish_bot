@@ -30,7 +30,10 @@ def spawn(idx,i):
           (14 if idx in (5,9,11) else 9),11)[t]
     hp=26+idx*5+6*t
     if i>=5:
-        name,slot=hunt.KINDS[(idx+i)%len(hunt.KINDS)]
+        nightfall=(time.time()/60)%24
+        dark=nightfall<6 or nightfall>=18
+        name,slot=hunt.KINDS[(idx+i+3*int(dark))%len(hunt.KINDS)]
+        if dark:name='Ночь · '+name;hp+=4
     else:name=PACKS[idx][t]
     x,y=SPAWNS[i]
     return dict(id=secrets.token_hex(6),name=name,slot=slot,x=x,y=y,hp=hp,max=hp,
@@ -151,6 +154,9 @@ def advance(s,now):
             elif now>=m['strike']:
                 armor=sum(it['bonus'] for it in realm.gear(s) if it['slot']=='armor')
                 dmg=night.hurt(s,m,7+idx+i%3,(3 if s['armor'] else 0)+armor+s['armor_upgrade'])
+                run=s['hunts']['run']
+                if run and run.get('endless'):
+                    dmg=max(2,dmg+run['wave']//4-3*run['buffs'].get('shell',0)-s['bell']['stats']['guard']//4)
                 s['hp']=max(0,s['hp']-dmg);m.update(mode='lunge',strike=0)
                 pulse(s,m,'hit',dmg)
                 if not s['hp']:realm.note(s,'ambush',m['name'],'Засада · вернись к костру')
@@ -231,6 +237,7 @@ def run(s,a,bonuses):
     if k=='wild_assist' and not m.get('shade'):
         damage=min(damage,m['hp']-m['max']//2)
         s['wild_hit']['damage']=damage
+    damage=hunt.strike(s,m,damage)
     if m.get('shade') and m['elite'] and not m.get('rage') and 2*(m['hp']-damage)<=m['max']:
         m.update(rage=True,pattern='ram',mode='warn',strike=now+1.4,stun=0)
         damage=min(damage,m['hp']-1)

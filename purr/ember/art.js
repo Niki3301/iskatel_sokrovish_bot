@@ -22,6 +22,7 @@ function sprite(ctx,id,slot,x,y,size,anchor=.89){
 function sceneArt(o,x,y,v){
  if(o.wild)return drawWild(o,x,y);
  if(o.home){
+   if(s.village?.levels.house)sprite(g,'scenery',8,x-65,y-10,52+s.village.levels.house*9);
    x-=43;y+=7;
    if(!loopArt('campfire_loop',x,y,45)&&!sprite(g,'scenery',4,x,y,45))return false;
    if(!reduced){ellipse(x,y-16,13+Math.sin(clock/140)*3,12,'#ffc25238')}
