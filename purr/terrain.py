@@ -34,3 +34,22 @@ def relocate(s):
             actor.update(mode='roam',strike=0)
             occupied.add((u,v))
     return s
+
+# Positions are fixed-point millitiles relative to a legacy quest anchor.
+# Sweep in short segments and slide along walls, never crossing a closed corner.
+def glide(s,dx,dy):
+    if type(dx)!=int or type(dy)!=int or not 0<dx*dx+dy*dy<=1000000:
+        raise ValueError()
+    x=s['x']*1000+s.get('sx',0)
+    y=s['y']*1000+s.get('sy',0)
+    start=x,y
+    def clear(u,v):
+        return max(abs(u),abs(v))<=frontier.EDGE*1000 and not blocked(s['region'],(u+500)//1000,(v+500)//1000)
+    for i in range(1,21):
+        u=x+dx*i//20-dx*(i-1)//20
+        v=y+dy*i//20-dy*(i-1)//20
+        if clear(u,y) and clear(x,v) and clear(u,v):x,y=u,v
+        elif clear(u,y):x=u
+        elif clear(x,v):y=v
+    s.update(x=(x+500)//1000,y=(y+500)//1000,sx=(x+500)%1000-500,sy=(y+500)%1000-500)
+    return int(((x-start[0])**2+(y-start[1])**2)**.5)

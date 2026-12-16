@@ -26,15 +26,25 @@ def run():
         touch('touchMove',40,0)
         p.wait_for_function("()=>s.x-s.y>=2")
         touch('touchEnd')
-        p.wait_for_function('()=>!busy&&!walk&&!keys.size')
+        p.wait_for_function('()=>!busy&&!walk&&!driving&&!keys.size')
         stopped=p.evaluate('[s.x,s.y]')
         assert stopped[0]>=1 and stopped[1]<=-1
         p.wait_for_timeout(490)
         assert p.evaluate('[s.x,s.y]')==stopped
+        p.wait_for_function("()=>sheet('mid_strides')&&sheet('mid_hero')&&sheet('mid_felines')&&!driving")
+        x0,y0=x,y
+        x,y=129,310
+        touch('touchStart')
+        touch('touchMove',20,8)
+        p.wait_for_function("()=>stickPointer!==null&&$('stick').style.translate&&running")
+        touch('touchEnd')
+        p.wait_for_function("()=>!busy&&!driving&&!keys.size")
+        assert p.evaluate("!$('stick').style.translate&&visual.x===exactX(s)&&visual.y===exactY(s)")
+        x,y=x0,y0
         touch('touchStart',-28,22)
         p.wait_for_function("()=>keys.has('Stick')")
         touch('touchCancel')
-        p.wait_for_function('()=>!busy&&!walk&&!keys.size&&stickPointer===null')
+        p.wait_for_function('()=>!busy&&!walk&&!driving&&!keys.size&&stickPointer===null')
         p.evaluate("""()=>{
             busy=true;
             Object.assign(s,{name:'Никита',quest:'help',hp:10,x:6,y:6,xp:169,

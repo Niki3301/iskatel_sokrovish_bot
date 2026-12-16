@@ -116,10 +116,10 @@ function renderTiles(){
 const STEP_MS=380,keys=new Map();
 let nextStep=0,quality='auto';
 const directions={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
-function releaseKeys(){keys.clear();releaseStick()}
+function releaseKeys(){keys.clear();freeGoal=null;releaseStick()}
 function cancelStep(){
- releaseKeys();target=null;walk=null;nextStep=0;
- if(s&&visual){visual.x=s.x;visual.y=s.y;routeState()}
+ releaseKeys();target=null;walk=null;driving=running=false;nextStep=0;
+ if(s&&visual){visual.x=exactX(s);visual.y=exactY(s);routeState()}
  dirty=true;
 }
 function beginStep({dx,dy}){
@@ -130,20 +130,88 @@ function beginStep({dx,dy}){
  const p=pose(now);
  p.dir=dx-dy<0?-1:1;
  nextStep=now+STEP_MS;
- walk={x:s.x,y:s.y,tx,ty,at:now};
+ driving=running=false;walk={x:p.x,y:p.y,tx,ty,at:now};
  dirty=true;
  return true;
 }
+// The map uses two skew axes. Keep the physical cursor separate from quest cells.
+const exactX=v=>v.x+(v.sx||0)/1000,exactY=v=>v.y+(v.sy||0)/1000;
+let driving=false,lastDrive=0,freeGoal=null,running=false,gaitTime=0;
+function screenVector(x,y,speed=1){
+ const a=x/25+y/13,b=y/13-x/25,d=Math.hypot(a,b)||1;
+ return [speed*a/d,speed*b/d];
+}
+function sweepPoint(x,y,dx,dy){
+ const clear=(a,b)=>Math.max(Math.abs(a),Math.abs(b))<=mapEdge()*1000&&!solid(s.region,Math.round(a/1000),Math.round(b/1000));
+ for(let i=1;i<=20;i++){
+   const u=x+Math.floor(dx*i/20)-Math.floor(dx*(i-1)/20);
+   const v=y+Math.floor(dy*i/20)-Math.floor(dy*(i-1)/20);
+   if(clear(u,y)&&clear(x,v)&&clear(u,v)){x=u;y=v}
+   else if(clear(u,y))x=u;
+   else if(clear(x,v))y=v;
+ }
+ return [x,y];
+}
+function analogMove(v,a){
+ const [x,y]=sweepPoint(Math.round(exactX(v)*1000),Math.round(exactY(v)*1000),a.dx,a.dy);
+ const i=Math.round(x/1000),j=Math.round(y/1000);
+ return {x:i,y:j,sx:x-i*1000,sy:y-j*1000};
+}
 function keyboardStep(){
- if(!keys.size||!s||busy||walk||paused||performance.now()<nextStep)return;
- const direction=keys.has('Stick')?stickStep():Array.from(keys.values()).at(-1);
- if(!direction)return;
- const [dx,dy]=direction;
- if(solid(s.region,s.x+dx,s.y+dy)||Math.abs(s.x+dx)>mapEdge()||Math.abs(s.y+dy)>mapEdge()){releaseKeys();return}
- act({kind:'move',dx,dy});
+ if(!s||walk||paused||!s.hp||s.embers.lane!==null||$('play').hidden)return;
+ if(!driving){lastDrive=performance.now();driving=true}
+ dirty=true;
+}
+function driveFrame(now){
+ running=false;
+ if(!driving||!visual||walk)return;
+ const dt=Math.max(0,Math.min(75,now-lastDrive));lastDrive=now;
+ if(!s.hp||paused||s.moon||s.echo||document.querySelector('dialog[open]')||$('play').hidden)releaseKeys();
+ let dx=0,dy=0;
+ if(keys.has('Stick'))[dx,dy]=stickVector;
+ else if(keys.size){
+   for(const d of keys.values()){dx+=d[0];dy+=d[1]}
+   [dx,dy]=screenVector(dx,dy);
+ }else if(freeGoal){
+   dx=freeGoal.x-visual.x;dy=freeGoal.y-visual.y;
+   const d=Math.max(Math.hypot(dx,dy),dt/STEP_MS,.001);dx/=d;dy/=d;
+ }
+ const ox=Math.round(exactX(s)*1000),oy=Math.round(exactY(s)*1000);
+ let x=Math.round(visual.x*1000),y=Math.round(visual.y*1000);
+ const [u,v]=sweepPoint(x,y,Math.round(dx*dt*1000/STEP_MS),Math.round(dy*dt*1000/STEP_MS));
+ if(freeGoal&&dt>1&&u===x&&v===y)freeGoal=null;
+ const gap=Math.hypot(u-ox,v-oy);
+ if(gap<=1000||busy&&gap<=1250){
+   if(u!==x||v!==y){
+     if(Math.abs(u-x-v+y)>1)visual.dir=u-x<v-y?-1:1;
+     running=true;gaitTime+=Math.hypot(u-x,v-y)*STEP_MS/1000;
+     visual.x=u/1000;visual.y=v/1000;x=u;y=v;
+   }
+ }
+ if(freeGoal&&Math.hypot(freeGoal.x-visual.x,freeGoal.y-visual.y)<.002)freeGoal=null;
+ if(busy||now<nextStep)return;
+ const distance=Math.hypot(x-ox,y-oy);
+ if(!distance){
+   if(!keys.size&&!freeGoal)driving=false;
+   return;
+ }
+ if(distance<780&&(keys.size||freeGoal)&&running)return;
+ const r=Math.min(1,1000/distance);
+ act({kind:'move',analog:true,dx:Math.trunc((x-ox)*r),dy:Math.trunc((y-oy)*r)});
+}
+function manualTap(x,y){
+ const v=pose(performance.now()),d=Math.hypot(x-v.x,y-v.y);
+ if(!s.hp||walk||Math.max(Math.abs(x),Math.abs(y))>mapEdge())return false;
+ // Follow straight sight lines; delegate obstructed routes to the existing planner.
+ const count=Math.ceil(d*16);
+ for(let i=1;i<=count;i++){
+   const a=v.x+(x-v.x)*i/count,b=v.y+(y-v.y)*i/count;
+   if([-.045,.045].some(q=>[-.045,.045].some(w=>solid(s.region,Math.round(a+q),Math.round(b+w)))))return false;
+ }
+ target=null;freeGoal={x,y};keyboardStep();routeState();return true;
 }
 function setupEngine(){
- sheet('strides');
+ sheet('strides');sheet('mid_strides');sheet('mid_hero');
  try{quality=localStorage.getItem('purr.quality')||'auto'}catch{}
  $('quality').value=quality;
  document.body.classList.toggle('saving',quality==='low');
@@ -173,7 +241,7 @@ function setupEngine(){
    const d=directions[e.code];
    if(!d)return;
    e.preventDefault();if(e.repeat)return;
-   releaseStick();target=null;keys.set(e.code,d);keyboardStep();
+   releaseStick();target=freeGoal=null;keys.set(e.code,d);keyboardStep();
  });
  addEventListener('keyup',e=>keys.delete(e.code));
  addEventListener('blur',()=>{releaseKeys();target=null;routeState()});

@@ -45,6 +45,8 @@ function practiceMove(a){
       v.trail='returned';v.hunt='done';v.xp+=30;v.coins+=12;v.reputation+=3;v.armor='Плащ следопыта';
       v.events.push('Лиска вернула тебе плащ.');break;
     case 'move':
+      if(a.analog){Object.assign(v,analogMove(v,a));v.streak=0;break}
+      v.sx=v.sy=0;
       if(solid(v.region,v.x+a.dx,v.y+a.dy))return fail();
       v.x+=a.dx;v.y+=a.dy;v.streak=0;break;
     case 'choice':
@@ -91,7 +93,7 @@ function practiceMove(a){
     case 'gather':v.herbs.push([v.x,v.y]);v.inventory.push('Лечебная трава');break;
     case 'craft':if(!v.inventory.includes('Клык'))return fail();v.inventory.splice(v.inventory.indexOf('Клык'),1);v.weapon='Костяной коготь';break;
     case 'heal':if(!v.inventory.includes('Лечебная трава'))return fail();v.inventory.splice(v.inventory.indexOf('Лечебная трава'),1);v.hp=Math.min(100,v.hp+30);break;
-    case 'retreat':case 'return_home':v.x=v.y=v.guard=0;v.dodge=false;if(k==='return_home')v.hp=100;break;
+    case 'retreat':case 'return_home':v.sx=v.sy=0;v.x=v.y=v.guard=0;v.dodge=false;if(k==='return_home')v.hp=100;break;
     case 'rest':v.hp=v.energy=100;break;
     default:return fail();
   }

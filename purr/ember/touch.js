@@ -1,37 +1,20 @@
-// Map eight screen sectors to server-authorized cardinal grid steps.
-// A horizontal or vertical drag alternates two neighbours on the isometric grid.
-let stickPointer=null,stickOrigin=null,sector=-1,alternate=0;
-const sectors=[[[1,0],[0,-1]],[[1,0]],[[1,0],[0,1]],[[0,1]],
- [[-1,0],[0,1]],[[-1,0]],[[-1,0],[0,-1]],[[0,-1]]];
+// A drag on empty ground in the left half spawns the pad under the thumb.
+let stickPointer=null,stickOrigin=null,stickVector=[0,0];
 function releaseStick(){
- keys.delete('Stick');sector=-1;alternate=0;
+ keys.delete('Stick');stickVector=[0,0];
  if(stickPointer===null)return;
  const stick=$('stick'),id=stickPointer;stickPointer=null;
  if(stick.hasPointerCapture(id))stick.releasePointerCapture(id);
- stick.classList.remove('held');$('thumb').style.transform='';
-}
-function stickStep(){
- if(stickPointer===null||sector<0||!s.hp||s.moon||s.echo||$('play').hidden||($('archive').open||$('boutique').open)){
-   releaseStick();return;
- }
- const choices=sectors[sector];
- for(let i=0;i<choices.length;i++){
-   const step=choices[alternate++%choices.length];
-   if(Math.abs(s.x+step[0])<=mapEdge()&&Math.abs(s.y+step[1])<=mapEdge()&&!solid(s.region,s.x+step[0],s.y+step[1]))return step;
- }
- // Keep capture at a boundary so the player can turn without lifting a finger.
- keys.delete('Stick');
+ stick.classList.remove('held');stick.style.translate='';$('thumb').style.transform='';
 }
 function dragStick(e){
  if(e.pointerId!==stickPointer)return;
- const x=e.clientX-stickOrigin.x,y=e.clientY-stickOrigin.y;
- const distance=Math.hypot(x,y),factor=Math.min(1,stickOrigin.r/(distance||1));
+ const x=e.clientX-stickOrigin.x,y=e.clientY-stickOrigin.y,r=stickOrigin.r;
+ const d=Math.hypot(x,y),factor=Math.min(1,r/(d||1));
  $('thumb').style.transform='translate('+x*factor+'px,'+y*factor+'px)';
- if(distance<stickOrigin.r*.29){keys.delete('Stick');sector=-1;return}
- const next=(Math.round(Math.atan2(y,x)*4/Math.PI)+8)%8;
- if(next!==sector){sector=next;alternate=0}
- keys.set('Stick',true);
- keyboardStep();
+ if(d<r*.16){keys.delete('Stick');return}
+ stickVector=screenVector(x,y,Math.min(1,(d/r-.16)/.84));
+ keys.set('Stick',true);keyboardStep();
 }
 function touchSetup(){
  setupCombat();
@@ -53,6 +36,26 @@ function touchSetup(){
    stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);stick.classList.add('held');
    dragStick(e);
  };
+ let pending;
+ c.addEventListener('pointerdown',e=>{
+   if(e.pointerType!=='touch'||e.clientX>innerWidth*.5||stickPointer!==null||!stick.offsetWidth||
+      getComputedStyle(stick).visibility==='hidden'||!s?.hp||paused||s.echo||s.moon||s.embers.lane!==null||!e.isPrimary)return;
+   pending={id:e.pointerId,x:e.clientX,y:e.clientY};e.preventDefault();
+ },true);
+ c.addEventListener('pointermove',e=>{
+   if(pending?.id!==e.pointerId||Math.hypot(e.clientX-pending.x,e.clientY-pending.y)<8)return;
+   const box=stick.getBoundingClientRect(),r=box.width/2;
+   const x=Math.max(r, pending.x),y=Math.min(box.y+r,Math.max(c.getBoundingClientRect().top+r,pending.y));
+   pending=null;releaseKeys();target=null;routeState();
+   stick.style.translate=(x-box.x-r)+'px '+(y-box.y-r)+'px';
+   stickOrigin={x,y,r:r*.62};stickPointer=e.pointerId;
+   stick.setPointerCapture(e.pointerId);stick.classList.add('held');dragStick(e);
+ });
+ c.addEventListener('pointercancel',()=>pending=null);
+ c.addEventListener('pointerup',e=>{
+   if(pending?.id!==e.pointerId)return;
+   pending=null;mapPress(e);
+ });
  stick.onpointermove=dragStick;
  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
    if(e.pointerId===stickPointer)releaseStick();

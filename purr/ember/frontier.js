@@ -95,15 +95,30 @@ function previousLife(){
  g.beginPath();g.ellipse(2,-66,14,4,-.14,0,7);g.stroke();g.restore();
 }
 function runBeast(slot,size,phase,attack,alert){
+ if(slot===13||slot===14){
+   const cats=sheet('mid_felines');if(!cats)return false;
+   const beat=reduced?3:attack>0?Math.round(4+3*attack):phase<1?(Math.floor(phase*16)+4)%8:alert?4:3;
+   const index=beat+(slot===14?8:0);
+   // Align toes to ground through compression and extension.
+   const ground=[226,255,262,261,570,565,564,525,828,849,865,861,1183,1173,1172,1134][index];
+   const scale=size/313.5;
+   g.drawImage(cats,index%4*192,Math.floor(index/4)*192,192,192,-size/2,2-(ground-Math.floor(index/4)*313.5)*scale,size,size);
+   return true;
+ }
  const img=sheet('strides');
  if(!img)return false;
  const row=({8:0,9:1,10:2,11:3})[slot];if(row===undefined)return false;
  const moving=phase<1&&!reduced;
- const frame=reduced?1:attack>.25?0:moving?Math.floor(phase*12)%4:alert?2:3;
+ const beat=reduced?2:attack>0?Math.round(6+2*attack)%8:moving?Math.floor(phase*16)%8:alert?5:6;
+ const frame=beat>>1;
  // Rows in the illustration have different baselines, especially the boar.
  const left=[0,325,632,947,1254],top=[62,340,692,962],base=[263,569,886,1197];
  const h=base[row]-top[row],w=left[frame+1]-left[frame];
  const height=size*h/310;
+ if(beat%2&&sheet('mid_strides')){
+   g.drawImage(sheet('mid_strides'),frame*144,row*144,144,144,-size*.5,3-height,size,height);
+   return true;
+ }
  g.drawImage(img,left[frame]+2,top[row],w-4,h,-size*.5,3-height,size,height);
  return true;
 }

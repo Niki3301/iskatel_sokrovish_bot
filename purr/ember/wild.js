@@ -50,7 +50,7 @@ function wildChange(a,old,v){
      apparitionAt=now;packMotionUntil=now+1350;
      sample('memory_fragment');if(!m.opener)streakNotice('Оглушение +'+hit.apparition+' с');
    }
-   const [x,y]=iso(v.x,v.y);
+   const [x,y]=iso(exactX(v),exactY(v));
    if(k==='rescue'){
      reaction={x,y,at:now,zone:v.region,protectedHit:true,text:'Пушок спас тебя!'};
      petJoy=now+1450;sample('heal');return;
@@ -104,7 +104,7 @@ function drawWild(o,x,y){
    x+=(Math.abs(x-px)>4?Math.sign(x-px):sign)*gap;
  }
  const dir=m.mode==='roam'&&o.dir?o.dir:px<x?1:-1;
- const gait=t<1?Math.sin(t*Math.PI*6):0;
+ const gait=t<1?Math.sin(t*Math.PI*4):0;
  const size=(m.opener?78:55)+Math.min(16,m.max*.11)+(m.elite?10:0);
  g.save();
  if(!m.hp)g.globalAlpha=Math.max(0,1-age/390);
@@ -136,12 +136,12 @@ function drawWild(o,x,y){
    }
  }
  if(!reduced)g.scale(1,1+Math.sin(clock/310+m.slot)*.021);
- if(m.mode==='lunge'&&wave&&!reduced){g.save();g.scale(-1,1);clawFan(wave);g.restore()}
+ if(rush&&wave&&!reduced){g.save();g.scale(-1,1);clawFan(wave);g.restore()}
  if(m.elite)bossHalo(size,charging);
  if(m.shade&&m.elite&&sheet('monsters')){
    sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
  }else if(!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
- if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)&&![8,9,10,11].includes(m.slot)){
+ if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)&&![8,9,10,11,13,14].includes(m.slot)){
    // Eye positions within the non-uniform creature atlas.
    const [u,v]=jawPoints[m.slot]||jawPoints[8];
    const lit=charging||m.elite;
@@ -197,6 +197,17 @@ function actionFX(size){
  }
  if(age<0||age>380)return;
  const t=age/380;
+ if(quality!=='low'&&t>.24){
+   const f=(t-.24)/.76;
+   g.save();g.translate(size*.42,-size*.39);g.globalAlpha=(1-f)**2;g.lineCap='round';
+   for(let i=0;i<9;i++){
+     const a=i*2.4,r=(10+i%4*6)*Math.sqrt(f);
+     g.strokeStyle=i%2?'#fff7b5':'#ff9643';g.lineWidth=1.6;
+     g.beginPath();g.moveTo(Math.cos(a)*r,Math.sin(a)*r+8*f*f);
+     g.lineTo(Math.cos(a)*(r+6),Math.sin(a)*(r+6)+8*f*f);g.stroke();
+   }
+   g.restore();
+ }
  g.save();g.translate(4,-size*.36);g.rotate(-1.2+t*2.2);
  g.globalAlpha=Math.sin(Math.PI*t);
  for(let i=0;i<3;i++){

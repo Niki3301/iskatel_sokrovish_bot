@@ -38,7 +38,7 @@ def raid_view():
         raid.update(hp=RAID_HP,round=raid['round']+1,ready=0,contributors={})
     return dict(hp=raid['hp'],max_hp=RAID_HP,round=raid['round'],participants=len(raid['contributors']),ready=raid['ready'])
 def public_player(t,s):
-    return dict(id=s['public_id'],name=s['name'],x=s['x'],y=s['y'],region=s['region'],level=1+s['xp']//30,hp=s['hp'])
+    return dict(id=s['public_id'],name=s['name'],x=s['x']+s.get('sx',0)/1000,y=s['y']+s.get('sy',0)/1000,region=s['region'],level=1+s['xp']//30,hp=s['hp'])
 def touch(t,s):
     with lock:
         now=time.monotonic()
@@ -421,10 +421,17 @@ def act(s,a,conn=None):
         else:s['xp']+=45;s['coins']+=18;s['inventory'].append('Лунный клык');s['events'].append('Лунный волк побеждён.')
     elif k=='move':
         dx,dy=a.get('dx'),a.get('dy')
-        if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
-        if terrain.blocked(s['region'],x+dx,y+dy):raise ValueError()
-        if max(abs(x+dx),abs(y+dy))>frontier.EDGE:raise ValueError()
-        s['x']=x+dx;s['y']=y+dy
+        if a.get('analog') is True:
+            distance=terrain.glide(s,dx,dy)
+            total=s.get('pace',0)+distance
+            s['pace']=total%1000
+            if total<1000:k='drift'
+        else:
+            s.update(sx=0,sy=0)
+            if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
+            if terrain.blocked(s['region'],x+dx,y+dy):raise ValueError()
+            if max(abs(x+dx),abs(y+dy))>frontier.EDGE:raise ValueError()
+            s['x']=x+dx;s['y']=y+dy
         frontier.step(s)
     elif k=='choice' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
         v=a.get('value')
@@ -453,8 +460,10 @@ def act(s,a,conn=None):
         s['events'].append('Ты пришёл в себя у костра.')
     elif k=='rest' and abs(x)+abs(y)<=1:s['hp']=100;s['energy']=100
     else:raise ValueError()
-    if (k=='move' or s['region']!=old['region'] or not s['hp']) and s['embers']['lane'] is not None:
+    if (k in ('move','drift') or s['region']!=old['region'] or not s['hp']) and s['embers']['lane'] is not None:
         s['embers'].update(lane=None,step=0)
+    if k not in ('move','drift') and (s['region']!=old['region'] or (x,y)!=(s['x'],s['y']) or k=='return_home'):
+        s.update(sx=0,sy=0)
     realm.after(s,a,old)
     if k=='attack':
         s['guard']=int(old.get('technique')=='lord')
@@ -488,7 +497,7 @@ def act(s,a,conn=None):
     hunt.after(s,k,old,paths)
     siege.check(s)
     if k=='move':siege.start(s)
-    deeds.mark(s,a)
+    if k!='drift':deeds.mark(s,a)
     score=s['hunts']['stats'].get('waves',0)-waves_before+int(s['daily']['resolve']>resolved)
     if k=='village':score+=dict(discover=5,build=3,collect=2,harvest=1).get(a.get('op'),0)
     banners.contribute(conn,s,score)
@@ -588,7 +597,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.50.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.51.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

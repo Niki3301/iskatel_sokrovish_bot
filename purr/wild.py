@@ -84,12 +84,12 @@ def track(s,k,old):
     if k in ('rescue','guide','valley_pass','echo_pact'):s['daily']['resolve']+=1
     if s.get('wild_zone')!=s['region']:init(s)
     s['nature']=identity(s)
-    if s.get('first_night')=='danger' and (k in ('move','ember_start','moon_start','rest') or not s['hp']):
-        night.resolve(s,'fall' if not s['hp'] else 'flee' if k=='move' else 'ward')
+    if s.get('first_night')=='danger' and (k in ('move','drift','ember_start','moon_start','rest') or not s['hp']):
+        night.resolve(s,'fall' if not s['hp'] else 'flee' if k in ('move','drift') else 'ward')
         for i,m in enumerate(s['pack']):
             if m.get('opener'):s['pack'][i]=spawn(0,i)
     if k in ('rest','return_home') or old['region']!=s['region']:s['pursuit']=0
-    if k=='move':
+    if k in ('move','drift'):
         if max(abs(s['x']),abs(s['y']))>8 and not s['hunts']['run'] and len(s['pack'])==len(SPAWNS):
             occupied={(m['x'],m['y']) for m in s['pack'] if m['hp']}|{(s['x'],s['y'])}
             for i,point in enumerate(frontier.RANGERS,len(SPAWNS)):

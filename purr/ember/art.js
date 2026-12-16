@@ -4,7 +4,7 @@ function sheet(id){
    const img=new Image();
    img.decoding='async';
    img.onload=()=>{dirty=true;if(id==='scenery')shoreline=null;if(['scenery','meadow','biomes'].includes(id))terrainRegion=''};
-   img.src='ember/'+id+'.webp';art.set(id,img);
+   img.src=id.startsWith('mid_')?halfFrames[id.slice(4)]:'ember/'+id+'.webp';art.set(id,img);
  }
  const image=art.get(id);
  return image.complete&&image.naturalWidth?image:null;
@@ -37,21 +37,26 @@ function sceneArt(o,x,y,v){
    }
    mark(o,x,y);return true;
  }
- let slot=0,id='actors',size=55,dir=1,dy=0,dx=0;
+ let halfway=false,slot=0,id='actors',size=55,dir=1,dy=0,dx=0;
  const age=clock-attackAt,hit=clock-enemyHurtAt,life=clock-hurtAt;
  if(o.player||o.remote){
    id='hero';dir=o.player?v.dir:1;
    size=o.player?58+evolution(s).stage*3+(s.bell?.forms||0)*3:53;
    if(o.player&&!reduced){
      if(age>=0&&age<320){
-       slot=12+Math.floor(age/80);dx=dir*Math.sin(age/320*Math.PI)*13;
-     }else if(walk){
-       const phase=Math.min(.999,Math.max(0,(clock-walk.at)/STEP_MS));
-       slot=4+Math.floor(phase*8);
-     }else slot=[0,0,1,1,1,2,3,3,0,0,0,0][Math.floor(clock/150)%12];
+       const f=Math.floor(age/40);slot=12+(f>>1);halfway=!!(f%2);
+       const u=age/320,thrust=u<.2?-4*Math.sin(u*5*Math.PI):18*Math.sin(Math.PI*Math.pow((u-.2)/.8,.65));
+       dx=dir*thrust;dy=-Math.max(0,thrust)*.26;
+     }else if(walk||running){
+       const f=Math.floor((walk?Math.max(0,clock-walk.at):gaitTime)*16/STEP_MS)%16;
+       slot=4+(f>>1);halfway=!!(f%2);
+     }else{
+       const f=[0,0,0,1,2,2,2,2,2,2,3,4,5,6,6,7,0,0,0,0][Math.floor(clock/88)%20];
+       slot=f>>1;halfway=!!(f%2);
+     }
      if(life>=0&&life<170)slot=2;
-     else if(!walk&&age>320&&nearestWild()&&!packSafe(s)){
-       slot=1;
+     else if(!walk&&!running&&age>320&&nearestWild()&&!packSafe(s)){
+       slot=1;halfway=false;
        dir=nearestWild().x-nearestWild().y>=s.x-s.y?1:-1;
        dy=1.5+Math.sin(clock/132)*.8;
      }
@@ -96,8 +101,8 @@ function sceneArt(o,x,y,v){
    const t=clock-dodgeAt;
    if(t>=0&&t<320)g.rotate(-.40*Math.sin(t*Math.PI/320));
    if(life>=0&&life<180)g.rotate(-.08*Math.sin(life/180*Math.PI));
-   else if(!walk&&clock-guardAt<360)g.scale(1.06,.87);
-   if(walk)g.translate(0,-2.7*Math.abs(Math.sin((clock-walk.at)*Math.PI*2/STEP_MS)));
+   else if(!walk&&!running&&clock-guardAt<360)g.scale(1.06,.87);
+   if(walk||running)g.translate(0,-1.7*Math.abs(Math.sin((walk?clock-walk.at:gaitTime)*Math.PI*2/STEP_MS)));
  }
 
  if(o.wolf&&o.enemy===hitTarget&&!reduced&&reaction&&hit>160&&hit<380){
@@ -108,7 +113,9 @@ function sceneArt(o,x,y,v){
    bossHalo(size,alert);
    if(!reduced){const breath=Math.sin(clock*.003+slot);g.rotate(alert?-.13*Math.sin(Math.PI*hit/450):.023*breath);g.scale(1-.018*breath,1+.04*breath)}
  }
- if(!(o.wolf&&id==='actors'&&runBeast(slot,size*1.14,1,hitTarget===o.enemy&&hit>=0&&hit<280?1:0,false)))sprite(g,id,slot,0,0,size);
+ if(halfway&&life>=170&&sheet('mid_hero')){
+   g.drawImage(sheet('mid_hero'),slot%4*144,Math.floor(slot/4)*144,144,144,-size*.5,-size*.89,size,size);
+ }else if(!(o.wolf&&id==='actors'&&runBeast(slot,size*1.14,1,hitTarget===o.enemy&&hit>=0&&hit<360?Math.sin(hit*Math.PI/360):0,false)))sprite(g,id,slot,0,0,size);
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}

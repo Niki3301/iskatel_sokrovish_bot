@@ -40,11 +40,12 @@ def run():
             page.keyboard.down('d')
             page.wait_for_timeout(48)
         page.keyboard.up('d')
+        page.wait_for_function('()=>!driving&&!busy',timeout=3000)
         page.wait_for_timeout(540)
         print('Step times and position',page.evaluate('[steps.map(x=>Math.round(x-steps[0])),s.x,visual.x,!!walk]'))
         print('Paint calls',page.evaluate('timings.length'))
         print('Errors',errors)
-        assert page.evaluate('steps.length>=2&&steps.every((v,i)=>!i||v-steps[i-1]>=350)&&s.x===steps.length&&s.x===visual.x&&!walk')
+        assert page.evaluate('steps.length>=2&&steps.every((v,i)=>!i||v-steps[i-1]>=350)&&visual.x>0&&Math.abs(visual.x+visual.y)<.01&&Math.hypot(visual.x,visual.y)<=steps.length+.001&&visual.x===exactX(s)&&visual.y===exactY(s)&&!walk')
         assert page.evaluate('land===terrain&&repaintCount===0')
         assert not errors
         br.close();http.shutdown()
