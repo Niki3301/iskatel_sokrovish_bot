@@ -107,6 +107,7 @@ function drawWild(o,x,y){
  const size=(m.opener?78:55)+Math.min(16,m.max*.11)+(m.elite?10:0);
  g.save();
  if(!m.hp)g.globalAlpha=Math.max(0,1-age/390);
+ if(s.watch?.raid?.ids.includes(m.id)){ellipse(x,y,21,8,"#ff572a66");drawFlare(x,y-48)}
  if(charging){
    g.lineWidth=1.5;g.strokeStyle='#ff825b';g.fillStyle='#ff422428';
    g.beginPath();g.ellipse(x,y,25,10,0,0,7);g.fill();g.stroke();
@@ -135,6 +136,7 @@ function drawWild(o,x,y){
  }
  if(!reduced)g.scale(1,1+Math.sin(clock/310+m.slot)*.021);
  if(m.mode==='lunge'&&wave&&!reduced){g.save();g.scale(-1,1);clawFan(wave);g.restore()}
+ if(m.elite)bossHalo(size,charging);
  if(m.shade&&m.elite&&sheet('monsters')){
    sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
  }else if(!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);

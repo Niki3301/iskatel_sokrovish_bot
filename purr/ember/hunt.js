@@ -11,7 +11,7 @@ function huntPanel(){
  if(!h||practice||!s.honors)return;
  const i=h.chapter,ch=s.honors.chapters[i];
  const ready=ch&&h.stats[ch[2]]>=ch[3]||s.honors.medals.some(([key,n],idx)=>h.stats[key]>=n&&!h.medals.includes(idx));
- button.classList.toggle('earned',!!ready);
+ button.classList.toggle('earned',!!ready||!!s.watch?.raid);
  $('huntName').textContent=run?run.wave+(run.endless?' ∞':'/3'):'Охота';
  if(run){
    $('huntWave').textContent='Волна '+run.wave+(run.endless?' · ':'/3 · ')+s.pack.filter(m=>m.hp).length+' живых';
@@ -20,6 +20,7 @@ function huntPanel(){
  }
 }
 function huntFeedback(a,old,v){
+ watchFeedback(old,v);
  const prior=old.hunts?.run,next=v.hunts?.run;
  if(v.daily.resolve>old.daily.resolve||v.hunts?.stats.shades>(old.hunts?.stats.shades||0))petJoy=performance.now()+890;
  if(['hunt_reward','deed','order'].includes(a.kind)){
@@ -40,6 +41,7 @@ function drawHuntBook(v=s){
  const body=$('huntBody');body.replaceChildren();
  travelTabs(v);
  if(fieldPage!=='Охота'){paintVillage(body,v);return}
+ if(!h.run&&v.watch?.raid)watchMenu(body,v);
  const intro=info(body,'','div');intro.className='huntIntro';
  const run=h.run;
  if(run?.options?.length){riftChoice(intro,h);return}

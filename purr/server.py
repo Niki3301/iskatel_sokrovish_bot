@@ -1,4 +1,4 @@
-import frontier
+import siege,frontier
 import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths
 import wild, billing, night, terrain
 import exchange, caravan
@@ -78,6 +78,7 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
+    siege.init(s)
     frontier.init(s)
     return hearth.init(hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))))
 def act(s,a,conn=None):
@@ -110,6 +111,7 @@ def act(s,a,conn=None):
     elif k=='deed':deeds.claim(s,a)
     elif k=='depth_event':depths.decide(s,a)
     elif k=='depth':depths.move(s,a)
+    elif k=='reinforce':siege.reinforce(s,a)
     elif k=='village':hearth.run(s,a)
     elif k in ('hunt_start','hunt_stop','hunt_reward','hunt_pick'):
         paths=wild.pursuit(s['region'],(x,y)) if k in ('hunt_start','hunt_pick') and not wild.safe(s['region'],x,y) else None
@@ -484,6 +486,8 @@ def act(s,a,conn=None):
     if s['hunts']['run'] and not wild.safe(s['region'],s['x'],s['y']):
         paths=wild.pursuit(s['region'],(s['x'],s['y']))
     hunt.after(s,k,old,paths)
+    siege.check(s)
+    if k=='move':siege.start(s)
     deeds.mark(s,a)
     score=s['hunts']['stats'].get('waves',0)-waves_before+int(s['daily']['resolve']>resolved)
     if k=='village':score+=dict(discover=5,build=3,collect=2,harvest=1).get(a.get('op'),0)
@@ -584,7 +588,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.48.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.49.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

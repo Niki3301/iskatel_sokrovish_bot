@@ -186,12 +186,12 @@ function weather(){
  g.fillStyle='rgba(20,27,83,'+(.18*night)+')';
  g.fillRect(camera.x-c.width/(2*camera.k),camera.y-c.height/(2*camera.k),c.width/camera.k,c.height/camera.k);
  const rainy=['forest','valley','cradle','city'].includes(s.region)&&Math.floor(Date.now()/180000)%3===1;
- glade(night,rainy);
+ glade(night,rainy);valleyMist(night,rainy);
  if(quality==='low'||reduced)return;
  if(rainy){
    g.beginPath();g.strokeStyle='#cbe9ff7a';g.lineWidth=.85;
    for(let i=0;i<60;i++){
-     let x=(i*67+clock*.065)%920,y=(i*89+clock*.29)%600;g.moveTo(x,y);g.lineTo(x-3,y-10);
+     let x=camera.x-460+(i*67+clock*.065)%920,y=camera.y-300+(i*89+clock*.29)%600;g.moveTo(x,y);g.lineTo(x-3,y-10);
    }
    g.stroke();
  }

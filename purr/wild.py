@@ -1,6 +1,6 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time
-import frontier,letters,realm,night,terrain,hunt
+import siege,frontier,letters,realm,night,terrain,hunt
 from functools import lru_cache
 
 PACKS=(
@@ -157,6 +157,11 @@ def advance(s,now):
         d=distance(s,m)
         opening=m.get('opener') and night.active(s)
         if m.get('opener') and not opening:continue
+        raid=s['watch']['raid'] if not s['hunts']['run'] else None
+        raiding=raid and m['id'] in raid['ids'] and (shield or d>1)
+        if raiding and abs(m['x'])+abs(m['y'])<=2 and m.get('stun',0)<=now:
+            siege.fight(s,m,now)
+            continue
         if (not shield or opening) and d<=1 and not attacker and m.get('stun',0)<=now:
             attacker=m
             if not m['strike'] or now-m['strike']>4:
@@ -182,13 +187,15 @@ def advance(s,now):
         if called:m['called']-=1
         chase=bool(m.get("shade")) or not shield and d<=radius+(4 if called else 0) and (called or not attacker)
         m['mode']='chase' if chase else 'roam'
-        if not chase and secrets.randbelow(5)==0:continue
+        if not chase and not raiding and secrets.randbelow(5)==0:continue
         if chase and distances is None:distances=pursuit(z,(s['x'],s['y']))
+        if raiding:
+            chase=True;m['mode']='chase'
         moves=[]
         for dx,dy in DIRECTIONS:
             x,y=m['x']+dx,m['y']+dy
             if max(abs(x),abs(y))>frontier.EDGE or terrain.blocked(z,x,y) or (x,y) in occupied or (x,y)==(s['x'],s['y']) or safe(z,x,y):continue
-            moves.append((distances.get((x,y),999) if chase else 0,x,y))
+            moves.append((min(pursuit(z,goal).get((x,y),999) for goal in ((1,0),(-1,0),(0,1),(0,-1))) if raiding else distances.get((x,y),999) if chase else 0,x,y))
         if not moves:continue
         _,x,y=min(moves) if chase else secrets.choice(moves)
         occupied.discard((m['x'],m['y']));occupied.add((x,y))
