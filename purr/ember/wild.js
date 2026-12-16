@@ -37,6 +37,10 @@ function wildChange(a,old,v){
    if(!m)return;
    impact={...hit,at:now};const k=hit.kind;
    const [x,y]=iso(v.x,v.y);
+   if(k==='rescue'){
+     reaction={x,y,at:now,zone:v.region,protectedHit:true,text:'Пушок спас тебя!'};
+     petJoy=now+1450;sample('heal');return;
+   }
    if(k==='dodge')dodgeAt=now;
    if(k==='block')guardAt=now;
    if(k==='hit')hurtAt=now;
@@ -141,7 +145,7 @@ function drawWild(o,x,y){
    g.save();g.fillStyle='#abffea';g.font='bold 14px system-ui';g.fillText('−'+secondary[1],x-8,y-42-(clock-impact.at)/30);g.restore();
  }
  if(age>=0&&age<680&&impact.kind!=='hit'){
-   const words={parry:'Блок',evade:'Уворот',spare:'Свобода',dodge:'Промах'};
+   const words={rescue:'Оглушён',parry:'Блок',evade:'Уворот',spare:'Свобода',dodge:'Промах'};
    g.save();g.font='bold 13px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#191723';g.fillStyle='#ffe9a6';
    const label=words[impact.kind]||(impact.critical?'Крит! ':impact.combo===3?'Серия ×3  ':'')+'−'+impact.damage;
    g.strokeText(label,x,y-32-age/21);g.fillText(label,x,y-32-age/21);g.restore();

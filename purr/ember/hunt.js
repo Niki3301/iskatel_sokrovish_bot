@@ -64,6 +64,10 @@ function drawHuntBook(v=s){
    regionButton(r,'Авто ∞',()=>launchHunt(true,'rift'));
  }
  if(!v.camp?.bonded)info(intro,'За две тени откроется шмель Пушок в разделе «Спутники».','small');
+ if(!run&&v.camp?.mail&&v.village.choices[v.region]!==undefined){
+   const m=v.camp.mail;
+   regionButton(intro,'Лунная почта · '+(m.stage==='carry'?'К костру':m.stage==='trail'?'Новое письмо':m.finished+'/12'),()=>fieldMenu('Письмо'),'postLink');
+ }
  if(h.report&&!run)info(intro,h.report,'small');
  info(body,'Колокольчик · '+h.chapter+'/'+chapters.length,'h3');
  const ch=chapters[h.chapter];

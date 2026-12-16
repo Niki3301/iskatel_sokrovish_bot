@@ -58,6 +58,36 @@ function paintVillage(root,v){
  if(v.hunts.run||v.first_night==='danger'||v.bell.battle||v.echo||!v.hp||v.moon||v.embers.lane!==null){
    p('Сначала вернись к мирному исследованию карты.');return;
  }
+ if(fieldPage==='Письмо'&&c.mail){
+   const m=c.mail;
+   box.classList.add('moonPost');
+   miniature(box,fluff);
+   tip('Лунная почта · '+m.finished+'/12');
+   title(c.tale[0]);
+   p(c.tale[2+d.choices[z]]);p(m.line);
+   if(m.stage==='trail'){
+     if(closeTo(...m.spot))doIt('Прочитать письмо','read');
+     else regionButton(box,'К бирюзовому огоньку',()=>trailTo(...m.spot),'huntGold');
+   }else if(m.stage==='carry'){
+     if(!atHome)regionButton(box,'Доставить к костру',()=>trailTo(0,0),'huntGold');
+     else{
+       tip('Выбери получателя. За доставку +20 опыта. Изменить решение нельзя.');
+       doIt('Жителям · +2 доверия','deliver',{dest:'home'});
+       tip('+3 припаса, +1 репутация'+(m.garden<3?' и ещё 1 припас за каждый сбор сада.' :'.'));
+       doIt('Пушку · +5 дружбы','deliver',{dest:'bee'},!!d.trip);
+       tip(d.trip?'Дождись возвращения Пушка.':m.shield<3?'При смертельном ударе стаи Пушок спасёт тебя с '+(m.shield+1)*10+' HP. Раз в 3 минуты вне забегов.':'Защита уже на максимуме.');
+     }
+   }else{
+     tip('Доставлено · '+(m.stage==='home'?c.host:'Пушок'));
+     regionButton(box,'К следующей тайне',()=>fieldMenu('Тайна'));
+   }
+   info(root,'Доставленные письма','h3');
+   for(const [name,line] of c.delivered){
+     const row=info(root,'','section');info(row,name,'strong');info(row,line,'p');
+   }
+   if(!m.finished)info(root,'Здесь останутся ответы на твои письма.','p');
+   return;
+ }
  if(fieldPage==='Тайна'){
    box.append(portrait(realm.people.find(n=>n.zone===z).id));
    title(c.tale[0]);tip(c.host+' · доверие '+c.trust+' · находки '+Object.keys(d.choices).length+'/12');
@@ -73,6 +103,7 @@ function paintVillage(root,v){
      }
    }else{
      p(c.tale[2+choice]);tip('Пушок теперь доступен в магазине спутников.');
+     if(c.mail)regionButton(box,'Лунная почта',()=>fieldMenu('Письмо'),'huntGold');
      regionButton(box,'К поселению',()=>fieldMenu('Дом'));
    }
    if(choice!==undefined){
@@ -91,6 +122,11 @@ function paintVillage(root,v){
    tip('Дружба '+d.bond+' · рыба '+(v.stock.fish||0));
    const bar=info(box,'','progress');bar.max=c.form===1?10:30;bar.value=d.bond;
    p(c.form===3?'Высшая форма.':('Следующая форма при '+bar.max+' очках. Находки, волны, кормление и вылазки укрепляют дружбу.'));
+   if(c.mail?.shield){
+     const left=Math.max(0,d.rescueAt-c.now);
+     tip('Защита · '+c.mail.shield*10+' HP · '+(d.trip?'Пушок в пути':left?'через '+left+' с':'готова'));
+     tip('Пушок спасает от смертельного удара стаи раз в 3 минуты вне забегов. Облик спутника можно менять.');
+   }else if(c.mail)tip('Доставь Пушку письмо через «Тайну», чтобы открыть защиту.');
    if(!c.bonded){tip('Раскрой тайну региона или развей две тени.');return}
    if(!d.trip)regionButton(box,lightChoice('pet')===fluff?'Оставить дома':'Взять с собой',()=>{$('huntBook').close();wearLight(fluff)},'huntGold');
    if(!atHome){regionButton(box,'К костру',()=>trailTo(0,0));return}
@@ -118,6 +154,7 @@ function paintVillage(root,v){
  title('Убежище у огня');tip('Припасы '+d.supplies+' · эссенция '+v.essence);
  p(c.material+' ×'+(v.stock[z]||0));tip(d.report);
  if(!atHome){regionButton(box,'Вернуться к костру',()=>trailTo(0,0),'huntGold');return}
+ if(c.mail?.garden)tip('Лунная почта · +'+c.mail.garden+' к урожаю каждые 15 минут');
  if(c.harvest)doIt('Собрать урожай · +'+c.harvest,'harvest');
  if(L.lab)doIt('Сварить зелья ×'+L.lab+' · 1 материал','brew',{},!v.stock[z]);
  if(L.house&&d.choices[z]!==undefined&&!d.friends.includes(z)){
@@ -140,12 +177,14 @@ function paintVillage(root,v){
  }
 }
 function drawDiscovery(){
- if(!s.camp||s.hunts.run||s.village.choices[s.region]!==undefined)return;
- const [x,y]=iso(...s.camp.spot);
+ if(!s.camp||s.hunts.run)return;
+ const mail=s.village.choices[s.region]!==undefined;
+ if(mail&&s.camp.mail?.stage!=='trail')return;
+ const [x,y]=iso(...(mail?s.camp.mail.spot:s.camp.spot));
  g.save();g.translate(x,y);
  const offset=reduced?0:Math.sin(clock*.004)*3;
  ellipse(0,0,14,5,'#ffb42566');
- g.translate(0,-17+offset);g.fillStyle='#ffdc70';g.strokeStyle='#6b3627';g.lineWidth=1.5;
+ g.translate(0,-17+offset);g.fillStyle=mail?'#6cffe1':'#ffdc70';g.strokeStyle='#6b3627';g.lineWidth=1.5;
  g.beginPath();g.moveTo(0,-11);g.lineTo(6,0);g.lineTo(0,9);g.lineTo(-6,0);g.closePath();g.fill();g.stroke();
  ellipse(-1,-3,1.8,3,'#fffce7');g.restore();
 }

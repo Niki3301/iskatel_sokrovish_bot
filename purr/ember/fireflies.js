@@ -75,6 +75,18 @@ function fireflyArt(x,y,dir){
  if(clock>=trialEnd)lightTrial=null;
  const pick=k=>lightTrial&&slotFor(lightTrial)===k?lightTrial:lightChoice(k);
  const pet=s.village?.trip&&pick('pet')===fluff?null:pick('pet'),trail=pick('trail'),t=reduced?0:clock*.005;
+ if(impact?.kind==='rescue'&&clock-impact.at<1350){
+   const a=Math.max(0,clock-impact.at)/1350;
+   g.save();g.translate(x,y-30);g.globalAlpha=Math.min(1,4*(1-a));
+   g.strokeStyle='#ffed93';g.lineWidth=2;
+   g.beginPath();g.arc(0,0,reduced?34:27+a*24,0,Math.PI*2);g.stroke();
+   if(!reduced&&quality!=='low'){
+     g.fillStyle='#fff9bb';
+     for(let j=0;j<9;j++){g.rotate(Math.PI*2/9);g.fillRect(25+25*a,-2,3,4)}
+   }
+   g.translate(0,-39);lightIcon(g,fluff,t*2);g.restore();
+   return;
+ }
  if(!pet&&!trail)return;
  g.save();
  if(trail){

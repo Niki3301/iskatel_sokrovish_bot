@@ -50,3 +50,6 @@
 #huntBody .mineRoom small{margin:4px 0}
 #huntBody .mineRoom button{min-height:38px;padding:3px}
 #huntBody .mineRoom p{font-size:11px}
+#huntBody .moonPost{background:radial-gradient(ellipse at 92% 10%,#35696a88,transparent 58%),linear-gradient(140deg,#17263dec,#142338f5),url(meadow.webp) center/cover;border-color:#95d8c6}
+#huntBody .moonPost p+p{clear:both;border-left:2px solid #deb879;padding:8px 12px;color:#ffe4ae;font:17px/1.45 Georgia,serif;background:#0b152657}
+#huntBook .postLink{width:100%;margin:7px 0;background:linear-gradient(120deg,#13484e,#203352);border:1px solid #74cbb8;color:#baffec}

@@ -1,7 +1,7 @@
 """Settlement and field memories, resolved inside the player transaction."""
 
 import time
-import realm
+import realm, letters
 
 TALES=(
  ('Сад без весны','В дупле спит семечко последней яблони. Лиска просила оставить его для голодной зимы.','У костра уже всходит первый росток.','Дети будут делить последнее яблоко.'),
@@ -26,6 +26,7 @@ SPOTS=((-3,2),(4,-4),(3,4),(-2,-4))
 def init(s):
     s.setdefault('village',dict(rev=0,supplies=4,levels={},choices={},friends=[],bond=0,
         field=0,trip=None,report='Четыре связки припасов уцелели после пожара.'))
+    letters.init(s['village'])
     return s
 
 def site(z):
@@ -35,7 +36,7 @@ def site(z):
 def yield_now(v,now):
     level=v['levels'].get('farm',0)
     ticks=min(32,max(0,now-v['field'])//900) if level else 0
-    return ticks*(level+len(v['friends']))
+    return ticks*(level+len(v['friends'])+letters.garden(v))
 
 def view(s):
     z=s['region'];v=s['village'];now=int(time.time())
@@ -43,7 +44,9 @@ def view(s):
     i=realm.ZONES.index(z)
     memories=[(TALES[realm.ZONES.index(zone)][0],TALES[realm.ZONES.index(zone)][2+choice]) for zone,choice in v['choices'].items()]
     guests=[next(p['name'] for p in realm.PEOPLE if p['zone']==region) for region in v['friends']]
-    return dict(bonded=bonded(s),form=form(s),memories=memories,guests=guests,spot=site(z),tale=TALES[i],host=n['name'],trust=s['ties'].get(str(n['id']),0),
+    delivered=[(TALES[realm.ZONES.index(zone)][0],letters.MAIL[realm.ZONES.index(zone)][3 if dest=='home' else 4])
+               for zone,dest in v['letters'].items() if dest!='carry']
+    return dict(delivered=delivered,mail=letters.view(s),bonded=bonded(s),form=form(s),memories=memories,guests=guests,spot=site(z),tale=TALES[i],host=n['name'],trust=s['ties'].get(str(n['id']),0),
                 material=realm.WORLD['materials'][i],plans=BUILDINGS,now=now,harvest=yield_now(v,now))
 
 def run(s,a):
@@ -66,6 +69,14 @@ def run(s,a):
         place=name
         realm.learn(s,'leave' if choice else 'help')
         report=TALES[realm.ZONES.index(z)][2+choice]
+    elif k in ('read','deliver'):
+        if k=='deliver' and a.get('dest')=='home' and levels.get('farm') and letters.garden(v)<3:
+            accrued=yield_now(v,now)
+        else:accrued=None
+        report=letters.run(s,a,key)
+        if accrued is not None:
+            v['supplies']+=accrued;v['field']=now
+        place=name if a.get('dest')!='bee' else 'Пушок'
     elif not realm.near(s,0,0):raise ValueError()
     elif k=='build':
         b=a.get('building')

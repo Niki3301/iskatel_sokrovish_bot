@@ -1,6 +1,6 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time
-import realm,night,terrain,hunt
+import letters,realm,night,terrain,hunt
 from functools import lru_cache
 
 PACKS=(
@@ -157,8 +157,13 @@ def advance(s,now):
                 run=s['hunts']['run']
                 if run and run.get('endless'):
                     dmg=max(2,dmg+run['wave']//4-3*run['buffs'].get('shell',0)-s['bell']['stats']['guard']//4)
-                s['hp']=max(0,s['hp']-dmg);m.update(mode='lunge',strike=0)
-                pulse(s,m,'hit',dmg)
+                m.update(mode='lunge',strike=0)
+                if letters.rescue(s,dmg,now):
+                    m.update(mode='roam',stun=now+3)
+                    pulse(s,m,'rescue',0)
+                else:
+                    s['hp']=max(0,s['hp']-dmg)
+                    pulse(s,m,'hit',dmg)
                 if not s['hp']:realm.note(s,'ambush',m['name'],'Засада · вернись к костру')
             continue
         m['strike']=0
