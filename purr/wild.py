@@ -1,6 +1,6 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time
-import realm,night
+import realm,night,terrain
 
 PACKS=(
  ('Рыжий клык','Секач','Травяной волк'),
@@ -101,6 +101,17 @@ def settle(s,m,way,now):
     realm.note(s,way,m['name'],text+f' · +{xp} опыта · +{coins} монет',{'foe':m['id']},xp=xp,coins=coins)
 def pulse(s,m,kind,damage):
     s['wild_hit']=dict(id=secrets.token_hex(5),foe=m['id'],kind=kind,damage=damage)
+def pursuit(z,goal):
+    queue=[goal]
+    distances={goal:0}
+    for point in queue:
+        for i,j in DIRECTIONS:
+            x,y=point[0]+i,point[1]+j
+            if (x,y) in distances or max(abs(x),abs(y))>8 or terrain.blocked(z,x,y) or safe(z,x,y):continue
+            distances[x,y]=distances[point]+1
+            queue.append((x,y))
+    return distances
+
 def advance(s,now):
     if now<s['wild_at'] or not s['hp'] or s['echo'] or s.get('moon') or s['embers']['lane'] is not None:return
     s['wild_at']=now+1.45-night.threat(s)*.1
@@ -108,6 +119,7 @@ def advance(s,now):
     shield=safe(z,s['x'],s['y'])
     radius=3+night.threat(s)//2+(idx>=3)+(s['renown'].get(z,0)<0)-(identity(s)=='warden')
     occupied={(m['x'],m['y']) for m in s['pack'] if m['hp']}
+    distances=None
     attacker=None
     for i,m in enumerate(s['pack']):
         if not m['hp']:
@@ -136,11 +148,12 @@ def advance(s,now):
         chase=not shield and d<=radius+(4 if called else 0) and (called or not attacker)
         m['mode']='chase' if chase else 'roam'
         if not chase and secrets.randbelow(5)==0:continue
+        if chase and distances is None:distances=pursuit(z,(s['x'],s['y']))
         moves=[]
         for dx,dy in DIRECTIONS:
             x,y=m['x']+dx,m['y']+dy
-            if max(abs(x),abs(y))>8 or (x,y) in occupied or (x,y)==(s['x'],s['y']) or safe(z,x,y):continue
-            moves.append((abs(s['x']-x)+abs(s['y']-y),x,y))
+            if max(abs(x),abs(y))>8 or terrain.blocked(z,x,y) or (x,y) in occupied or (x,y)==(s['x'],s['y']) or safe(z,x,y):continue
+            moves.append((distances.get((x,y),999) if chase else 0,x,y))
         if not moves:continue
         _,x,y=min(moves) if chase else secrets.choice(moves)
         occupied.discard((m['x'],m['y']));occupied.add((x,y))

@@ -10,10 +10,19 @@ class Campaign(unittest.TestCase):
         server.act(self.s,dict(kind=kind,**args))
 
     def go(self,x,y):
-        for axis,end in [('x',x),('y',y)]:
-            while self.s[axis]!=end:
-                self.act('move',dx=(1 if x>self.s['x'] else -1) if axis=='x' else 0,
-                         dy=(1 if y>self.s['y'] else -1) if axis=='y' else 0)
+        import terrain
+        queue=[(self.s['x'],self.s['y'],[])]
+        seen=set()
+        for u,v,steps in queue:
+            if (u,v)==(x,y):
+                for dx,dy in steps:self.act('move',dx=dx,dy=dy)
+                return
+            if (u,v) in seen:continue
+            seen.add((u,v))
+            for i,j in ((1,0),(-1,0),(0,1),(0,-1)):
+                if max(abs(u+i),abs(v+j))<=8 and not terrain.blocked(self.s['region'],u+i,v+j):
+                    queue.append((u+i,v+j,steps+[(i,j)]))
+        self.fail((x,y))
 
     def fight(self,x,y,enemy,guard=None):
         for _ in range(60):

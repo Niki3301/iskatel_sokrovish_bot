@@ -182,3 +182,56 @@ body.panel :is(#combatPad,#storyPad),#scene.defending :is(#combatPad,#storyPad){
 #storyPad .strike svg{height:33%}
 #scene:has(#combatPad:not([hidden])) #dialogue{display:none}
 #play:has(#danger:not([hidden])) #interact .combat{display:none}
+
+#shortcuts{position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--ad) + max(5px,env(safe-area-inset-bottom)));
+ display:grid;grid-template-columns:repeat(4,1fr);width:min(344px,97%);padding:3px;gap:2px;
+ border:1px solid #dcb36e;border-radius:20px;background:linear-gradient(#243c48f7,#0d1926fa);box-shadow:0 3px 12px #020e1b99}
+#shortcuts button{display:grid;place-items:center;gap:2px;padding:4px 0;min-width:0;height:50px;
+ font:700 clamp(10px,2.95vw,12px) system-ui;color:#fff4d8;border:0;border-radius:15px;box-shadow:none;background:linear-gradient(#ffffff0e,#ffffff03)}
+#shortcuts button:is(:hover,:focus-visible,:active){background:#90704475}
+#shortcuts svg{width:24px;height:24px;stroke:var(--ink,#89ecdf);fill:color-mix(in srgb,var(--ink,#89ecdf) 22%,transparent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#openChat{--ink:#89ecdf}#powerUp{--ink:#ffb778}#openPrefs{--ink:#b6ceff}#openShop{--ink:#ffda74}
+body:is(.panel,.practice) #shortcuts,#scene.defending #shortcuts,body:has(#melody:not([hidden])) #shortcuts,
+#scene:has(:is(#combatPad,#storyPad):not([hidden])) #shortcuts{display:none}
+#scene:has(#shortcuts) #msg{bottom:calc(var(--dock) + 60px)}
+@media(max-width:680px){
+ #scene:not(:has(:is(#combatPad,#storyPad):not([hidden]))) #raidAction{bottom:calc(var(--dock) + 60px + env(safe-area-inset-bottom))}
+}
+@media(max-width:680px){
+ body:is([data-stick=auto],[data-stick=on]) #shortcuts{left:auto;right:5px;transform:none;width:min(344px,100% - var(--pad) - 25px)}
+ #shortcuts button{font-size:clamp(9px,2.7vw,12px);padding-inline:0;letter-spacing:-.25px}
+ #dialogue:not([hidden]){bottom:calc(var(--dock) + 60px);max-height:clamp(76px,17dvh,132px);overflow-y:auto}
+}
+@media(min-width:681px){
+ #dialogue:not([hidden]){bottom:calc(var(--dock) + 60px)}
+}
+@media(max-height:460px){
+ #shortcuts{width:min(290px,52%);left:51%}
+ #shortcuts button{height:44px;font-size:10px}
+ #shortcuts svg{height:20px}
+}
+#quickChat{width:min(420px,94vw);max-height:calc(96dvh - var(--ad));margin:auto auto calc(var(--ad) + 10px);padding:14px;border:1px solid #dfb871;border-radius:20px;color:#ffe4ad;background:linear-gradient(140deg,#203944,#101927)}
+#quickChat::backdrop{background:#04132366}
+#quickChat>div:first-child{display:flex;align-items:center;justify-content:space-between;font:700 20px Georgia}
+#leaveChat{font-size:21px;width:44px;padding:0}
+#chatRoom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;color:#fff5da}
+#chatRoom>div{grid-column:1/-1;padding:8px 0;font:14px/1.5 system-ui}
+#chatRoom>div:empty:after{content:'В локации пока тихо. Напиши первым!';color:#b4cad3}
+#chatRoom input{width:100%;min-width:0;font-size:16px}
+#chatRoom button{font-size:13px;padding:5px 10px}
+/* Keep the reply visible even when the NPC has a long line. */
+@media(max-width:680px){
+ #dialogue:not([hidden]){padding:6px;max-height:none;bottom:calc(var(--dock) + 60px + env(safe-area-inset-bottom))}
+ #dialogue>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+ #dialogue>div button{grid-area:1/2;margin-right:27px;font-size:11px;max-width:118px;padding:3px 6px;line-height:1.15}
+ #dialogue>div p{grid-column:1/-1;margin:0;max-height:clamp(34px,9dvh,82px);overflow-y:auto;line-height:1.32}
+ #dialogue>div strong{font-size:14px;overflow-wrap:anywhere}
+ #dialogue>button{padding:0;min-width:28px;min-height:32px;top:6px}
+}
+@media(max-width:420px) and (max-height:700px){
+ #dialogue .portrait,#dialogue .villager{display:none}
+}
+@media(max-width:680px) and (min-height:640px){
+ body:not(.panel,.practice):not(:has(#melody:not([hidden]))) #scene:not(.defending):has(:is(#combatPad,#storyPad):not([hidden])) #shortcuts{display:grid}
+ #scene :is(#combatPad,#storyPad){bottom:calc(var(--dock) + 60px + env(safe-area-inset-bottom))}
+}

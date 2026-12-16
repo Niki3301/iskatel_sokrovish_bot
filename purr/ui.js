@@ -29,7 +29,7 @@ function syncRoads(){
 function tab(id){
  if(id!=='play'&&(!s||practice||s.echo||s.embers.lane!==null))return;
  if(id!=='play')releaseKeys();
- if(id==='hero')portraitAt=-Infinity;
+ if(id==='hero'){portraitAt=-Infinity;document.querySelector('[data-pane=summaryPane]').click()}
  $('backMap').hidden=id==='play';
  $('mapLabel').textContent=id==='play'?'Карта':'Мир';
  $('mapLabel').parentElement.title=$('mapLabel').textContent;

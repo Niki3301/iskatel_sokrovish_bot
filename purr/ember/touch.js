@@ -17,7 +17,7 @@ function stickStep(){
  const choices=sectors[sector];
  for(let i=0;i<choices.length;i++){
    const step=choices[alternate++%choices.length];
-   if(Math.abs(s.x+step[0])<=8&&Math.abs(s.y+step[1])<=8)return step;
+   if(Math.abs(s.x+step[0])<=8&&Math.abs(s.y+step[1])<=8&&!solid(s.region,s.x+step[0],s.y+step[1]))return step;
  }
  // Keep capture at a boundary so the player can turn without lifting a finger.
  keys.delete('Stick');
@@ -137,4 +137,97 @@ function shoals(){
    g.beginPath();g.ellipse(x,y,6+age*18,2+age*6,0,.2,2.6);g.stroke();
  }
  g.restore();
+}
+
+function setupShortcuts(){
+ const dialog=$('quickChat'),room=$('chatRoom'),notice=$('chatNotice');
+ const anchor=document.createComment('location chat');
+ messages.before(anchor);
+ chatInput.setAttribute('aria-label','Сообщение в локацию');
+ $('leaveChat').onclick=()=>dialog.close();
+ dialog.onclose=()=>anchor.after(messages,chatInput,send);
+ send.onclick=async()=>{
+   const text=chatInput.value.trim();
+   if(!text||send.disabled)return;
+   send.disabled=true;notice.textContent='';
+   try{
+     if(!await act({kind:'chat',text})){
+       notice.textContent='Подожди пару секунд и отправь ещё раз';
+       return;
+     }
+     if(chatInput.value.trim()===text)chatInput.value='';
+     if(dialog.open)dialog.close();
+     pollWorld();
+   }finally{send.disabled=false}
+ };
+ $('shortcuts').onclick=async e=>{
+   const button=e.target.closest('button');
+   if(!button||!s||practice||paused||s.echo||s.moon||s.embers.lane!==null)return;
+   releaseKeys();target=null;routeState();
+   if(pulseJob)await pulseJob;
+   if(button.id==='openChat'){
+     notice.textContent='';room.append(messages,chatInput,send);
+     dialog.showModal();messages.scrollTop=messages.scrollHeight;chatInput.focus();pollWorld();
+   }else if(button.id==='openPrefs'){
+     tab('hero');document.querySelector('[data-pane=prefsPane]').click();
+   }else if(button.id==='openShop')$('atelier').click();
+   else if(button.id==='powerUp'){
+     if(s.archive&&!walk&&!busy&&!s.bell.battle){
+       $('bellOpen').click();archivePage=1;archiveUI();
+     }else{
+       tab('hero');document.querySelector('[data-pane=skillsPane]').click();
+     }
+   }
+ };
+}
+
+const speech=new Map();
+function syncSpeech(world){
+ const now=performance.now();
+ speech.clear();
+ for(const m of world.chat){
+   const left=6500-1000*Math.max(0,world.server_time-m.at);
+   if(m.sender&&left>0){
+     speech.delete(m.sender);
+     speech.set(m.sender,{text:m.text,until:now+left,zone:s.region});
+   }
+ }
+}
+function drawSpeech(objects){
+ if(!speech.size)return;
+ const scale=c.width/c.clientWidth/camera.k,placed=[];
+ const left=camera.x-c.width/2/camera.k,top=camera.y-c.height/2/camera.k;
+ for(const [id,m] of [...speech].reverse()){
+   if(m.until<=clock||m.zone!==s.region){speech.delete(id);continue}
+   if(placed.length===4)continue;
+   const o=objects.find(p=>p.player?id===s.public_id:p.speaker===id);
+   if(!o)continue;
+   const [a,b]=iso(o.x,o.y),x=(a-left)/scale,y=(b-top)/scale;
+   if(x<0||x>c.clientWidth||y<0||y>c.clientHeight)continue;
+   g.save();g.translate(left,top);g.scale(scale,scale);
+   g.font='600 13px system-ui';g.textAlign='center';g.textBaseline='middle';
+   const lines=[''];
+   for(const ch of m.text.replace(/\s+/gu,' ')){
+     if(g.measureText(lines.at(-1)+ch).width>152){
+       if(lines.length===3){lines[2]=lines[2].slice(0,-2)+'…';break}
+       lines.push('');
+     }
+     lines[lines.length-1]+=ch;
+   }
+   const w=Math.max(42,...lines.map(t=>g.measureText(t).width+24)),h=lines.length*17+10;
+   const u=Math.max(6,Math.min(c.clientWidth-w-6,x-w/2));
+   let v=y-62/scale-h;
+   if(v<6)v=y+23;
+   for(const r of placed)if(u<r.u+r.w&&u+w>r.u&&v<r.v+r.h+6&&v+h+6>r.v)v=r.v-h-7;
+   if(v>=5&&v+h<c.clientHeight){
+     placed.push({u,v,w,h});
+     const tx=Math.max(u+14,Math.min(u+w-14,x)),ty=v<y?v+h:v;
+     g.globalAlpha=Math.min(1,(m.until-clock)/350);
+     g.fillStyle=o.player?'#fff1c8':'#e0fffa';g.strokeStyle='#352634';g.lineWidth=1.6;
+     g.beginPath();g.roundRect(u,v,w,h,11);g.stroke();g.fill();
+     g.beginPath();g.moveTo(tx-6,ty);g.lineTo(tx,ty+(v<y?8:-8));g.lineTo(tx+6,ty);g.stroke();g.fill();
+     g.fillStyle='#192e39';lines.forEach((t,i)=>g.fillText(t,u+w/2,v+14+i*17));
+   }
+   g.restore();
+ }
 }

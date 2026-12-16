@@ -26,7 +26,7 @@ function wildChange(a,old,v){
  if(old.region!==v.region){stride.clear();impact=null}
  for(const m of v.pack){
    const p=old.pack.find(n=>n.id===m.id);
-   if(p&&(p.x!==m.x||p.y!==m.y))stride.set(m.id,{x:p.x,y:p.y,at:now});
+   if(p&&Math.abs(p.x-m.x)+Math.abs(p.y-m.y)===1)stride.set(m.id,{x:p.x,y:p.y,at:now});
  }
  for(const id of stride.keys())if(!v.pack.some(m=>m.id===id))stride.delete(id);
  if(a.kind.endsWith('guard'))guardAt=now;
@@ -246,7 +246,7 @@ function enrich(ctx){
    const [x,y]=iso(u,v),slot=(index===4||index===7||index===9)?[6,11,14][i%3]:index===5||index===11?[6,14,14][i%3]:[12,13,14,13][i%4];
    ellipseOn(ctx,x,y,10,3,'#10252142');sprite(ctx,'scenery',slot,x,y,12+i%13);
  }
- for(const [x,y,id] of [[-6,1,6],[0,8,5],[-5,-5,10],[-7,-7,9],[6,-7,8]]){
+ for(const [x,y,id] of [[-6,1,6],[0,8,5],[-5,-5,10]]){
    const [a,b]=iso(x,y);sprite(ctx,'scenery',id,a,b,id===9?73:47);
  }
  ctx.restore();
@@ -329,7 +329,7 @@ setInterval(()=>{
  if(m&&!m.opener&&!m.elite&&m.hp*2>m.max&&performance.now()>combatReady)wildAction(m,'assist');
 },280);
 function packClock(){
- if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||($('archive').open||$('boutique').open))return;
+ if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||($('quickChat').open||$('archive').open||$('boutique').open))return;
  pulseJob=act({kind:'prowl'}).finally(()=>{pulseJob=null});
 }
 setInterval(packClock,2100);

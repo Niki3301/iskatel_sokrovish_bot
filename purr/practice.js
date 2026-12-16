@@ -45,6 +45,7 @@ function practiceMove(a){
       v.trail='returned';v.hunt='done';v.xp+=30;v.coins+=12;v.reputation+=3;v.armor='Плащ следопыта';
       v.events.push('Лиска вернула тебе плащ.');break;
     case 'move':
+      if(solid(v.region,v.x+a.dx,v.y+a.dy))return fail();
       v.x+=a.dx;v.y+=a.dy;v.streak=0;break;
     case 'choice':
       v.quest=a.value;
@@ -158,7 +159,7 @@ function trainingPack(v,a){
        continue;
      }
      const moves=[[0,-1],[0,1],[1,0],[-1,0]].map(([i,j])=>({x:m.x+i,y:m.y+j}))
-      .filter(p=>Math.max(Math.abs(p.x),Math.abs(p.y))<=8&&distanceTo(p,v)&&!v.pack.some(o=>o.hp&&o.x===p.x&&o.y===p.y));
+      .filter(p=>Math.max(Math.abs(p.x),Math.abs(p.y))<=8&&!solid(v.region,p.x,p.y)&&distanceTo(p,v)&&!v.pack.some(o=>o.hp&&o.x===p.x&&o.y===p.y));
      m.mode=d<=3&&!packSafe(v)?'chase':'roam';
      if(moves.length)Object.assign(m,m.mode==='chase'?moves.sort((p,q)=>distanceTo(p,v)-distanceTo(q,v))[0]:moves[Math.floor(Math.random()*moves.length)]);
    }

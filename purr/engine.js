@@ -54,11 +54,8 @@ function meadow(ctx){
 }
 function trail(){
  if(!target||!visual)return;
- let {x,y}=s;
  g.save();g.fillStyle='#fff5bd';g.strokeStyle='#503d2e88';
- for(let n=0;n<32&&(x!==target.x||y!==target.y);n++){
-   const dx=target.x-x,dy=target.y-y;
-   if(Math.abs(dx)>=Math.abs(dy))x+=Math.sign(dx);else y+=Math.sign(dy);
+ for(const [x,y] of routeSteps()){
    const [u,v]=iso(x,y);
    g.beginPath();g.ellipse(u,v,3.7,2.6,0,0,7);g.fill();g.stroke();
  }
@@ -66,16 +63,32 @@ function trail(){
 }
 function makeTiles(g){
  meadow(g);
- for(const [x,y,t] of [[-2,-4,12],[2,-3,13],[-3,5,14],[6,-1,15],[3,6,12],[-5,6,13],[1,5,13],[-6,-2,14],[1,-7,14],[7,7,10]]){
+ for(const [x,y,t] of [[-2,-4,12],[2,-3,13],[-3,5,14],[6,-1,15],[3,6,12],[-5,6,13],[1,5,13],[-6,-2,14],[1,-7,14]]){
    const [a,b]=iso(x,y);const debris=['ash','under','ice','ascended'].includes(s.region)&&[12,13].includes(t);
    sprite(g,'scenery',debris?6:t,a,b,t===15?32:t===10?43:23);
  }
+ sceneryObjects=realm.geometry.props.map(([x,y,slot])=>({x,y,slot,size:slot===9?73:47}));
  if(s.region!=='city'){
-   const grove=[[-8,-4],[-7,-5],[-6,-7],[-3,-7],[3,-7],[6,-6],[-7,4],[5,7],[-7,-1],[-6,-4],[-8,2],[-7,6],[-5,7],[-2,7],[-1,8],[6,-8],[8,-6],[8,3],[4,8]];
-   for(const [x,y] of grove){const [a,b]=iso(x,y);const n=Math.abs(x*7+y);
-   const variation=({ice:3,ruins:10,ash:11,under:11,ascended:2,ancient:10,exile:14,forbidden:2})[s.region]??((n+x)%3===0?1:0);
-   if(!sprite(g,'scenery',variation,a,b,76+n%17))pine(g,a,b,.74+n%5*.06,0)}
+   for(const [x,y] of realm.geometry.grove){
+     const n=Math.abs(x*7+y);
+     const slot=({ice:3,ruins:10,ash:11,under:11,ascended:2,ancient:10,exile:14,forbidden:2})[s.region]??((n+x)%3===0?1:0);
+     sceneryObjects.push({x,y,slot,size:76+n%17});
+   }
  }
+}
+let sceneryObjects=[];
+function foreground(o,a,b,actors){
+ // Only soften a canopy when a character is actually behind it.
+ if(a<camera.x-c.width/(2*camera.k)-50||a>camera.x+c.width/(2*camera.k)+50)return;
+ const behind=actors.some(p=>{
+   const dx=o.x-p.x,dy=o.y-p.y;
+   return dx+dy>0&&dx+dy<6&&Math.abs(dx-dy)<1.55;
+ });
+ g.save();
+ if(behind)g.globalAlpha=.48;
+ if(o.house||o.lava)sceneArt(o,a,b);
+ else if(!sprite(g,'scenery',o.slot,a,b,o.size))pine(g,a,b,.8,0);
+ g.restore();
 }
 function renderTiles(){
  if(!terrain){
@@ -103,7 +116,7 @@ function beginStep({dx,dy}){
  const now=performance.now();
  if(now<nextStep||walk||s.embers.lane!==null)return false;
  const tx=s.x+dx,ty=s.y+dy;
- if(Math.abs(tx)>8||Math.abs(ty)>8)return false;
+ if(solid(s.region,tx,ty)||Math.abs(tx)>8||Math.abs(ty)>8)return false;
  const p=pose(now);
  p.dir=dx-dy<0?-1:1;
  nextStep=now+STEP_MS;
@@ -116,7 +129,7 @@ function keyboardStep(){
  const direction=keys.has('Stick')?stickStep():Array.from(keys.values()).at(-1);
  if(!direction)return;
  const [dx,dy]=direction;
- if(Math.abs(s.x+dx)>8||Math.abs(s.y+dy)>8){releaseKeys();return}
+ if(solid(s.region,s.x+dx,s.y+dy)||Math.abs(s.x+dx)>8||Math.abs(s.y+dy)>8){releaseKeys();return}
  act({kind:'move',dx,dy});
 }
 function setupEngine(){
@@ -130,7 +143,7 @@ function setupEngine(){
    dirty=true;
  };
  addEventListener('keydown',e=>{
-   if(!s||s.moon||s.echo||$('archive').open||$('boutique').open||paused||s.embers.lane!==null||$('play').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+   if(!s||s.moon||s.echo||$('quickChat').open||$('archive').open||$('boutique').open||paused||s.embers.lane!==null||$('play').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
    const foeWild=nearestWild();
    if(foeWild&&!packSafe(s)&&!e.repeat&&['KeyQ','KeyF','Space'].includes(e.code)&&!e.target.closest('button')){
      e.preventDefault();wildAction(foeWild,e.code==='KeyQ'?'dodge':e.code==='KeyF'?'block':'strike');return;
@@ -174,4 +187,39 @@ function weather(){
  if(s.region==='ash'||s.region==='under'){
    for(let i=0;i<25;i++)ellipse((i*153+clock*.01)%900,540-(i*79+clock*.04)%520,1.3,1.7,'#ffb25bcc');
  }
+}
+
+const wallMaps=new Map();
+function solid(zone,x,y){
+ if(!wallMaps.has(zone)){
+   const {props,houses,grove}=realm.geometry;
+   const tiles=[...props,...(zone==='city'?[]:grove),...(['ash','city'].includes(zone)?houses:[])];
+   wallMaps.set(zone,new Set(tiles.map(([i,j])=>i+','+j)));
+ }
+ return wallMaps.get(zone).has(x+','+y);
+}
+// The preview and actual steps always use the same path. A tap on scenery
+// ends at the closest accessible edge, preferring the shorter walk.
+let lastRoute;
+function routeSteps(){
+ const key=[s.region,s.x,s.y,target.x,target.y].join(':');
+ if(lastRoute?.key===key)return lastRoute.steps;
+ const queue=[[s.x,s.y,null]],seen=new Set([s.x+','+s.y]);
+ let best,score=Infinity;
+ for(const node of queue){
+   const [x,y]=node,dx=target.x-x,dy=target.y-y,d=Math.abs(dx)+Math.abs(dy);
+   if(d<score){best=node;score=d}
+   if(!d)break;
+   const horizontal=dx<0?[[-1,0],[1,0]]:[[1,0],[-1,0]];
+   const vertical=dy<0?[[0,-1],[0,1]]:[[0,1],[0,-1]];
+   for(const [i,j] of Math.abs(dx)>=Math.abs(dy)?horizontal.concat(vertical):vertical.concat(horizontal)){
+     const a=x+i,b=y+j,id=a+','+b;
+     if(Math.max(Math.abs(a),Math.abs(b))>8||seen.has(id)||solid(s.region,a,b))continue;
+     seen.add(id);queue.push([a,b,node]);
+   }
+ }
+ const steps=[];
+ for(let n=best;n?.[2];n=n[2])steps.push([n[0],n[1]]);
+ lastRoute={key,steps:steps.reverse()};
+ return steps;
 }

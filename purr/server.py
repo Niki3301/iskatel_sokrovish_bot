@@ -1,5 +1,5 @@
 import cycles, watchfire
-import wild, billing, night
+import wild, billing, night, terrain
 import exchange, caravan
 import moon
 import hmac, re, storage, realm
@@ -77,7 +77,7 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
-    return cycles.init(wild.init(realm.init(s)))
+    return terrain.relocate(cycles.init(wild.init(realm.init(s))))
 def act(s,a,conn=None):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
@@ -406,6 +406,7 @@ def act(s,a,conn=None):
     elif k=='move':
         dx,dy=a.get('dx'),a.get('dy')
         if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
+        if terrain.blocked(s['region'],x+dx,y+dy):raise ValueError()
         s['x']=max(-8,min(8,x+dx));s['y']=max(-8,min(8,y+dy))
     elif k=='choice' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
         v=a.get('value')
@@ -552,7 +553,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.42.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.43.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -560,7 +561,7 @@ class Handler(BaseHTTPRequestHandler):
             if not r:return self.reply({'error':'Unauthorized'},401)
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
-                result=dict(duel=duel_view(t),party=party_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+                result=dict(server_time=time.time(),duel=duel_view(t),party=party_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
             with db() as c:
                 c.execute('BEGIN IMMEDIATE')
                 result['watch']=watchfire.status(c,s)
@@ -727,7 +728,7 @@ class Handler(BaseHTTPRequestHandler):
                     with lock:
                         now=time.time()
                         if now-s.get('chat_at',0)<2:raise ValueError()
-                        s['chat_at']=now;chat.append(dict(name=s['name'],text=msg.strip(),region=s['region']));del chat[:-200]
+                        s['chat_at']=now;chat.append(dict(sender=s['public_id'],at=now,name=s['name'],text=msg.strip(),region=s['region']));del chat[:-200]
                 else:
                     s=json.loads(r[0])
                     now=time.time()
