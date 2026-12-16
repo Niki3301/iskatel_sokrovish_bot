@@ -1,0 +1,27 @@
+#tools #huntOpen{order:4;display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:10px;gap:0;position:relative;background:radial-gradient(ellipse at 40% 15%,#b0522f,#421529 87%);color:#ffe7a7}
+#huntOpen:before{content:'';width:56%;aspect-ratio:1;border-radius:50%;background:url(beasts.webp) 0 66.667%/400%}
+#huntOpen.earned:after{content:'';position:absolute;right:1px;top:0;width:10px;height:10px;border-radius:50%;background:#ffdf80;box-shadow:0 0 8px #f90}
+#huntBook{padding:0;width:min(470px,96vw);max-height:calc(96dvh - var(--ad));bottom:var(--ad);background:linear-gradient(140deg,#1c3543,#121a2a);border:1px solid #dcb176;border-radius:18px;color:#ffefca;overscroll-behavior:contain}
+#huntBook::backdrop{background:#06152399}
+#huntBook>div:first-child{position:sticky;top:0;background:#1a303e;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;font:700 20px Georgia;z-index:1}
+#huntBody{padding:0 12px 16px}
+#huntBook button,#huntJournal{font-size:13px;margin:2px;min-height:40px;padding:6px 11px}
+#huntJournal{width:100%;margin-bottom:10px}
+#huntBody p,#huntBody small,#huntBody blockquote{font:13px/1.35 system-ui;color:#d4e5e9;margin:6px 0}
+#huntBody small{display:block;color:#9be2d6}
+#huntBody progress{width:100%;accent-color:#ffc970;height:9px}
+#huntBody h3{margin:16px 0 7px}
+#huntBody section,.huntIntro{border:1px solid #6b777d;background:#182c3d;padding:11px;border-radius:13px;min-width:0}
+#huntBody .huntIntro{background:linear-gradient(100deg,#191a29f7,#381d2cca),url(meadow.webp) center/cover;border-color:#dda464}
+#huntBody .huntGold{color:#2e190b;background:linear-gradient(#ffe49e,#edb058)}
+.medals{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;font-size:14px}
+#huntStrip{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:#1b1935ed;border:1px solid #eca06b;border-radius:12px;font-size:12px;color:#ffe1a0}
+#huntMode{font-size:12px;padding:4px 6px;min-height:35px}
+#huntMode[aria-pressed=true]{color:#a1ffda;background:#164645}
+#play.hunting>:not(#huntStrip,#danger){display:none}
+#play.hunting #danger{margin:2px 0}
+#play.hunting #danger small{display:block;font-size:12px}
+#scene:has(~aside #play.hunting) :is(#storyPad,#raidAction){display:none}
+@media(max-height:520px){#tools #huntOpen{height:39px}#tools #huntOpen:before{width:18px}#scene:has(#combatPad:not([hidden])) #tools #huntOpen{display:none}}
+#play.hunting #route{display:none!important}
+#play.hunting #danger strong{margin:0!important;min-height:0!important;display:block!important}

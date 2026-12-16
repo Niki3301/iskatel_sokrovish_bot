@@ -12,6 +12,7 @@ ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('moti
 ASSETS.update({'ember/biomes.webp':'image/webp','ember/meadow.webp':'image/webp','ember/gilded.webp':'image/webp',
                'ember/dawn.css':'text/css; charset=utf-8','ember/dawn.js':'text/javascript; charset=utf-8',
                'ember/score.js':'text/javascript; charset=utf-8'})
+ASSETS.update({'ember/hunt.js':'text/javascript; charset=utf-8','ember/hunt.css':'text/css; charset=utf-8','ember/familiars.js':'text/javascript; charset=utf-8'})
 ASSETS.update({'ember/fireflies.js':'text/javascript; charset=utf-8','ember/fireflies.css':'text/css; charset=utf-8'})
 ASSETS.update({'ember/touch.css':'text/css; charset=utf-8','ember/touch.js':'text/javascript; charset=utf-8'})
 ASSETS.update({'ember/stack.js':'text/javascript; charset=utf-8','ember/stack.css':'text/css; charset=utf-8',

@@ -33,7 +33,7 @@ function wildChange(a,old,v){
  if(a.kind==='attack'&&old.guard)guardAt=now+120;
  const hit=v.wild_hit;
  if(hit&&old.wild_hit?.id!==hit.id){
-   const m=v.pack.find(p=>p.id===hit.foe);
+   const m=v.pack.find(p=>p.id===hit.foe)||old.pack.find(p=>p.id===hit.foe);
    if(!m)return;
    impact={...hit,at:now};const k=hit.kind;
    const [x,y]=iso(v.x,v.y);
@@ -47,7 +47,7 @@ function wildChange(a,old,v){
      attackAt=now;hitTarget=m.id;sample('attack');
      if(visual)visual.dir=(m.x-m.y>=v.x-v.y)?1:-1;
    }
-   if(!m.hp)streakNotice(v.events.at(-1));
+   if(!m.hp&&!m.shade)streakNotice(v.events.at(-1));
  }
  if(v.alpha_seen&&!old.alpha_seen)streakNotice('Вожак взял твой след!');
  if(v.nature!==old.nature)streakNotice(natureText[v.nature]);
@@ -79,6 +79,15 @@ function drawWild(o,x,y){
    g.lineWidth=1.5;g.strokeStyle='#ff825b';g.fillStyle='#ff422428';
    g.beginPath();g.ellipse(x,y,25,10,0,0,7);g.fill();g.stroke();
    g.setLineDash([3,4]);g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke();
+ }
+ if(m.shade){
+   g.save();g.strokeStyle=m.rage?'#ff602e':m.elite?'#ffbf57':'#9f82ff';
+   g.lineWidth=m.elite?2.5:1.4;g.beginPath();g.ellipse(x,y,21,8,0,0,7);g.stroke();
+   if(!reduced&&quality!=='low')for(let i=0;i<5;i++){
+     const a=(i/5+clock/1250)%1;
+     g.globalAlpha=1-a;g.fillStyle=g.strokeStyle;g.fillRect(x+Math.sin(i*9+a)*20,y-a*40,2,4);
+   }
+   g.restore();
  }
  ellipse(x,y+1,17,5,'#04131c66');
  g.translate(x+(px-x)*leap+recoil*dir,y+(py-y)*leap-recoil-Math.abs(gait)*4-wave*6);
@@ -119,7 +128,7 @@ function drawWild(o,x,y){
  if(wave&&impact.kind==='parry')ward(0,-18,22,wave);
  g.restore();
  if(m.hp){
-   if(m.hp<m.max||charging){
+   if(m.hp<m.max||charging||m.shade){
      g.fillStyle='#251a27';g.fillRect(x-18,y-46,36,4);
      g.fillStyle=charging?'#ffcd66':'#f26d66';g.fillRect(x-17,y-45,34*m.hp/m.max,2);
    }
@@ -284,6 +293,7 @@ function setupCombat(){
  }
 }
 function packPanel(){
+ huntPanel();$('huntJournal').hidden=practice||!s.honors;
  const d=s.daily;
  $('atelier').classList.toggle('ready',!practice&&(!d.sunrise||[['roads',12],['guard',1],['resolve',2]].some(([k,n])=>d[k]>=n&&!d.taken.includes(k))));
  const panel=$('danger'),m=nearestWild(),pad=$('combatPad');
@@ -292,7 +302,7 @@ function packPanel(){
  panel.hidden=pad.hidden||!!m?.opener;
  if(pad.hidden){panel.dataset.key='';return}
  const warn=m.mode==='warn';
- $('combat_spare').hidden=m.hp*2>m.max;
+ $('combat_spare').hidden=!!m.shade||m.hp*2>m.max;
  $('combat_sweep').hidden=practice;
  $('combat_block').disabled=!warn||s.energy<5;
  $('combat_dodge').disabled=!warn||s.energy<9;
@@ -302,7 +312,7 @@ function packPanel(){
  if(panel.dataset.key===key&&!m.opener)return;
  panel.dataset.key=key;
  const pattern={howl:'Вой · зовёт стаю',ram:'Таран · блок!',rip:'Рывок · уворот!',despair:'Последний бросок',bite:'Готовит удар'};
- const hint=warn?pattern[m.pattern]||'Готовит удар':m.mode==='stun'?'Оглушён · бей!':'Держи дистанцию';
+ const hint=m.rage&&warn?'Ярость · блокируй таран!':warn?pattern[m.pattern]||'Готовит удар':m.mode==='stun'?'Оглушён · бей!':'Держи дистанцию';
  if(m.opener){
    const title=$('route').querySelector('strong');
    if(title){
@@ -324,15 +334,16 @@ setInterval(()=>{
    btn.disabled=!!left||s.energy<18;
    btn.lastChild.textContent=left?left+' с':'Вихрь';
  }
- if(practice||!$('assistWild').checked||busy||walk||target||!started||$('play').hidden||document.querySelector('dialog[open]'))return;
+ if(practice||s.hunts?.run||!$('assistWild').checked||busy||walk||target||!started||$('play').hidden||document.querySelector('dialog[open]'))return;
  const m=nearestWild();
  if(m&&!m.opener&&!m.elite&&m.hp*2>m.max&&performance.now()>combatReady)wildAction(m,'assist');
 },280);
 function packClock(){
- if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||($('quickChat').open||$('archive').open||$('boutique').open))return;
+ if(!$('storyPad').hidden)return;
+ if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||($('huntBook').open||$('quickChat').open||$('archive').open||$('boutique').open))return;
  pulseJob=act({kind:'prowl'}).finally(()=>{pulseJob=null});
 }
-setInterval(packClock,2100);
+setInterval(()=>{if(!s?.hunts?.run)packClock()},2100);
 
 const cases=[
  ['purr_cinder','Янтарный закат','#a33a24','#ffcb63','Огненная мантия и золотой венец',0],
@@ -440,10 +451,13 @@ function dailyNotice(a,v){
 function storyControls(){
  const pad=$('storyPad');
  pad.replaceChildren();pad.hidden=true;
- if(!s.hp||s.echo||s.moon||s.embers.lane!==null)return;
+ if(!s.hp||s.echo||s.moon||s.embers.lane!==null||s.hunts?.run||s.first_night==='danger')return;
  const actions=[...document.querySelectorAll('#actions button,#cityServices button,#interact button')];
  const attack=actions.find(b=>/^Атаковать/.test(b.textContent)&&!b.textContent.includes('общего'));
  if(!attack)return;
+ // Keep the story target selected through the block / counterattack sequence.
+ $('combatPad').hidden=true;
+ $('danger').hidden=true;
  const controls=[
   ['strike',attack,'Удар'],
   ['block',actions.find(b=>/^(Защит|Сильный удар! Защит)/.test(b.textContent)),'Блок'],

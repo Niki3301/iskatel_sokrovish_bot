@@ -12,7 +12,8 @@ const goldTrack=[
  ['rose','Звёздная пыль','#ff8eb9','trail'],['dawn','Сова Заря','#ffce60','owl']
 ];
 const wisp=['wisp','Светлячок','#caff74','moth'];
-const lights=[...familiars,...goldTrack,wisp];
+const fluff=['fluff','Шмель Пушок','#ffc139','bee'];
+const lights=[...familiars,...goldTrack,wisp,fluff];
 const awaitingSync=new Set();
 let shopPage=0,lightTrial=null,trialEnd=0,spinPending=false;
 const lightGear={pet:null,trail:null};
@@ -21,6 +22,7 @@ function confirmedGoods(rows){
 }
 function unlocked(item){
  if(!s?.lantern)return false;
+ if(item===fluff)return s.hunts?.stats.shades>=2;
  if(item===wisp)return s.lantern.claimed.includes(7);
  const i=goldTrack.indexOf(item);
  return i<0?ownedCases.has(item[0]):ownedCases.has(lanternPass)&&s.lantern.points>=s.rewards?.levels[i];
@@ -56,27 +58,7 @@ function lightIcon(ctx,item,t){
    }
    return;
  }
- for(const d of [-1,1]){
-   ctx.save();ctx.scale(d,1);ctx.rotate(Math.sin(t)*.32);
-   ctx.lineWidth=1.4;ctx.strokeStyle='#1c1732';ctx.fillStyle=color;
-   const wing=new Path2D(kind==='bat'?'M3 0 Q11 -16 22 -12 Q17 -8 21 -3 Q14 -5 14 2 Q8 0 7 6Z':
-     kind==='moth'?'M2 2 Q4 -12 19 -15 Q23 -4 13 1 Q21 12 9 10Z':'M4 3 Q11 -4 21 -6 Q20 6 9 9Z');
-   ctx.fill(wing);ctx.stroke(wing);
-   oval(12,-3,4,1.3,'#fffada',-.6);oval(10,2,2,1.3,'#30244e');
-   ctx.restore();
- }
- oval(0,4,7,9,'#29223e');oval(0,6,5,6,color);oval(0,7,3,3,'#fff6b8');
- if(kind!=='moth'){
-   for(let d of [-1,1])oval(d*6,-8,3,6,color,d*.5);
-   oval(0,-3,10,9,'#271d32');oval(0,-3,9,8,color);
- }else{
-   ctx.strokeStyle='#ffecac';ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(0,-4);ctx.lineTo(6,-12);ctx.stroke();
-   oval(0,-3,7,6,'#31293f');
- }
- for(let d of [-1,1]){
-   oval(d*3.6,-3,3.8,4,'#fff6cf');oval(d*3.6,-3,2.4,3,'#20192d');oval(d*3.6-1,-4,1,1,'white');
- }
- oval(0,0,1.4,1.8,'#ed9245');
+ drawFamiliar(ctx,item,t);
 }
 function fireflyArt(x,y,dir){
  if(clock>=trialEnd)lightTrial=null;
@@ -94,7 +76,11 @@ function fireflyArt(x,y,dir){
    g.globalAlpha=1;
  }
  if(pet){
-   g.translate(x-dir*34,y-47+Math.sin(t)*4);g.scale(.83,.83);
+   const u=x-dir*37,v=y-48;
+   if(!petFollow||reduced||clock-petFollow.at>200||Math.hypot(u-petFollow.x,v-petFollow.y)>120)petFollow={x:u,y:v,at:clock};
+   const f=1-Math.exp(-(clock-petFollow.at)/112);
+   petFollow.x+=(u-petFollow.x)*f;petFollow.y+=(v-petFollow.y)*f;petFollow.at=clock;
+   g.translate(petFollow.x,petFollow.y+Math.sin(t)*3);
    lightIcon(g,pet,t*2);
  }
  g.restore();
@@ -102,7 +88,7 @@ function fireflyArt(x,y,dir){
 function miniature(node,item){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=112;
  const ctx=canvas.getContext('2d');ctx.translate(56,56);ctx.scale(2.25,2.25);
- lightIcon(ctx,item,0);canvas.setAttribute('aria-hidden','true');node.append(canvas);
+ canvas.lightItem=item;lightIcon(ctx,item,0);canvas.setAttribute('aria-hidden','true');node.append(canvas);
 }
 function sale(node,id){
  if(ownedCases.has(id))return;
@@ -144,10 +130,11 @@ function specialShop(root){
  if(shopPage===1){
    info(root,'Крылатые спутники','h3');
    info(root,'Летают рядом с героем. Не занимают место волчонка и не меняют силу.','small');
-   for(const item of [...familiars,wisp]){
+   for(const item of [...familiars,fluff,wisp]){
      const row=info(root,'','div');row.className='goods';miniature(row,item);
      const body=info(row,'','div');info(body,item[1],'strong');tryButton(body,item);
-     if(item!==wisp)sale(body,item[0]);
+     if(item===fluff)info(body,unlocked(item)?'Друг с ночной охоты':'Бесплатно за две тени на охоте','small');
+     else if(item!==wisp)sale(body,item[0]);
      else if(!unlocked(item))info(body,'Бесплатно за 8-й уровень пропуска','small');
    }
  }else if(shopPage===2)passPanel(root);

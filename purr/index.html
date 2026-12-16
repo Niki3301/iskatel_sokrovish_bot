@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--platform--><title>PURR: REBIRTH</title><link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="ember/episode.css"><link rel="stylesheet" href="ember/realm.css"><link rel="stylesheet" href="ember/moon.css"><link rel="stylesheet" href="ember/hud.css"><link rel="stylesheet" href="ember/wild.css"><link rel="stylesheet" href="ember/dawn.css"><link rel="stylesheet" href="ember/touch.css"><link rel="stylesheet" href="ember/stack.css"><link rel="stylesheet" href="ember/fireflies.css"></head><body>
+<link rel="stylesheet" href="ember/episode.css"><link rel="stylesheet" href="ember/realm.css"><link rel="stylesheet" href="ember/moon.css"><link rel="stylesheet" href="ember/hud.css"><link rel="stylesheet" href="ember/wild.css"><link rel="stylesheet" href="ember/dawn.css"><link rel="stylesheet" href="ember/touch.css"><link rel="stylesheet" href="ember/stack.css"><link rel="stylesheet" href="ember/fireflies.css"><link rel="stylesheet" href="ember/hunt.css"></head><body>
 <header>
  <div class="brand"><b>PURR</b><em>REBIRTH</em></div>
  <button id="profile" aria-label="Персонаж" onclick="tab('hero')"><span id="avatar"></span><span id="level"></span></button>
@@ -18,11 +18,12 @@
  <div><strong id="roomName">Чат локации</strong><button id="leaveChat" aria-label="Закрыть чат">×</button></div>
  <div id="chatRoom"></div><small role="status" id="chatNotice"></small>
 </dialog>
+<dialog id="huntBook" aria-label="Охота"><div>Ночная охота<button id="huntClose">Закрыть</button></div><div id="huntBody"></div></dialog>
 <main>
 <section id="scene">
  <canvas id="world" width="900" height="600" aria-label="Игровая карта"></canvas>
 
- <div id="tools"><button id="bellOpen" hidden aria-label="Архив снов" title="Архив снов">Сны</button>
+ <div id="tools"><button id="huntOpen" hidden><span id="huntName">Охота</span></button><button id="bellOpen" hidden aria-label="Архив снов" title="Архив снов">Сны</button>
   <button id="zoom" onclick="changeZoom()" aria-label="Изменить масштаб"></button>
   <button id="camp" onclick="goCamp()" aria-label="К костру" title="К костру" data-glyph="fire"></button>
  </div>
@@ -50,7 +51,7 @@
  <button id="backMap" hidden onclick="tab('play')" aria-label="Закрыть панель">×</button>
  <article id="play">
    <button class="place" id="foldGoal" aria-expanded="true" aria-label="Свернуть цель"><span data-glyph="pin"></span><span class="hint">Загрузка мира</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10L8 5L13 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-   <div id="danger" hidden></div><div id="route"></div>
+   <div id="huntStrip" hidden><b id="huntWave"></b><button id="huntMode"></button></div><div id="danger" hidden></div><div id="route"></div>
    <div id="events"><button id="moonStart" hidden></button>
    <button id="emberStart" hidden></button></div>
    <div id="defense" hidden><h2>Защита костра</h2><p>Нажимай на появляющиеся тени. Собери 8 искр. Попадай каждые 2,4 секунды, чтобы сохранить серию.</p><button id="emberStop">Отступить</button></div>
@@ -82,7 +83,7 @@
 <label class="mix">Эффекты<input id="effects" type="range" min="0" max="100" value="75"></label>
 <p>Потяни джойстик в нужную сторону и отпусти, чтобы остановиться.</p><p>WASD или стрелки — движение. Нажми на цель, чтобы подойти, и ещё раз для атаки. F — блок. Q — уклонение перед атакой. «Вихрь» за 18 энергии ранит соседних зверей. Три удара подряд усиливают третий и возвращают 4 энергии. Пробел — удар по ближайшему противнику. Esc — вернуться к карте.</p></div></section></article>
  <article id="pack" hidden><h2>Рюкзак</h2><div id="resources"></div><input hidden id="marketSearch" placeholder="Поиск по рынку"><div id="bag"></div><details><summary>Торговля с Лиской</summary><div id="shop"></div></details></article>
- <article id="journal" hidden><h2>Журнал</h2><details><summary>Зов Луны · память регионов</summary><div id="moonBook"></div></details><details><summary>Принятые решения</summary><div id="decisions"></div></details><div id="challenges"></div><h3>События</h3><div id="log"></div></article>
+ <article id="journal" hidden><h2>Журнал</h2><button id="huntJournal">Охота · задания и достижения</button><details><summary>Зов Луны · память регионов</summary><div id="moonBook"></div></details><details><summary>Принятые решения</summary><div id="decisions"></div></details><div id="challenges"></div><h3>События</h3><div id="log"></div></article>
  <article id="team" hidden><h2>Игроки</h2><details id="exchange"></details><details><summary>Рейтинг дуэлей</summary><div id="ranking"></div></details></article>
 </aside>
 </main>
@@ -93,7 +94,7 @@
  <button data-tab="journal" data-glyph="book">Журнал</button>
  <button data-tab="team" data-glyph="team">Игроки</button>
 </nav>
-<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/score.js"></script><script src="ember/stack.js"></script><script src="ember/touch.js"></script><script src="ember/fireflies.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
+<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/score.js"></script><script src="ember/stack.js"></script><script src="ember/touch.js"></script><script src="ember/hunt.js"></script><script src="ember/familiars.js"></script><script src="ember/fireflies.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
 <script>
 let s,busy=false;const c=document.querySelector('canvas'),g=c.getContext('2d');const $=id=>document.getElementById(id);function iso(x,y){return [450+(x-y)*25,285+(x+y)*13]}
 function ellipse(x,y,rx,ry,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
@@ -154,7 +155,7 @@ if(a.kind==='raid_attack'){
  if(v.raid_hit)effect(6,5,v.raid_hit,points.find(p=>p.o.enemy==='raid'));
  if(v.hp<s.hp)hurtAt=now;
 }
-if(a.kind==='attack'){noise(.18,.22,1800);tone(160,55,.16,.12,'triangle');attackAt=now;enemyHurtAt=now+100;hitTarget=a.target||'wolf';let [ex,ey]=hitTarget==='ash_guardian'?[4,2]:hitTarget.endsWith('_boss')?[5,3]:hitTarget==='valley_beast'?[3,2]:hitTarget==='ruins_boss'?[5,3]:hitTarget==='under_boss'?[5,3]:hitTarget==='ice_boss'?[5,3]:hitTarget==='ash_boss'?[5,3]:hitTarget==='boss'?[6,4]:hitTarget==='boar'?[5,-3]:hitTarget==='forest_wolf'?[1,2]:[-3,2];const contact=points.find(p=>p.o.enemy===hitTarget);effect(ex,ey,s[hitTarget]-v[hitTarget],contact);p.dir=((ex-s.x)-(ey-s.y))<0?-1:1;if(v.hp<s.hp)hurtAt=now;if(!v[hitTarget]&&s[hitTarget])deadEnemy={at:now,x:ex,y:ey,enemy:hitTarget}}if(v.region!==s.region||['return_home','retreat'].includes(a.kind)){tone(280,880,.4,.06);if(!reduced&&c.animate)c.animate([{opacity:.15},{opacity:1}],{duration:500});p.x=v.x;p.y=v.y;walk=null;target=null;deadEnemy=null;flash=null}if(evolution(v).stage!==evolution(s).stage||(v.skills||[]).length!==(s.skills||[]).length){evolutionAt=now;tone(440,880,.5,.05)}wildChange(a,s,v);feel(a,s,v);onResult(a,s,v);s=v;bellChange(a);if(a.kind.startsWith('caravan_')){if(a.kind==='caravan_give'&&convoy)convoy.count++;sample('loot');setTimeout(pollWorld,0)}if(target&&s.x===target.x&&s.y===target.y)target=null;if(a.kind==='prowl'&&s.hp){dirty=true;packPanel();$('hp').textContent='Здоровье  '+s.hp+'/100';$('life').style.width=s.hp+'%'}
+if(a.kind==='attack'){noise(.18,.22,1800);tone(160,55,.16,.12,'triangle');attackAt=now;enemyHurtAt=now+100;hitTarget=a.target||'wolf';let [ex,ey]=hitTarget==='ash_guardian'?[4,2]:hitTarget.endsWith('_boss')?[5,3]:hitTarget==='valley_beast'?[3,2]:hitTarget==='ruins_boss'?[5,3]:hitTarget==='under_boss'?[5,3]:hitTarget==='ice_boss'?[5,3]:hitTarget==='ash_boss'?[5,3]:hitTarget==='boss'?[6,4]:hitTarget==='boar'?[5,-3]:hitTarget==='forest_wolf'?[1,2]:[-3,2];const contact=points.find(p=>p.o.enemy===hitTarget);effect(ex,ey,s[hitTarget]-v[hitTarget],contact);p.dir=((ex-s.x)-(ey-s.y))<0?-1:1;if(v.hp<s.hp)hurtAt=now;if(!v[hitTarget]&&s[hitTarget])deadEnemy={at:now,x:ex,y:ey,enemy:hitTarget}}if(v.region!==s.region||['return_home','retreat'].includes(a.kind)){tone(280,880,.4,.06);if(!reduced&&c.animate)c.animate([{opacity:.15},{opacity:1}],{duration:500});p.x=v.x;p.y=v.y;walk=null;target=null;deadEnemy=null;flash=null}if(evolution(v).stage!==evolution(s).stage||(v.skills||[]).length!==(s.skills||[]).length){evolutionAt=now;tone(440,880,.5,.05)}wildChange(a,s,v);huntFeedback(a,s,v);feel(a,s,v);onResult(a,s,v);s=v;bellChange(a);if(a.kind.startsWith('caravan_')){if(a.kind==='caravan_give'&&convoy)convoy.count++;sample('loot');setTimeout(pollWorld,0)}if(target&&s.x===target.x&&s.y===target.y)target=null;if(a.kind==='prowl'&&s.hp){dirty=true;packPanel();$('hp').textContent='Здоровье  '+s.hp+'/100';$('life').style.width=s.hp+'%'}
 else render(a.kind);
 if($('boutique').open){drawVault();dailyNotice(a,s)}
 if(a.kind!=='prowl'&&a.kind!=='move'||!$('journal').hidden)drawEndgame();$('msg').textContent='';return true}else {cancelStep();if(r.status!==401)$('msg').textContent=v.error;if(a.kind==='bell')bellError(v.error);if(a.kind==='moon_turn')moonSync()}}catch(e){cancelStep();console.error(e);if(a.kind==='bell')bellError('Нет связи');$('msg').textContent='Нет связи с сервером';if(a.kind==='moon_turn')moonSync()}finally{busy=false}}c.addEventListener('pointerdown',e=>{if(!s||paused||s.echo||s.embers.lane!==null)return;releaseKeys();tab('play');let r=c.getBoundingClientRect(),a=((e.clientX-r.left)*c.width/r.width-c.width/2)/camera.k+camera.x-450,b=((e.clientY-r.top)*c.height/r.height-c.height/2)/camera.k+camera.y-285,x=Math.round((a/25+b/13)/2),y=Math.round((b/13-a/25)/2);if(selectPoint(a+450,b+285))return;target={x:Math.max(-8,Math.min(8,x)),y:Math.max(-8,Math.min(8,y))};follow()});let target=null;async function follow(){if(!target||!s||paused)return;routeState();if(busy||walk||performance.now()<nextStep)return;if(target.track){
@@ -184,4 +185,4 @@ if(v.market){marketRows=v.market;drawMarket(v.market)}else marketPanel.hidden=tr
 setInterval(pollWorld,3000);
 $('explore').ontoggle=()=>{if(s&&$('explore').open){regionalMenu();settlement()}};
 $('marketSearch').oninput=()=>drawMarket(marketRows);
-setupUI();setupArchive();touchSetup();soundSetup();setupEpisode();setupStore();setupEngine();setupShortcuts();boot();</script></body></html>
+setupUI();setupArchive();touchSetup();soundSetup();setupEpisode();setupStore();setupEngine();setupShortcuts();setupHunt();boot();</script></body></html>

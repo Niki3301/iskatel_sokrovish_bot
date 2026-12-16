@@ -46,7 +46,7 @@ def hurt(s,m,base,armor):
             if ally is not m and ally['hp']:ally['called']=3
     if pattern=='rip':armor//=2
     extra={'ram':6,'despair':5,'rip':2}.get(pattern,0)
-    return max(2,base+extra+threat(s)-armor)
+    return max(2,base+extra+threat(s)+5*bool(m.get("rage"))-armor)
 
 def combo(s,m,now,damage):
     chain=s.get('flurry',{})

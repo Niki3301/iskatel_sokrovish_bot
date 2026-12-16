@@ -1,6 +1,7 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time
-import realm,night,terrain
+import realm,night,terrain,hunt
+from functools import lru_cache
 
 PACKS=(
  ('Рыжий клык','Секач','Травяной волк'),
@@ -15,7 +16,7 @@ PACKS=(
  ('Пожиратель снов','Лунный барс','Бесплотный'),
  ('Златогрив','Страж тропы','Гончая храма'),
  ('Небесный хищник','Звёздный барс','Вестник бури'))
-SPAWNS=((-5,-2),(4,-1),(4,6),(-4,6),(1,-6))
+SPAWNS=((-5,-2),(4,-1),(4,6),(-4,6),(1,-6),(6,2),(-2,6),(-3,-6))
 DIRECTIONS=((1,0),(-1,0),(0,1),(0,-1))
 ACTIONS={'prowl','wild_strike','wild_assist','wild_sweep','wild_dodge','wild_block','wild_spare','sunrise','contract'}
 TASKS={'roads':(12,14),'resolve':(2,20),'guard':(1,12)}
@@ -28,8 +29,11 @@ def spawn(idx,i):
     slot=((13 if idx in (4,10,11) else 10 if idx in (5,6,9) else 8),
           (14 if idx in (5,9,11) else 9),11)[t]
     hp=26+idx*5+6*t
+    if i>=5:
+        name,slot=hunt.KINDS[(idx+i)%len(hunt.KINDS)]
+    else:name=PACKS[idx][t]
     x,y=SPAWNS[i]
-    return dict(id=secrets.token_hex(6),name=PACKS[idx][t],slot=slot,x=x,y=y,hp=hp,max=hp,
+    return dict(id=secrets.token_hex(6),name=name,slot=slot,x=x,y=y,hp=hp,max=hp,
                 mode='roam',strike=0,turn=0,beat=0)
 def init(s):
     d=s['daily']
@@ -39,11 +43,14 @@ def init(s):
     s.setdefault('renown',{})
     z=s['region']
     if s.get('wild_zone')!=z:
-        s.update(alpha_seen=False,wild_zone=z,pack=[spawn(realm.ZONES.index(z),i) for i in range(5)],
+        s.update(alpha_seen=False,wild_zone=z,pack=[spawn(realm.ZONES.index(z),i) for i in range(len(SPAWNS))],
                  wild_at=time.time()+2,wild_hit=None)
+    if len(s['pack'])==5 and not s.get('hunts',{}).get('run'):
+        s['pack'].extend(spawn(realm.ZONES.index(z),i) for i in range(5,len(SPAWNS)))
     if s.get('first_night')=='danger' and not night.active(s):
         s['first_night']='flee'
-        if s['pack'][-1].get('opener'):s['pack'][-1]=spawn(0,4)
+        for i,m in enumerate(s['pack']):
+            if m.get('opener'):s['pack'][i]=spawn(0,i)
     s['nature']=identity(s)
     return s
 
@@ -73,11 +80,16 @@ def track(s,k,old):
     s['nature']=identity(s)
     if s.get('first_night')=='danger' and (k in ('move','ember_start','moon_start','rest') or not s['hp']):
         night.resolve(s,'fall' if not s['hp'] else 'flee' if k=='move' else 'ward')
-        if s['pack'][-1].get('opener'):s['pack'][-1]=spawn(0,4)
+        for i,m in enumerate(s['pack']):
+            if m.get('opener'):s['pack'][i]=spawn(0,i)
     if k in ('rest','return_home') or old['region']!=s['region']:s['pursuit']=0
     if k=='move':advance(s,time.time())
 def settle(s,m,way,now):
     m.update(hp=0,mode='gone',strike=0,respawn=now+55)
+    if m.get('elite'):hunt.add(s['hunts'],'elite')
+    if m.get('shade'):
+        hunt.add(s['hunts'],'shades')
+        return
     if m.get('opener'):night.resolve(s,way)
     s['pursuit']=min(9,s.get('pursuit',0)+1) if way=='kill' else max(0,s.get('pursuit',0)-2)
     s['daily']['resolve']+=1
@@ -101,6 +113,7 @@ def settle(s,m,way,now):
     realm.note(s,way,m['name'],text+f' · +{xp} опыта · +{coins} монет',{'foe':m['id']},xp=xp,coins=coins)
 def pulse(s,m,kind,damage):
     s['wild_hit']=dict(id=secrets.token_hex(5),foe=m['id'],kind=kind,damage=damage)
+@lru_cache(maxsize=128)
 def pursuit(z,goal):
     queue=[goal]
     distances={goal:0}
@@ -114,7 +127,7 @@ def pursuit(z,goal):
 
 def advance(s,now):
     if now<s['wild_at'] or not s['hp'] or s['echo'] or s.get('moon') or s['embers']['lane'] is not None:return
-    s['wild_at']=now+1.45-night.threat(s)*.1
+    s['wild_at']=now+(.82 if s['hunts']['run'] else 1.45-night.threat(s)*.1)
     z=s['region'];idx=realm.ZONES.index(z)
     shield=safe(z,s['x'],s['y'])
     radius=3+night.threat(s)//2+(idx>=3)+(s['renown'].get(z,0)<0)-(identity(s)=='warden')
@@ -123,6 +136,7 @@ def advance(s,now):
     attacker=None
     for i,m in enumerate(s['pack']):
         if not m['hp']:
+            if m.get('shade'):continue
             if now>=m['respawn'] and SPAWNS[i] not in occupied and sum(abs(a-b) for a,b in zip(SPAWNS[i],(s['x'],s['y'])))>2:
                 s['pack'][i]=spawn(idx,i);occupied.add(SPAWNS[i])
             continue
@@ -145,7 +159,7 @@ def advance(s,now):
         if m.get('stun',0)>now:continue
         called=m.get('called',0)
         if called:m['called']-=1
-        chase=not shield and d<=radius+(4 if called else 0) and (called or not attacker)
+        chase=bool(m.get("shade")) or not shield and d<=radius+(4 if called else 0) and (called or not attacker)
         m['mode']='chase' if chase else 'roam'
         if not chase and secrets.randbelow(5)==0:continue
         if chase and distances is None:distances=pursuit(z,(s['x'],s['y']))
@@ -178,7 +192,8 @@ def run(s,a,bonuses):
     m=next((p for p in s['pack'] if p['id']==a.get('foe')),None)
     if (not m or not s['hp'] or not m['hp'] or distance(s,m)>1 or m['turn']!=a.get('turn')
         or (safe(s['region'],s['x'],s['y']) and not (night.active(s) and m.get('opener'))) or s['echo'] or s['embers']['lane'] is not None):raise ValueError()
-    if k=='wild_assist' and (m.get('elite') or m.get('opener') or m['hp']*2<=m['max']):raise ValueError()
+    if m.get('shade') and k=='wild_spare':raise ValueError()
+    if k=='wild_assist' and not m.get('shade') and (m.get('elite') or m.get('opener') or m['hp']*2<=m['max']):raise ValueError()
     realm.tick(s,'wild',.38)
     m['turn']+=1
     if k=='wild_spare':
@@ -213,8 +228,12 @@ def run(s,a,bonuses):
             damage=night.combo(s,m,now,damage)
             pulse(s,m,'slash',damage)
             s['wild_hit']['combo']=s['flurry']['count']
-    if k=='wild_assist':
+    if k=='wild_assist' and not m.get('shade'):
         damage=min(damage,m['hp']-m['max']//2)
+        s['wild_hit']['damage']=damage
+    if m.get('shade') and m['elite'] and not m.get('rage') and 2*(m['hp']-damage)<=m['max']:
+        m.update(rage=True,pattern='ram',mode='warn',strike=now+1.4,stun=0)
+        damage=min(damage,m['hp']-1)
         s['wild_hit']['damage']=damage
     m['hp']=max(0,m['hp']-damage)
     if not m['hp']:settle(s,m,'kill',now)

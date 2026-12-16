@@ -1,4 +1,4 @@
-import cycles, watchfire, fireflies
+import cycles, watchfire, fireflies, hunt
 import wild, billing, night, terrain
 import exchange, caravan
 import moon
@@ -77,7 +77,7 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
-    return fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))
+    return hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s))))))
 def act(s,a,conn=None):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
@@ -102,6 +102,9 @@ def act(s,a,conn=None):
     elif s.get('moon'):raise ValueError()
     elif k=='bell':
         cycles.run(s,a,storage.catalog,conn)
+    elif k in ('hunt_start','hunt_stop','hunt_reward'):
+        paths=wild.pursuit(s['region'],(x,y)) if k=='hunt_start' and not wild.safe(s['region'],x,y) else None
+        hunt.command(s,a,paths)
     elif k in ('wheel','lantern_claim'):fireflies.run(s,a)
     elif k in wild.ACTIONS:wild.run(s,a,bonuses)
     elif k in realm.ACTIVE:realm.use(s,a)
@@ -466,13 +469,17 @@ def act(s,a,conn=None):
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
     wild.track(s,k,old)
     fireflies.progress(s,k,resolved)
+    paths=None
+    if s['hunts']['run'] and not wild.safe(s['region'],s['x'],s['y']):
+        paths=wild.pursuit(s['region'],(s['x'],s['y']))
+    hunt.after(s,k,old,paths)
     s['events']=s['events'][-60:]
     return s
 SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
     result=signed_state(t,state)
-    return dict(result,archive=cycles.view(state),rewards=fireflies.view(state)) if 'bell' in state else result
+    return dict(result,archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -556,7 +563,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.44.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.45.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

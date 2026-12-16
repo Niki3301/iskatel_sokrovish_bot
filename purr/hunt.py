@@ -1,0 +1,152 @@
+"""Personal encounters on the existing map, with a reversible patrol swap."""
+import secrets
+import time
+import realm
+
+MEDALS = (
+ ('clear',1,'Первая заря'),('clear',5,'Пять рассветов'),('clear',15,'Проводник теней'),
+ ('shades',10,'Искра'),('shades',50,'Пепельная буря'),('shades',200,'Легенда троп'),
+ ('block',5,'Железная лапа'),('dodge',5,'Легче ветра'),('combo',5,'Третий коготь'),
+ ('multihit',3,'Круговая оборона'),('clean',1,'Без царапины'),('spare',5,'Тихий голос'),
+ ('zones',3,'Дальние огни'),('zones',12,'На краю мира'),('elite',3,'Громче стаи'),
+ ('perfect',1,'Последний шанс'))
+CHAPTERS = (
+ ('Зола на лапах','Погаси первые три отголоска у костра','shades',3),
+ ('Чужое имя','Одолей вожака третьей волны','clear',1),
+ ('Ритм сердца','Заверши три серии из трёх ударов','combo',3),
+ ('Волчья клятва','Пощади двух зверей вне испытания','spare',2),
+ ('Лискин урок','Ответь блоком на пять атак','block',5),
+ ('Двойное эхо','Задень вихрем несколько целей дважды','multihit',2),
+ ('За перевалом','Заверши прорыв в двух регионах','zones',2),
+ ('Голод стаи','Сразись с тремя вожаками до конца','elite',3),
+ ('Перо Мяты','Увернись от пяти атак','dodge',5),
+ ('Песня углей','Развей 60 отголосков','shades',60),
+ ('Нити памяти','Победи в четырёх разных регионах','zones',4),
+ ('Снова дома','Заверши 12 прорывов','clear',12))
+LORE=('Мята вычёсывает из твоей шерсти пепел. В нём искрит крошечный колокольчик.',
+ 'На ободке выгравировано твоё имя. Лиска говорит, что сама хоронила его хозяина.',
+ 'С каждым третьим ударом колокольчик отвечает вторым сердцебиением.',
+ 'Отпущенные звери возвращаются ночью и кладут у порога обрывок твоего старого плаща.',
+ 'Под подкладкой спрятана карта. На ней все дороги сходятся у чёрного костра.',
+ 'Вихрь сдувает с карты сажу. Один из путей проведён детским почерком.',
+ 'По обе стороны перевала стоят одинаковые дома. В обоих тебя помнят.',
+ 'У вожаков под гривой те же колокольчики. Они тоже возвращались.',
+ 'Ускользнув от когтей, ты слышишь шёпот Мяты. «В этот раз я успела».',
+ 'Из развеянных теней складывается силуэт котёнка. Он старше тебя на целую жизнь.',
+ 'Четыре дороги замкнулись в кольцо. Лиска ждёт у того самого огня.',
+ 'Ты вешаешь колокольчик у двери. Впервые за много жизней он звонит снаружи.')
+KINDS=(('Искра пепла',8),('Таранщик',9),('Белая тень',10),('Глашатай',11),
+       ('Ловец снов',13),('Осколок ночи',14))
+WAVES=((0,2),(1,3,4),(5,0,3))
+BOSSES=('Глухой звон','Шептун','Ломатель рун','Смотритель крыш','Пеплопасть','Белый гром',
+        'Солёный вой','Клык глубин','Бесприютный','Ловец имён','Первый след','Полночное солнце')
+
+def init(s):
+    s.setdefault('hunts',dict(stats={},regions={},medals=[],chapter=0,run=None,serial=0))
+    return s
+
+def add(h,key,n=1):
+    stats=h['stats']
+    stats[key]=stats.get(key,0)+n
+
+def view(s):
+    h=s['hunts']
+    return dict(medals=MEDALS,chapters=CHAPTERS,story=LORE[:h['chapter']])
+
+def wave(s,run,paths):
+    z=s['region']
+    idx=realm.ZONES.index(z)
+    stage=run['wave']
+    kinds=WAVES[stage-1]
+    pool=[p for p,d in paths.items() if 1<=d<=4]
+    secrets.SystemRandom().shuffle(pool)
+    pool.sort(key=lambda p:paths[p])
+    if len(pool)<len(kinds):raise ValueError()
+    team=[]
+    for j,k in enumerate(kinds):
+        boss=stage==3 and j==2
+        name,slot=KINDS[(k+idx)%len(KINDS)]
+        hp=(65 if boss else 12+stage*5+j*3)+idx*4+run['rank']*3
+        x,y=pool.pop(0 if not j else min(len(pool)-1,3))
+        team.append(dict(id=secrets.token_hex(6),name=BOSSES[idx] if boss else name,
+             shade=True,elite=boss,slot=11 if boss else slot,x=x,y=y,hp=hp,max=hp,
+             mode='chase',strike=0,turn=0,beat=0))
+    s.update(pack=team,wild_at=time.time()+.7)
+
+def stop(s,reason):
+    h=s['hunts']
+    run=h['run']
+    if not run:return
+    if run['zone']==s['region']:
+        s.update(pack=run['patrol'],wild_at=time.time()+2)
+        for m in s['pack']:
+            if m['hp']:m.update(mode='roam',strike=0)
+    h.update(run=None,report=reason)
+    s['events'].append(reason)
+
+def command(s,a,paths):
+    h=s['hunts']
+    k=a['kind']
+    if k=='hunt_reward':
+        i=a.get('index')
+        if type(i)!=int or i<0:raise ValueError()
+        if a.get('book')=='medals' and i<len(MEDALS) and i not in h['medals']:
+            key,n,label=MEDALS[i]
+            if h['stats'].get(key,0)<n:raise ValueError()
+            h['medals'].append(i)
+            s['bell']['dust']+=8
+            realm.note(s,k,label,label+' · +8 пыли',dict(index=i),dust=8)
+        elif a.get('book')=='chapter' and i==h['chapter'] and i<len(CHAPTERS):
+            title,_,key,n=CHAPTERS[i]
+            if h['stats'].get(key,0)<n:raise ValueError()
+            h['chapter']+=1
+            s['coins']+=15
+            realm.note(s,k,title,LORE[i]+' · +15 монет',dict(index=i),coins=15)
+        else:raise ValueError()
+        return
+    if a.get('serial')!=h['serial']:raise ValueError()
+    if k=='hunt_stop':
+        if not h['run']:raise ValueError()
+        stop(s,'Прорыв прерван · добыча за волны осталась у тебя')
+        return
+    if (h['run'] or not paths or not s['hp'] or s['echo'] or s.get('first_night')=='danger'
+        or s['embers']['lane'] is not None or s['bell']['battle']):raise ValueError()
+    realm.tick(s,'hunt',5)
+    z=s['region']
+    h['serial']+=1
+    h['report']=''
+    run=dict(zone=z,wave=1,patrol=s['pack'],rank=min(8,h['regions'].get(z,0)),clean=True)
+    h['run']=run
+    wave(s,run,paths)
+
+def after(s,k,old,paths):
+    h=s['hunts']
+    run=h['run']
+    if k.startswith('wild_'):
+        hit=s.get('wild_hit') or {}
+        if hit.get('combo')==3:add(h,'combo')
+        if hit.get('splash'):add(h,'multihit')
+        if k in ('wild_dodge','wild_block','wild_spare'):add(h,k[5:])
+    if not run:return
+    if s['hp']<old['hp']:run['clean']=False
+    if not s['hp'] or s['region']!=run['zone'] or k in ('return_home','rest','moon_start','ember_start') or not paths:
+        stop(s,'Прорыв окончен · стая отступила')
+        return
+    if not any(m['hp'] for m in s['pack']):
+        stage=run['wave']
+        s['energy']=min(100,s['energy']+8)
+        s['xp']+=4*stage
+        if stage<3:
+            run['wave']+=1
+            wave(s,run,paths)
+            return
+        add(h,'clear')
+        if run['clean']:add(h,'clean')
+        if s['hp']<=20:add(h,'perfect')
+        z=s['region']
+        h['regions'][z]=h['regions'].get(z,0)+1
+        h['stats']['zones']=len(h['regions'])
+        amount=8+run['rank']
+        s['bell']['dust']+=amount
+        stop(s,f'Прорыв пройден · +{amount} пыли · +24 опыта за волны')
+        realm.note(s,'breakthrough',BOSSES[realm.ZONES.index(z)],h['report'],dict(region=z),dust=amount)

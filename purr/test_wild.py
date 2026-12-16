@@ -28,7 +28,7 @@ class Patrol(unittest.TestCase):
         for z in realm.ZONES:
             self.s.update(region=z,x=0,y=0)
             s=server.migrate(self.s)
-            self.assertEqual(len(s['pack']),5)
+            self.assertEqual(len(s['pack']),8)
             s['pack'][0].update(x=1,y=0)
             wild.advance(s,time.time()+4)
             self.assertEqual(s['hp'],100)

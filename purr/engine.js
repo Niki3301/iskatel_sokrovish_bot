@@ -143,7 +143,7 @@ function setupEngine(){
    dirty=true;
  };
  addEventListener('keydown',e=>{
-   if(!s||s.moon||s.echo||$('quickChat').open||$('archive').open||$('boutique').open||paused||s.embers.lane!==null||$('play').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+   if(!s||s.moon||s.echo||$('huntBook').open||$('quickChat').open||$('archive').open||$('boutique').open||paused||s.embers.lane!==null||$('play').hidden||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
    const foeWild=nearestWild();
    if(foeWild&&!packSafe(s)&&!e.repeat&&['KeyQ','KeyF','Space'].includes(e.code)&&!e.target.closest('button')){
      e.preventDefault();wildAction(foeWild,e.code==='KeyQ'?'dodge':e.code==='KeyF'?'block':'strike');return;
