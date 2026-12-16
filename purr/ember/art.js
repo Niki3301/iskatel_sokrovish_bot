@@ -84,6 +84,7 @@ function sceneArt(o,x,y,v){
    sprite(g,'actors',8,0,0,40);g.restore();
  }
  if(o.player){
+   fireflyArt(x,y,dir);
    evolutionAura(x,y,evolution(s));
    if(wearsNight())nightSparkles(x,y,dir);
  }

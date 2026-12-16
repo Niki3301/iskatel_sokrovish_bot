@@ -14,6 +14,8 @@ let platformPaused=false;
 async function platformInit(){
   if(isYa){
     ysdk=await YaGames.init();
+    // Yandex mobile embeds already reserve space outside the game iframe.
+    if(window.parent!==window&&ysdk.deviceInfo?.isMobile?.())document.documentElement.classList.add('embeddedMobile');
     const lang=ysdk.environment?.i18n?.lang;
     document.documentElement.lang=['ru'].includes(lang)?lang:'ru';
     ysdk.on('game_api_pause',()=>{platformPaused=true;pauseGame(true)});

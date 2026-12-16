@@ -1,4 +1,4 @@
-import cycles, watchfire
+import cycles, watchfire, fireflies
 import wild, billing, night, terrain
 import exchange, caravan
 import moon
@@ -77,7 +77,7 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
-    return terrain.relocate(cycles.init(wild.init(realm.init(s))))
+    return fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))
 def act(s,a,conn=None):
     migrate(s)
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0)
@@ -85,6 +85,7 @@ def act(s,a,conn=None):
     old={key:s[key] for key in ('hp','region','guard')}
     old['dodge']=s.get('dodge')
     old['technique']=s.get('technique')
+    resolved=s['daily']['resolve']
     k=a.get('kind'); x,y=s['x'],s['y']
     bonuses={i['slot']:i['bonus'] for i in s['loot'] if s['equipped_loot'].get(i['slot'])==i['id']}
     sets={}
@@ -101,6 +102,7 @@ def act(s,a,conn=None):
     elif s.get('moon'):raise ValueError()
     elif k=='bell':
         cycles.run(s,a,storage.catalog,conn)
+    elif k in ('wheel','lantern_claim'):fireflies.run(s,a)
     elif k in wild.ACTIONS:wild.run(s,a,bonuses)
     elif k in realm.ACTIVE:realm.use(s,a)
     elif k in ('ember_start','ember_hit','ember_stop'):
@@ -463,13 +465,14 @@ def act(s,a,conn=None):
             item=dict(id=secrets.token_hex(8),slot=slot,name=secrets.choice({'weapon':WEAPONS,'armor':ARMORS,'accessory':ACCESSORIES}[slot]),set=theme,rarity=('Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
     wild.track(s,k,old)
+    fireflies.progress(s,k,resolved)
     s['events']=s['events'][-60:]
     return s
 SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
     result=signed_state(t,state)
-    return dict(result,archive=cycles.view(state)) if 'bell' in state else result
+    return dict(result,archive=cycles.view(state),rewards=fireflies.view(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -553,7 +556,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.43.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.44.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><!--platform--><title>PURR: REBIRTH</title><link rel="stylesheet" href="ui.css">
-<link rel="stylesheet" href="ember/episode.css"><link rel="stylesheet" href="ember/realm.css"><link rel="stylesheet" href="ember/moon.css"><link rel="stylesheet" href="ember/hud.css"><link rel="stylesheet" href="ember/wild.css"><link rel="stylesheet" href="ember/dawn.css"><link rel="stylesheet" href="ember/touch.css"><link rel="stylesheet" href="ember/stack.css"></head><body>
+<link rel="stylesheet" href="ember/episode.css"><link rel="stylesheet" href="ember/realm.css"><link rel="stylesheet" href="ember/moon.css"><link rel="stylesheet" href="ember/hud.css"><link rel="stylesheet" href="ember/wild.css"><link rel="stylesheet" href="ember/dawn.css"><link rel="stylesheet" href="ember/touch.css"><link rel="stylesheet" href="ember/stack.css"><link rel="stylesheet" href="ember/fireflies.css"></head><body>
 <header>
  <div class="brand"><b>PURR</b><em>REBIRTH</em></div>
  <button id="profile" aria-label="Персонаж" onclick="tab('hero')"><span id="avatar"></span><span id="level"></span></button>
@@ -11,7 +11,7 @@
  <button id="atelier" aria-label="Сокровищница" title="Сундуки и задания дня" data-glyph="star"></button>
  <button id="sound" aria-label="Звук" aria-pressed="false"></button>
 </header>
-<dialog id="boutique" aria-label="Облики"><div class="boutiqueTitle"><strong>Сокровищница</strong><button id="shopClose">Закрыть</button></div><div id="vaultStatus" role="status"></div><div id="vault"></div><button id="checkVault" hidden>Проверить покупки</button><div id="rack"></div></dialog>
+<dialog id="boutique" aria-label="Магазин"><div class="boutiqueTitle"><strong>Сокровищница</strong><button id="shopClose">Закрыть</button></div><div id="marketTabs" role="group" aria-label="Разделы магазина"></div><div id="vaultStatus" role="status"></div><div id="vault"></div><button id="checkVault" hidden>Проверить покупки</button><div id="rack"></div></dialog>
 <dialog id="dream" aria-labelledby="moonTitle"><section id="moonCard"></section></dialog>
 <dialog id="archive" aria-label="Архив снов"><div class="archHead"><strong>Архив снов</strong><span id="dust"></span><button id="bellClose" aria-label="Закрыть архив">×</button></div><div id="chapters"></div><div id="pages"></div></dialog>
 <dialog id="quickChat" aria-labelledby="roomName">
@@ -93,7 +93,7 @@
  <button data-tab="journal" data-glyph="book">Журнал</button>
  <button data-tab="team" data-glyph="team">Игроки</button>
 </nav>
-<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/score.js"></script><script src="ember/stack.js"></script><script src="ember/touch.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
+<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/score.js"></script><script src="ember/stack.js"></script><script src="ember/touch.js"></script><script src="ember/fireflies.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
 <script>
 let s,busy=false;const c=document.querySelector('canvas'),g=c.getContext('2d');const $=id=>document.getElementById(id);function iso(x,y){return [450+(x-y)*25,285+(x+y)*13]}
 function ellipse(x,y,rx,ry,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}

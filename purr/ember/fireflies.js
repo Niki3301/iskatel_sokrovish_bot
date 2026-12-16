@@ -1,0 +1,197 @@
+// Permanent, non-consumable looks. No paid changes to player state or PvP.
+const lanternPass='purr_firefly_pass';
+const familiars=[
+ ['purr_owl','Сова Иней','#86dafa','owl'],
+ ['purr_bat','Крылан Уголёк','#ff8760','bat'],
+ ['purr_moth','Мотылёк Мята','#67e9b3','moth']
+];
+const goldTrack=[
+ ['amber','След янтаря','#ffc35b','trail'],['mist','Сова Дымка','#c9afff','owl'],
+ ['frost','Искры инея','#9ef5ff','trail'],['veil','Мотылёк Шёлк','#ffc0df','moth'],
+ ['leaf','Свет рощи','#83ffa7','trail'],['nightwing','Крылан Нокс','#9e96ff','bat'],
+ ['rose','Звёздная пыль','#ff8eb9','trail'],['dawn','Сова Заря','#ffce60','owl']
+];
+const wisp=['wisp','Светлячок','#caff74','moth'];
+const lights=[...familiars,...goldTrack,wisp];
+const awaitingSync=new Set();
+let shopPage=0,lightTrial=null,trialEnd=0,spinPending=false;
+const lightGear={pet:null,trail:null};
+function confirmedGoods(rows){
+ return new Set(rows.filter(p=>p?.productID&&!p.errorCode&&(!p.status||['success','paid'].includes(p.status))).map(p=>p.productID));
+}
+function unlocked(item){
+ if(!s?.lantern)return false;
+ if(item===wisp)return s.lantern.claimed.includes(7);
+ const i=goldTrack.indexOf(item);
+ return i<0?ownedCases.has(item[0]):ownedCases.has(lanternPass)&&s.lantern.points>=s.rewards?.levels[i];
+}
+function slotFor(item){return item[3]==='trail'?'trail':'pet'}
+function lightChoice(key){
+ if(lightGear[key]===null){
+   try{lightGear[key]=storage?.getItem('purr.light.'+key)||''}catch{lightGear[key]=''}
+ }
+ const item=lights.find(a=>a[0]===lightGear[key]&&slotFor(a)===key);
+ return item&&unlocked(item)?item:null;
+}
+function wearLight(item){
+ lightTrial=null;
+ if(unlocked(item)){
+   const key=slotFor(item);
+   lightGear[key]=lightChoice(key)===item?'':item[0];
+   try{storage?.setItem('purr.light.'+key,lightGear[key])}catch{}
+ }else{lightTrial=item;trialEnd=performance.now()+12000}
+ $('boutique').close();dirty=true;
+}
+function lightIcon(ctx,item,t){
+ const [, ,color,kind]=item;
+ const oval=(x,y,w,h,fill,rot=0)=>{
+   ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(x,y,w,h,rot,0,Math.PI*2);ctx.fill();
+ };
+ const halo=ctx.createRadialGradient(0,0,1,0,0,24);
+ halo.addColorStop(0,color+'bd');halo.addColorStop(1,color+'00');oval(0,0,24,24,halo);
+ if(kind==='trail'){
+   for(let i=0;i<5;i++){
+     ctx.save();ctx.translate(i*7-14,Math.sin(i*1.6+t)*6);ctx.rotate(.78);
+     ctx.fillStyle=i%2?'#fffbd9':color;ctx.fillRect(-3,-3,6,6);ctx.restore();
+   }
+   return;
+ }
+ for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);ctx.rotate(Math.sin(t)*.32);
+   ctx.lineWidth=1.4;ctx.strokeStyle='#1c1732';ctx.fillStyle=color;
+   const wing=new Path2D(kind==='bat'?'M3 0 Q11 -16 22 -12 Q17 -8 21 -3 Q14 -5 14 2 Q8 0 7 6Z':
+     kind==='moth'?'M2 2 Q4 -12 19 -15 Q23 -4 13 1 Q21 12 9 10Z':'M4 3 Q11 -4 21 -6 Q20 6 9 9Z');
+   ctx.fill(wing);ctx.stroke(wing);
+   oval(12,-3,4,1.3,'#fffada',-.6);oval(10,2,2,1.3,'#30244e');
+   ctx.restore();
+ }
+ oval(0,4,7,9,'#29223e');oval(0,6,5,6,color);oval(0,7,3,3,'#fff6b8');
+ if(kind!=='moth'){
+   for(let d of [-1,1])oval(d*6,-8,3,6,color,d*.5);
+   oval(0,-3,10,9,'#271d32');oval(0,-3,9,8,color);
+ }else{
+   ctx.strokeStyle='#ffecac';ctx.beginPath();ctx.moveTo(-6,-12);ctx.lineTo(0,-4);ctx.lineTo(6,-12);ctx.stroke();
+   oval(0,-3,7,6,'#31293f');
+ }
+ for(let d of [-1,1]){
+   oval(d*3.6,-3,3.8,4,'#fff6cf');oval(d*3.6,-3,2.4,3,'#20192d');oval(d*3.6-1,-4,1,1,'white');
+ }
+ oval(0,0,1.4,1.8,'#ed9245');
+}
+function fireflyArt(x,y,dir){
+ if(clock>=trialEnd)lightTrial=null;
+ const pick=k=>lightTrial&&slotFor(lightTrial)===k?lightTrial:lightChoice(k);
+ const pet=pick('pet'),trail=pick('trail'),t=reduced?0:clock*.005;
+ if(!pet&&!trail)return;
+ g.save();
+ if(trail){
+   for(let i=0;i<(quality==='low'?3:7);i++){
+     const a=(i/7+t*.13)%1;
+     g.globalAlpha=1-a;g.fillStyle=trail[2];
+     const u=x-dir*(10+a*42),v=y-2-a*16+5*Math.sin(i*2+t);
+     g.fillRect(u-3,v-1,6,2);g.fillRect(u-1,v-3,2,6);
+   }
+   g.globalAlpha=1;
+ }
+ if(pet){
+   g.translate(x-dir*34,y-47+Math.sin(t)*4);g.scale(.83,.83);
+   lightIcon(g,pet,t*2);
+ }
+ g.restore();
+}
+function miniature(node,item){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=112;
+ const ctx=canvas.getContext('2d');ctx.translate(56,56);ctx.scale(2.25,2.25);
+ lightIcon(ctx,item,0);canvas.setAttribute('aria-hidden','true');node.append(canvas);
+}
+function sale(node,id){
+ if(ownedCases.has(id))return;
+ const product=caseCatalog.find(p=>p.id===id);
+ if(awaitingSync.has(id)){info(node,"Проверь покупки внизу магазина","small");return}
+ if(!product||!shopApi||practice){info(node,'Продажа пока недоступна','small');return}
+ const btn=regionButton(node,'Купить · '+product.price,async()=>{
+   if(caseBusy||shopBusy||ownedCases.has(id)||paused)return;
+   caseBusy=true;btn.disabled=true;
+   const status=$('vaultStatus');status.textContent='Подтверди покупку в Яндекс Играх';
+   try{
+     const purchase=await shopApi.purchase({id});
+     if(!confirmedGoods([purchase]).has(id))throw Error();
+     awaitingSync.add(id);
+     const restored=confirmedGoods(await shopApi.getPurchases());
+     if(!restored.has(id))throw Error();
+     awaitingSync.delete(id);ownedCases=restored;status.textContent='Покупка подтверждена';sample('loot');
+   }catch{status.textContent='Нет подтверждения. Если оплата прошла, нажми «Проверить покупки».'}
+   finally{caseBusy=false;drawVault()}
+ },'goldBtn');
+}
+function tryButton(node,item){
+ const on=lightChoice(slotFor(item))===item;
+ regionButton(node,unlocked(item)?on?'Снять':'Надеть':'Примерить · 12 с',()=>wearLight(item));
+}
+function specialShop(root){
+ const tabs=$('marketTabs');tabs.replaceChildren();
+ if(practice||!s.rewards)shopPage=0;
+ tabs.hidden=practice||!s.rewards;
+ ['Лавка','Спутники','Пропуск','Колесо'].forEach((label,i)=>{
+   const b=regionButton(tabs,label,()=>{
+     if(spinPending)return;
+     shopPage=i;$('vaultStatus').textContent='';drawVault();$('boutique').scrollTop=0;
+   });
+   b.setAttribute('aria-pressed',String(i===shopPage));
+ });
+ $('rack').hidden=shopPage!==0;
+ if(!shopPage)return false;
+ if(shopPage===1){
+   info(root,'Крылатые спутники','h3');
+   info(root,'Летают рядом с героем. Не занимают место волчонка и не меняют силу.','small');
+   for(const item of [...familiars,wisp]){
+     const row=info(root,'','div');row.className='goods';miniature(row,item);
+     const body=info(row,'','div');info(body,item[1],'strong');tryButton(body,item);
+     if(item!==wisp)sale(body,item[0]);
+     else if(!unlocked(item))info(body,'Бесплатно за 8-й уровень пропуска','small');
+   }
+ }else if(shopPage===2)passPanel(root);
+ else wheelPanel(root);
+ return true;
+}
+function passPanel(root){
+ const {points,claimed}=s.lantern,{levels,free}=s.rewards;
+ const paid=ownedCases.has(lanternPass);
+ const head=info(root,'','div');head.className='passSky';
+ info(head,'Тропа огней','h3');info(head,'Уровень '+levels.filter(n=>points>=n).length+' из 8 · '+points+' / 255 огней','strong');
+ const meter=info(head,'','progress');meter.max=levels.at(-1);meter.value=points;
+ info(head,'+20 за задание дня, +10 за сундук рассвета, +5 за колесо и за победу или пощаду.','small');
+ info(head,paid?'Премиум открыт навсегда':'Без срока. Премиум откроет все пройденные уровни. Только украшения.','small');
+ sale(head,lanternPass);
+ const grid=info(root,'','div');grid.className='passGrid';
+ for(const name of ['Огни','Бесплатно','Премиум'])info(grid,name,'strong');
+ levels.forEach((v,i)=>{
+   const ready=points>=v;
+   info(grid,String(v),'b').className=ready?'lit':'';
+   const gift=info(grid,'','div');info(gift,free[i],'small');
+   if(claimed.includes(i))info(gift,'Получено','span').className='lit';
+   else if(ready)regionButton(gift,'Забрать',()=>act({kind:'lantern_claim',tier:i}),'goldBtn');
+   else info(gift,'Ещё '+(v-points),'small');
+   const look=info(grid,'','div');miniature(look,goldTrack[i]);info(look,goldTrack[i][1],'small');tryButton(look,goldTrack[i]);
+ });
+}
+function wheelPanel(root){
+ const {wheel}=s.rewards,day=s.daily.day,done=s.lantern.spin_day===day;
+ const box=info(root,'','div');box.className='wheelRoom';info(box,'Колесо светлячков','h3');
+ const disc=info(box,'','div');disc.className='wheel';
+ wheel.forEach((name,i)=>{
+   const cell=info(disc,name,'span');cell.style.transform='rotate('+60*i+'deg) translateY(-73px) rotate('+(-60*i)+'deg)';
+ });
+ if(done){
+   disc.style.transform='rotate('+(-60*s.lantern.slot)+'deg)';
+   for(const cell of disc.children)cell.style.transform+=' rotate('+(60*s.lantern.slot)+'deg)';
+   if(spinPending&&!reduced)disc.animate([{transform:'rotate(0)'},{transform:'rotate('+(1080-60*s.lantern.slot)+'deg)'}],{duration:1350,easing:'cubic-bezier(.15,.55,.18,1)'});
+   info(box,'Выпало '+wheel[s.lantern.slot],'strong');info(box,'Следующее вращение в 03:00 МСК','small');
+ }else regionButton(box,'Крутить бесплатно',async()=>{
+   if(busy||spinPending)return;
+   spinPending=true;
+   try{if(await act({kind:'wheel',day}))sample('loot')}
+   finally{spinPending=false}
+ },'goldBtn');
+ info(box,'Один бесплатный поворот в день. У каждого из шести секторов шанс 1 из 6.','small');
+}

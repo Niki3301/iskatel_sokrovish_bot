@@ -51,7 +51,7 @@ async function refreshStore(){
    shopApi=await ysdk.getPayments();
    const purchases=await shopApi.getPurchases();
    if(!Array.isArray(purchases))throw Error();
-   ownedCases=new Set(purchases.map(p=>p.productID));
+   ownedCases=confirmedGoods(purchases);awaitingSync.clear();
    try{selected=storage?.getItem('purr.outfit')||''}catch{}
    const products=await shopApi.getCatalog().catch(()=>[]);
    caseCatalog=products.filter(p=>p.price&&p.priceCurrencyCode);
@@ -88,7 +88,7 @@ function setupStore(){
  $('atelier').onclick=()=>{
    if(!s||busy||d.open||s.echo||s.embers.lane!==null)return;
    releaseKeys();target=null;routeState();
-   drawVault();$('vaultStatus').textContent='';$('checkVault').hidden=!isYa;
+   shopPage=0;drawVault();$('vaultStatus').textContent='';$('checkVault').hidden=!isYa;
    $('checkVault').onclick=refreshStore;
    $('rack').append($('wardrobe'));d.showModal();d.scrollTop=0;
  };

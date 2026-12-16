@@ -65,6 +65,7 @@ function touchSetup(){
      $(other.dataset.pane).hidden=other!==button;
      other.setAttribute('aria-pressed',String(other===button));
    }
+   $('identity').hidden=button.dataset.pane!=='summaryPane';
    document.querySelector('aside').scrollTop=0;
  };
 }

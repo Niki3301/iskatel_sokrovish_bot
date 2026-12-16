@@ -367,6 +367,7 @@ function coffer(box,base,trim,open){
 function drawVault(){
  if(!s)return;
  const root=$('vault');root.replaceChildren();
+ if(specialShop(root))return;
  const d=s.daily;
  const free=info(root,'','div');free.className='goods';
  coffer(free,'#245066','#ffd27d',d.sunrise);

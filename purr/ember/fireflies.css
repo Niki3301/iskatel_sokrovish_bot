@@ -1,0 +1,41 @@
+/* Avoid reserving the full banner twice inside a mobile game frame. */
+@media(orientation:portrait){
+ html.embeddedMobile[data-platform=ya]{--ad:clamp(42px,8dvh,62px)}
+}
+body.panel #hero h2{float:none;clear:none;width:calc(100% + 28px);margin:0 -14px;padding-right:60px;height:53px;display:flex}
+body.panel #heroTabs{position:sticky;top:53px;z-index:2;margin:0 -4px 12px;background:#0e202e;box-shadow:0 4px 8px #08172566}
+body.panel #identity[hidden]{display:none}
+body.panel #identity:not([hidden]){margin-top:10px}
+body.panel #prefs label:has(#assistWild){gap:10px;justify-content:flex-start;line-height:1.35;margin:10px 0}
+#prefs #assistWild{flex:0 0 23px;width:23px;height:23px;min-height:0;margin:0;accent-color:#f8cc7f}
+@media(max-width:420px){
+ body.panel #hero h2{width:calc(100% + 20px);margin:0 -10px;font-size:19px;padding-left:9px;gap:6px}
+}
+#marketTabs:not([hidden]){display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:5px 7px;background:#0d1a26;position:sticky;top:62px;z-index:1}
+#marketTabs button{font:650 clamp(10px,2.95vw,13px) system-ui;min-height:39px;padding:4px 0;border-radius:10px}
+#marketTabs [aria-pressed=true]{background:linear-gradient(#ffe5a7,#eab464);color:#322116}
+#boutique .boutiqueTitle{height:62px}
+#boutique{scroll-padding-top:115px}
+#vault .goods canvas{width:65px;height:65px;align-self:center}
+#vault .passSky,.wheelRoom{border:1px solid #aa9564;border-radius:16px;padding:12px;background:radial-gradient(ellipse at 98% 0,#82416677,transparent 58%),linear-gradient(150deg,#1d4949,#1c203c)}
+#vault :is(.passSky,.wheelRoom) h3{margin:0 0 8px;font:700 23px Georgia;color:#ffe1a0}
+#vault .passSky progress{display:block;width:100%;margin:7px 0;accent-color:#f9c365}
+#vault .passSky small,#vault .wheelRoom small{line-height:1.45;color:#d8e6e9}
+.passGrid{display:grid;grid-template-columns:36px 1fr 1.16fr;gap:5px;text-align:center;font-size:12px;margin:12px 0}
+.passGrid>*{display:grid;place-items:center;align-content:center;padding:5px 1px;border-radius:10px;background:#193344}
+.passGrid>:nth-child(3n){background:linear-gradient(135deg,#3b3051,#2d2642);color:#ffdc95;border:1px solid #a48a5266}
+.passGrid .lit{color:#93f6cd}
+.passGrid canvas{width:42px}
+#vault .passGrid button{font-size:11px;padding:4px;margin:1px;min-height:36px}
+.wheelRoom{text-align:center;position:relative}
+.wheelRoom:before{content:'';position:absolute;left:calc(50% - 11px);top:47px;border:11px solid transparent;border-top:21px solid #ffdc80;z-index:1;filter:drop-shadow(0 2px 2px #14162e)}
+.wheel{margin:17px auto;width:224px;height:224px;border-radius:50%;border:4px double #f5ca78;box-shadow:0 0 18px #f6c26c42,inset 0 0 12px #112034;position:relative;background:repeating-conic-gradient(from -30deg,#265e63 0 59deg,#d4bb79 59deg 60deg,#48345f 60deg 119deg,#d4bb79 119deg 120deg)}
+.wheel span{position:absolute;left:calc(50% - 37px);top:calc(50% - 18px);width:74px;height:36px;display:grid;place-items:center;font:700 11px system-ui;color:#fff4d5;text-shadow:0 1px 3px #10172a}
+.wheel:after{content:'';position:absolute;inset:calc(50% - 25px);background:#263542 url(gilded.webp) 33.333% 66.667%/400% 400%;border:2px solid #fed480;border-radius:50%}
+body.panel #hero:has(#prefsPane:not([hidden])){
+ display:flex;flex-direction:column;height:100%;padding-bottom:0;overflow:hidden;
+}
+body.panel #hero:has(#prefsPane:not([hidden])) :is(h2,#heroTabs){flex-shrink:0}
+#hero #prefsPane{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px calc(var(--ad) + 10px)}
+#vault .goods canvas+div strong{display:block}
+body.panel aside:has(#hero:not([hidden]) #prefsPane:not([hidden])) #backMap{position:absolute;float:none;right:7px;top:6px;margin:0}
