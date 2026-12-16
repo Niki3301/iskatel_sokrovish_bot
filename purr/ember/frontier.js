@@ -95,6 +95,8 @@ function previousLife(){
  g.beginPath();g.ellipse(2,-66,14,4,-.14,0,7);g.stroke();g.restore();
 }
 function runBeast(slot,size,phase,attack,alert){
+ const species=({8:8,9:9,10:14,11:8,13:1,14:2})[slot];
+ if(hdBeast(species,size,phase<1,attack,alert))return true;
  if(slot===13||slot===14){
    const cats=sheet('mid_felines');if(!cats)return false;
    const beat=reduced?3:attack>0?Math.round(4+3*attack):phase<1?(Math.floor(phase*16)+4)%8:alert?4:3;

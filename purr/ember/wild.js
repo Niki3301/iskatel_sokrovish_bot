@@ -55,7 +55,8 @@ function wildChange(a,old,v){
      reaction={x,y,at:now,zone:v.region,protectedHit:true,text:'Пушок спас тебя!'};
      petJoy=now+1450;sample('heal');return;
    }
-   if(k==='dodge')dodgeAt=now;
+   if(k==='dodge'){dodgeAt=now;sample('dash')}
+   if(k==='hit'&&[8,9,11].includes(m.slot))sample(m.slot===9?'ram':'snarl',.09);
    if(k==='block')guardAt=now;
    if(k==='hit')hurtAt=now;
    if(['block','dodge','hit'].includes(k)){
@@ -139,7 +140,7 @@ function drawWild(o,x,y){
  if(rush&&wave&&!reduced){g.save();g.scale(-1,1);clawFan(wave);g.restore()}
  if(m.elite)bossHalo(size,charging);
  if(m.shade&&m.elite&&sheet('monsters')){
-   sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
+   hdBeast(realm.zones.indexOf(s.region),size*1.1,t<1,wave,charging)||sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
  }else if(!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
  if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)&&![8,9,10,11,13,14].includes(m.slot)){
    // Eye positions within the non-uniform creature atlas.
@@ -197,6 +198,10 @@ function actionFX(size){
  }
  if(age<0||age>380)return;
  const t=age/380;
+ if(t>.18&&t<.9){
+   g.save();g.globalAlpha*=Math.sin((t-.18)*Math.PI/.72);
+   hdFrame(g,'ui',2,2,size*.59,-2,size*1.08);g.restore();
+ }
  if(quality!=='low'&&t>.24){
    const f=(t-.24)/.76;
    g.save();g.translate(size*.42,-size*.39);g.globalAlpha=(1-f)**2;g.lineCap='round';

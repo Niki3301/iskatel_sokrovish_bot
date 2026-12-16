@@ -24,13 +24,14 @@ function sceneArt(o,x,y,v){
  if(o.home){
    if(s.village?.levels.house)sprite(g,'scenery',8,x-65,y-10,52+s.village.levels.house*9);
    x-=43;y+=7;
-   if(!loopArt('campfire_loop',x,y,45)&&!sprite(g,'scenery',4,x,y,45))return false;
+   hdPlant(3,x-26,y+6,21);
+   if(!hdPlant(1,x,y,45)&&!loopArt('campfire_loop',x,y,45)&&!sprite(g,'scenery',4,x,y,45))return false;
    if(!reduced){ellipse(x,y-16,13+Math.sin(clock/140)*3,12,'#ffc25238')}
    return true;
  }
  if(o.house||o.lava)return sprite(g,'scenery',o.house?(o.x<0?8:9):11,x,y,o.house?79:55);
  if(o.portal){
-   if(!loopArt('portal_loop',x,y,74)&&!sprite(g,'scenery',7,x,y,74))return false;
+   if(!hdPlant(0,x,y,74)&&!loopArt('portal_loop',x,y,74)&&!sprite(g,'scenery',7,x,y,74))return false;
    if(!reduced)for(let i=0;i<8;i++){
      const a=clock*.002+i*.785;
      ellipse(x+15*Math.cos(a),y-27+18*Math.sin(a),1.3,1.3,'#c7ffff');
@@ -113,9 +114,13 @@ function sceneArt(o,x,y,v){
    bossHalo(size,alert);
    if(!reduced){const breath=Math.sin(clock*.003+slot);g.rotate(alert?-.13*Math.sin(Math.PI*hit/450):.023*breath);g.scale(1-.018*breath,1+.04*breath)}
  }
+ const painted=id==='hero'?hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170):
+   id==='monsters'&&hdBeast(slot,size,false,hitTarget===o.enemy&&hit>=0&&hit<450?Math.sin(hit*Math.PI/450):0);
+ if(!painted){
  if(halfway&&life>=170&&sheet('mid_hero')){
    g.drawImage(sheet('mid_hero'),slot%4*144,Math.floor(slot/4)*144,144,144,-size*.5,-size*.89,size,size);
  }else if(!(o.wolf&&id==='actors'&&runBeast(slot,size*1.14,1,hitTarget===o.enemy&&hit>=0&&hit<360?Math.sin(hit*Math.PI/360):0,false)))sprite(g,id,slot,0,0,size);
+ }
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}
@@ -129,7 +134,9 @@ function sample(id,volume=.16){
  if(!soundOn||!audio||paused)return;
  concert?.accent(id,visual?.dir*.32||0);
  if(!audioBank.has(id)){
-   audioBank.set(id,fetch('ember/'+id+'.wav').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).catch(()=>null));
+   const custom=hdAudio(id);
+   if(!custom&&['dash','level','snarl','ram'].includes(id))return;
+   audioBank.set(id,custom||fetch('ember/'+id+'.wav').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).catch(()=>null));
  }
  audioBank.get(id).then(buffer=>{
   if(!buffer||!soundOn||paused)return;
@@ -167,7 +174,8 @@ function feel(a,old,v){
  const k=a.kind;
  if(k==='attack'||k==='challenge'||k==='raid_attack'){poseAction='attack';poseTime=performance.now();sample('attack')}
  if(k==='move'){poseAction='walk';poseTime=performance.now();sample('step',.085)}
- if(k==='dodge')dodgeAt=performance.now();
+ if(k==='dodge'){dodgeAt=performance.now();sample('dash')}
+ if(Math.floor(v.xp/30)>Math.floor(old.xp/30))sample('level');
  if(k==='choice'||k==='errand'||k==='learn')sample('click');
  if(v.region!==old.region)sample('portal');
  if(v.loot.length>old.loot.length)sample('loot');

@@ -18,6 +18,9 @@ ASSETS.update({'ember/touch.css':'text/css; charset=utf-8','ember/touch.js':'tex
 ASSETS.update({'ember/stack.js':'text/javascript; charset=utf-8','ember/stack.css':'text/css; charset=utf-8',
                'ember/campfire_loop.webp':'image/webp','ember/portal_loop.webp':'image/webp',
                'ember/memory_fragment.wav':'audio/wav','ember/rare_drop.wav':'audio/wav'})
+ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in
+               ('evolution','hd_hero','hd_a','hd_b','hd_c','hd_d','hd_environment','hd_ui','hd_sounds')})
+
 def ember_pack():
     out=BytesIO()
     with ZipFile(out,'w',ZIP_DEFLATED) as z:

@@ -102,7 +102,7 @@ function paintLikeness(){
  const blink=Math.floor(t*10)%43;
  const frame=blink===36?2:blink===37?3:blink>25&&blink<36?1:0;
  brush.scale(1,1+Math.sin(t*2.9)*.012);
- brush.filter=coatFilter();sprite(brush,'hero',frame,0,0,size);brush.filter='none';
+ brush.filter=coatFilter();hdCat(brush,size,frame,false)||sprite(brush,'hero',frame,0,0,size);brush.filter='none';
  regalia(size,frame,brush);
  if(wearsNight()){
    ellipseOn(brush,16,-58,6,6,'#ffec99');ellipseOn(brush,18,-59,5,5,'#263554');

@@ -17,6 +17,7 @@ function soundSetup(){
    }
    soundOn=!soundOn;
    if(soundOn&&!paused){
+    hdAsset("sounds");
     await audio.resume();
     if(!soundOn||paused)return;
     concert.start();

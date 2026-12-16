@@ -97,7 +97,7 @@ function foreground(o,a,b,actors){
    g.translate(a,b);g.transform(1,0,.017*Math.sin(clock*.0016+.013*a+.021*b),1,0,0);g.translate(-a,-b);
  }
  if(o.house||o.lava)sceneArt(o,a,b);
- else if(!sprite(g,'scenery',o.slot,a,b,o.size))pine(g,a,b,.8,0);
+ else if(!(o.slot===0&&hdPlant(2,a,b,o.size))&&!sprite(g,'scenery',o.slot,a,b,o.size))pine(g,a,b,.8,0);
  g.restore();
 }
 function renderTiles(){
