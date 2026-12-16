@@ -18,7 +18,9 @@ def run():
         p.screenshot(path='/tmp/hunt45.jpg')
         p.get_by_text('Автобой',exact=True).tap()
         p.wait_for_function("()=>s.hunts.run&&s.hunts.run.wave===1")
-        p.screenshot(path='/tmp/wave45.jpg')
+        p.wait_for_function("()=>s.hunts.run?.crystal&&document.getElementById('huntWave').textContent.includes('Огонь')")
+        p.screenshot(path='/tmp/wave50.jpg')
+        p.wait_for_function('()=>burstFX!==undefined',timeout=17000)
         try:
             p.wait_for_function("()=>s.hunts.stats.clear===1",timeout=47000)
         except Exception:

@@ -43,6 +43,7 @@ function wildChange(a,old,v){
  if(hit&&old.wild_hit?.id!==hit.id){
    const m=v.pack.find(p=>p.id===hit.foe)||old.pack.find(p=>p.id===hit.foe);
    if(!m)return;
+   if(hit.burst){burstFX={...hit.burst,at:now,zone:v.region};sample('rare_drop',.09)}
    impact={...hit,at:now};const k=hit.kind;
    packMotionUntil=Math.max(packMotionUntil,now+730);
    if(hit.apparition){
@@ -165,6 +166,7 @@ function drawWild(o,x,y){
    const words={rescue:'Оглушён',parry:'Блок',evade:'Уворот',spare:'Свобода',dodge:'Промах'};
    g.save();g.font='bold 13px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#191723';g.fillStyle='#ffe9a6';
    const label=words[impact.kind]||(impact.critical?'Крит! ':impact.combo===3?'Серия ×3  ':'')+'−'+impact.damage;
+   if(impact.critical){g.fillStyle='#ffcb48';g.font='900 18px system-ui'}
    g.strokeText(label,x,y-32-age/21);g.fillText(label,x,y-32-age/21);g.restore();
  }
  return true;
@@ -346,7 +348,7 @@ function packPanel(){
    if($('play').classList.contains('folded'))foldGoal(false);
    panel.replaceChildren();
    info(panel,m.name+' · '+m.hp+'/'+m.max,'strong');
-   info(panel,hint,'small');
+   info(panel,(m.curse?m.curse+' · слабость '+elements[m.weak]+' · ':'')+hint,'small');
  }
  if(warn){$('play').scrollTop=0;concert?.accent('alert')}
 }

@@ -14,7 +14,7 @@ function huntPanel(){
  button.classList.toggle('earned',!!ready||!!s.watch?.raid);
  $('huntName').textContent=run?run.wave+(run.endless?' ∞':'/3'):'Охота';
  if(run){
-   $('huntWave').textContent='Волна '+run.wave+(run.endless?' · ':'/3 · ')+s.pack.filter(m=>m.hp).length+' живых';
+   $('huntWave').textContent='Волна '+run.wave+(run.endless?' · ':'/3 · ')+'Враги '+s.pack.filter(m=>m.hp).length+(run.crystal?' · '+elements[run.crystal.element]+' '+run.crystal.hits+'/3':'');
    $('huntMode').setAttribute('aria-pressed',String(huntAuto));
    $('huntMode').textContent=huntAuto?'Авто ✓':'Вручную';
  }
@@ -48,6 +48,7 @@ function drawHuntBook(v=s){
  info(intro,run?'Волна '+run.wave+(run.endless?' · Разлом':' из 3'):'Прорыв · три волны','strong');
  info(intro,run?'Войди под защиту костра или жителей, чтобы отступить.':'Восемь теней. На третьей волне выходит вожак. За все волны +24 опыта и от 8 пыли. Каждая победа в регионе усиливает следующую стаю.','p');
  if(run){
+   if(run.crystal)info(intro,'Кристалл · '+elements[run.crystal.element]+' · '+run.crystal.hits+'/3. Удар +1, блок и вихрь +2.','small');
    if(run.endless)info(intro,'Пыль +'+run.total+' · припасы +'+run.supplies+' · '+Object.entries(run.buffs).map(([k,n])=>riftSkills[k][0]+' ×'+n).join(' · '),'small');
    regionButton(intro,'Вернуться в бой',()=>$('huntBook').close());
    regionButton(intro,'Отступить',async()=>{if(await act({kind:'hunt_stop',serial:h.serial}))$('huntBook').close()});
@@ -62,6 +63,7 @@ function drawHuntBook(v=s){
    const r=info(body,'','section');r.className='rift';
    info(r,'Бесконечный разлом · рекорд '+(h.stats.record||0),'strong');
    info(r,'Каждая десятая волна даёт босса, снаряжение и эссенцию. Дары действуют до выхода. Добыча остаётся.','p');
+   info(r,'Разбей кристалл тремя попаданиями. Огонь обжигает ближних, лёд оглушает, гроза бьёт вдаль и возвращает энергию. Без зачарования стихии сменяются по волнам.','small');
    regionButton(r,'В разлом',()=>launchHunt(false,'rift'),'huntGold');
    regionButton(r,'Авто ∞',()=>launchHunt(true,'rift'));
  }
@@ -143,10 +145,12 @@ setInterval(()=>{
  if(!started||!s?.hunts?.run||!s.hp||busy||walk||paused||target||document.hidden||$('play').hidden||document.querySelector('dialog[open]'))return;
  if(s.hunts.run.options?.length){fieldMenu('Охота');return}
  const now=performance.now();
- if(now>=beatDue){beatDue=now+1000;packClock();return}
+ if(now>=beatDue){beatDue=now+900;packClock();return}
  if(!huntAuto||now<combatReady)return;
- const m=nearestWild();
- if(!m?.shade)return;
+ const close=s.pack.filter(p=>p.hp&&p.shade&&distanceTo(p)<=1);
+ const m=close.find(p=>p.mode==='warn'&&p.elite)||close.find(p=>p.mode==='warn')||close.sort((a,b)=>a.hp-b.hp)[0];
+ if(!m)return;
+ if(m.mode==='warn'&&m.elite&&m.pattern!=='ram'&&s.energy>=9){wildAction(m,'dodge');return}
  if(m.mode==='warn'&&m.pattern==='ram'&&s.energy>=5)wildAction(m,'block');
  else if(now>=sweepReady&&s.energy>=18&&s.pack.filter(p=>p.hp&&distanceTo(p)<=2).length>=2)wildAction(m,'sweep');
  else wildAction(m,'assist');

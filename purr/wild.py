@@ -1,6 +1,6 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time
-import siege,frontier,letters,realm,night,terrain,hunt
+import resonance,siege,frontier,letters,realm,night,terrain,hunt
 from functools import lru_cache
 
 PACKS=(
@@ -169,6 +169,7 @@ def advance(s,now):
             elif now>=m['strike']:
                 armor=sum(it['bonus'] for it in realm.gear(s) if it['slot']=='armor')
                 dmg=night.hurt(s,m,7+idx+i%3,(3 if s['armor'] else 0)+armor+s['armor_upgrade'])
+                if m.get('curse'):dmg=resonance.incoming(s,m,dmg)
                 run=s['hunts']['run']
                 if run and run.get('endless'):
                     dmg=max(2,dmg+run['wave']//4-3*run['buffs'].get('shell',0)-s['bell']['stats']['guard']//4)
@@ -261,6 +262,7 @@ def run(s,a,bonuses):
         damage=min(damage,m['hp']-m['max']//2)
         s['wild_hit']['damage']=damage
     damage=hunt.strike(s,m,damage)
+    damage=resonance.strike(s,m,damage,now)
     if m.get('shade') and m['elite'] and not m.get('rage') and 2*(m['hp']-damage)<=m['max']:
         m.update(rage=True,pattern='ram',mode='warn',strike=now+1.4,stun=0)
         damage=min(damage,m['hp']-1)

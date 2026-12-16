@@ -1,4 +1,5 @@
 """Personal encounters on the existing map, with a reversible patrol swap."""
+import resonance
 import secrets
 import time
 import realm, storage, cycles, fireflies
@@ -59,10 +60,11 @@ def wave(s,run,paths):
     idx=realm.ZONES.index(z)
     stage=run['wave']
     endless=run.get('endless')
-    kinds=secrets.SystemRandom().sample(range(6),min(5,2+stage//3)) if endless else WAVES[stage-1]
+    kinds=secrets.SystemRandom().sample(range(12),min(8,2+stage//2)) if endless else WAVES[stage-1]
     pool=[p for p,d in paths.items() if 1<=d<=4]
     secrets.SystemRandom().shuffle(pool)
     pool.sort(key=lambda p:paths[p])
+    if len(pool)<len(kinds):pool.extend(p for p,d in paths.items() if 4<d<=7)
     if len(pool)<len(kinds):raise ValueError()
     team=[]
     for j,k in enumerate(kinds):
@@ -74,6 +76,7 @@ def wave(s,run,paths):
         team.append(dict(id=secrets.token_hex(6),name=BOSSES[idx] if boss else name,
              shade=True,elite=boss,slot=11 if boss else slot,x=x,y=y,hp=hp,max=hp,
              mode='chase',strike=0,turn=0,beat=0))
+    resonance.setup(s,run,team,paths)
     s.update(pack=team,wild_at=time.time()+.7)
 
 def stop(s,reason):
