@@ -150,12 +150,20 @@ function drawDiscovery(){
  ellipse(-1,-3,1.8,3,'#fffce7');g.restore();
 }
 let bannerState;
+function updateBanners(next){
+ if(!next||JSON.stringify(next)===JSON.stringify(bannerState))return;
+ bannerState=next;
+ if(fieldPage==='Гильдии'&&$('huntBook').open){
+   const scroll=$('huntBook').scrollTop;
+   drawHuntBook();$('huntBook').scrollTop=scroll;
+ }
+}
 function guildBoard(root){
  const board=info(root,'','section');board.className='homestead';
  info(board,'Гильдии · общий сундук','strong');
  info(board,'Выбери знамя до понедельника, 03:00 МСК. Охота на зверя, пощада и волна разлома дают по 1 очку, стройка 3, находка 5, экспедиция 2, урожай 1.','p');
  const b=bannerState;
- if(!b){info(board,'Загружаем таблицу…','small');return}
+ if(!b){info(board,'Загружаем таблицу…','small');regionButton(board,'Обновить',pollWorld);return}
  async function send(op,team){
    if(await act({kind:'banner',op,team,period:b.period})){
      sample('loot');await pollWorld();drawHuntBook();

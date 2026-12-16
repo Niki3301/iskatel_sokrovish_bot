@@ -140,3 +140,19 @@ class Village(unittest.TestCase):
                         server.act(s,a)
                         with self.assertRaises(ValueError):server.act(s,a)
                 self.assertEqual(depths.view(s)['level'],level+1)
+
+    def test_server_probe(self):
+        from smoke import start
+        from urllib.request import urlopen,Request
+        with tempfile.TemporaryDirectory() as tmp,patch.object(server,'DB',Path(tmp)/'health.db'):
+            http=start()
+            try:
+                for path in ('/','/healthz','/telegram'):
+                    url='http://127.0.0.1:'+str(http.server_port)+path
+                    with urlopen(Request(url,method='HEAD')) as response:
+                        self.assertEqual(response.status,200)
+                        self.assertEqual(response.read(),b'')
+                        self.assertGreater(int(response.headers['Content-Length']),0)
+            finally:
+                http.shutdown()
+                http.server_close()

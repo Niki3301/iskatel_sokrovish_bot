@@ -17,6 +17,9 @@ def run():
         p.tap('#huntOpen')
         def tap(t):
             p.locator('#huntBook').get_by_text(t,exact=True).tap()
+        p.evaluate('()=>{bannerState=null}')
+        tap('Гильдии')
+        p.get_by_text('Дозор рассвета',exact=True).wait_for(timeout=9000)
         tap('Тайна')
         p.locator('#huntBody button').first.tap()
         p.get_by_text('Отдать жителям',exact=True).wait_for(timeout=10000)

@@ -528,7 +528,8 @@ class Handler(BaseHTTPRequestHandler):
         if not tg:self.send_header('X-Frame-Options','DENY')
         self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://telegram.org; frame-ancestors "+('https://web.telegram.org https://*.telegram.org' if tg else "'none'"))
         if cookie:self.send_header('Set-Cookie','purr='+cookie+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000'+('; Secure' if self.headers.get('X-Forwarded-Proto')=='https' else ''))
-        self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
+        self.send_header('Content-Length',str(len(b)));self.end_headers()
+        if self.command!='HEAD':self.wfile.write(b)
     def token(self):
         if self.platform():
             slot=self.headers.get('X-Purr-Slot','')
@@ -536,6 +537,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             c=SimpleCookie(self.headers.get('Cookie',''));return c['purr'].value if 'purr' in c else None
         except Exception:return None
+    def do_HEAD(self):
+        if urlparse(self.path).path in ('/','/healthz','/telegram'):
+            return self.do_GET()
+        self.send_error(404)
+
     def do_GET(self):
         path=urlparse(self.path).path
         if path in ('/','/telegram'):
@@ -574,7 +580,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.46.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.46.1','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
