@@ -1,6 +1,6 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time
-import letters,realm,night,terrain,hunt
+import frontier,letters,realm,night,terrain,hunt
 from functools import lru_cache
 
 PACKS=(
@@ -35,7 +35,10 @@ def spawn(idx,i):
         name,slot=hunt.KINDS[(idx+i+3*int(dark))%len(hunt.KINDS)]
         if dark:name='Ночь · '+name;hp+=4
     else:name=PACKS[idx][t]
-    x,y=SPAWNS[i]
+    x,y=(SPAWNS+frontier.RANGERS)[i]
+    if i>=len(SPAWNS):
+        name='Дозорный · '+name
+        hp+=10
     return dict(id=secrets.token_hex(6),name=name,slot=slot,x=x,y=y,hp=hp,max=hp,
                 mode='roam',strike=0,turn=0,beat=0)
 def init(s):
@@ -86,7 +89,14 @@ def track(s,k,old):
         for i,m in enumerate(s['pack']):
             if m.get('opener'):s['pack'][i]=spawn(0,i)
     if k in ('rest','return_home') or old['region']!=s['region']:s['pursuit']=0
-    if k=='move':advance(s,time.time())
+    if k=='move':
+        if max(abs(s['x']),abs(s['y']))>8 and not s['hunts']['run'] and len(s['pack'])==len(SPAWNS):
+            occupied={(m['x'],m['y']) for m in s['pack'] if m['hp']}|{(s['x'],s['y'])}
+            for i,point in enumerate(frontier.RANGERS,len(SPAWNS)):
+                m=spawn(realm.ZONES.index(s['region']),i)
+                if point in occupied:m.update(hp=0,mode='gone',respawn=time.time()+5)
+                s['pack'].append(m)
+        advance(s,time.time())
 def settle(s,m,way,now):
     m.update(hp=0,mode='gone',strike=0,respawn=now+55)
     if m.get('elite'):hunt.add(s['hunts'],'elite')
@@ -123,7 +133,7 @@ def pursuit(z,goal):
     for point in queue:
         for i,j in DIRECTIONS:
             x,y=point[0]+i,point[1]+j
-            if (x,y) in distances or max(abs(x),abs(y))>8 or terrain.blocked(z,x,y) or safe(z,x,y):continue
+            if (x,y) in distances or max(abs(x),abs(y))>frontier.EDGE or terrain.blocked(z,x,y) or safe(z,x,y):continue
             distances[x,y]=distances[point]+1
             queue.append((x,y))
     return distances
@@ -140,8 +150,8 @@ def advance(s,now):
     for i,m in enumerate(s['pack']):
         if not m['hp']:
             if m.get('shade'):continue
-            if now>=m['respawn'] and SPAWNS[i] not in occupied and sum(abs(a-b) for a,b in zip(SPAWNS[i],(s['x'],s['y'])))>2:
-                s['pack'][i]=spawn(idx,i);occupied.add(SPAWNS[i])
+            if now>=m['respawn'] and (SPAWNS+frontier.RANGERS)[i] not in occupied and sum(abs(a-b) for a,b in zip((SPAWNS+frontier.RANGERS)[i],(s['x'],s['y'])))>2:
+                s['pack'][i]=spawn(idx,i);occupied.add((SPAWNS+frontier.RANGERS)[i])
             continue
         m['beat']+=1
         d=distance(s,m)
@@ -177,7 +187,7 @@ def advance(s,now):
         moves=[]
         for dx,dy in DIRECTIONS:
             x,y=m['x']+dx,m['y']+dy
-            if max(abs(x),abs(y))>8 or terrain.blocked(z,x,y) or (x,y) in occupied or (x,y)==(s['x'],s['y']) or safe(z,x,y):continue
+            if max(abs(x),abs(y))>frontier.EDGE or terrain.blocked(z,x,y) or (x,y) in occupied or (x,y)==(s['x'],s['y']) or safe(z,x,y):continue
             moves.append((distances.get((x,y),999) if chase else 0,x,y))
         if not moves:continue
         _,x,y=min(moves) if chase else secrets.choice(moves)
@@ -227,6 +237,7 @@ def run(s,a,bonuses):
         elif m.get('pattern')=='ram':damage+=6
         realm.learn(s,'guard')
         pulse(s,m,'dodge' if dodge else 'block',damage)
+        frontier.echo(s,m,k,now)
     else:
         damage=12+min(8,s['power']//4)+(5 if s['weapon'] else 0)+bonuses.get('weapon',0)+bonuses.get('accessory',0)
         damage+=3*(identity(s)=='fang')+2*('claw' in s['skills'])

@@ -1,5 +1,5 @@
 """Static footprint tiles shared with the renderer. Keep quest anchors open."""
-import realm
+import realm,frontier
 
 geometry = realm.WORLD['geometry']
 def tiles(key):
@@ -12,6 +12,9 @@ for zone in realm.ZONES:
         cells.update(tiles('grove'))
     if zone in ('city','ash'):
         cells.update(tiles('houses'))
+    for edge in (-12,-9,9,12):
+        for along in (-10,-7,-4,4,7,10):
+            cells.update(((edge,along),(along,edge)))
     walls[zone] = cells
 
 def blocked(zone,x,y):
@@ -24,7 +27,7 @@ def relocate(s):
         x,y = actor['x'],actor['y']
         if not blocked(zone,x,y):
             continue
-        _,u,v = min((abs(i-x)+abs(j-y),i,j) for i in range(-8,9) for j in range(-8,9)
+        _,u,v = min((abs(i-x)+abs(j-y),i,j) for i in range(-frontier.EDGE,frontier.EDGE+1) for j in range(-frontier.EDGE,frontier.EDGE+1)
                     if not blocked(zone,i,j) and (i,j) not in occupied and (i,j)!=(s['x'],s['y']))
         actor.update(x=u,y=v)
         if actor is not s:

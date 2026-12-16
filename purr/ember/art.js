@@ -103,7 +103,7 @@ function sceneArt(o,x,y,v){
  if(o.wolf&&o.enemy===hitTarget&&!reduced&&reaction&&hit>160&&hit<380){
    g.save();g.scale(reaction.x>x?1:-1,1);clawFan(Math.sin(Math.PI*(hit-160)/220));g.restore();
  }
- sprite(g,id,slot,0,0,size);
+ if(!(o.wolf&&id==='actors'&&runBeast(slot,size*1.14,1,hitTarget===o.enemy&&hit>=0&&hit<280?1:0,false)))sprite(g,id,slot,0,0,size);
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}

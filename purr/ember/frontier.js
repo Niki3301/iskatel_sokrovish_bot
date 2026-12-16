@@ -1,0 +1,117 @@
+// Map space stays in original world coordinates. Portals and existing saves don't move.
+const mapEdge=()=>s?.frontier?12:8;
+const landScale=()=> (mapEdge()*2+1)/17;
+let apparitionAt=-1e5,openingAt=null,packMotionUntil=0;
+function edgeTrees(){
+ const list=[];
+ if(mapEdge()===12)for(const edge of [-12,-9,9,12])for(const a of [-10,-7,-4,4,7,10])
+   list.push([edge,a],[a,edge]);
+ return list;
+}
+function borderArt(ctx){
+ if(!s.frontier)return;
+ const cold=['ice','ascended'].includes(s.region),ash=['ash','under','forbidden'].includes(s.region);
+ // Small patches of flowers and stone among the trees. One bake per area.
+ for(let i=0;i<164;i++){
+   const k=i%2?-1:1,far=k*(8.4+(i*61%39)/10),near=(i*89%235)/10-11.7;
+   const [x,y]=i%4<2?iso(near,far):iso(far,near);
+   sprite(ctx,'scenery',ash?14:cold?6:[12,13,14,13][i%4],x,y,10+i%15);
+ }
+ for(const o of sceneryObjects){
+   const [x,y]=iso(o.x,o.y);
+   ctx.save();ctx.translate(x,y);ctx.scale(1,.43);
+   const r=o.size*.47,d=ctx.createRadialGradient(-5,0,1,-5,0,r);
+   d.addColorStop(0,'#06152488');d.addColorStop(1,'#0e201400');
+   ctx.fillStyle=d;ctx.fillRect(-5-r,-r,2*r,2*r);ctx.restore();
+ }
+}
+function memoryStones(){
+ if(!s.frontier)return;
+ const seen=s.remnants[s.region]||[];
+ s.frontier.stones.forEach(([u,v],i)=>{
+   const [x,y]=iso(u,v);
+   if(Math.abs(x-camera.x)>c.width/2/camera.k+60||Math.abs(y-camera.y)>c.height/2/camera.k+90)return;
+   g.save();g.translate(x,y);const t=reduced?0:clock*.002+i;
+   const lit=!seen.includes(i);
+   ellipse(0,0,26,10,lit?'#4ef8ef77':'#10103666');
+   sprite(g,'scenery',10,0,0,52);
+   if(lit){
+     g.globalCompositeOperation='lighter';
+     const halo=g.createRadialGradient(0,-29,1,0,-29,37);
+     halo.addColorStop(0,'#86fffac9');halo.addColorStop(1,'#247fff00');
+     g.fillStyle=halo;g.fillRect(-37,-66,74,74);
+     for(let j=0;j<7;j++)ellipse(Math.sin(t+j*2)*16,-(j*7+t*9)%51,1.3,1.3,'#96fffc');
+     g.strokeStyle='#e2ffff';g.lineWidth=1.5;g.beginPath();g.ellipse(0,-30+3*Math.sin(t),8,12,.4,0,7);g.stroke();
+   }
+   g.restore();
+ });
+}
+function memoryMenu(box,v){
+ const f=v.frontier;if(!f)return;
+ const seen=v.remnants[v.region]||[];
+ info(box,'След прошлой жизни · '+seen.length+'/4','strong');
+ info(box,'Каждый камень усиливает оглушение от блока и уворота против стаи. За все четыре — ещё 2 эссенции и возврат 5 энергии при защите.','small');
+ for(const line of f.lines)info(box,'«'+line+'»','p');
+ for(const [i,[x,y]] of f.stones.entries()){
+   if(!seen.includes(i))regionButton(box,['Сосновый мыс','За порталом','Дальний берег','Тихий обрыв'][i]+' · '+(Math.abs(v.x-x)+Math.abs(v.y-y))+' кл.',()=>trailTo(x,y));
+ }
+}
+function eclipse(){
+ const opening=s.first_night==='danger';
+ if(!opening){openingAt=null;return}
+ const [x,y]=iso(0,0);
+ if(openingAt===null)openingAt=clock;
+ g.save();g.translate(x,y);
+ const shade=g.createRadialGradient(5,-25,28,5,-25,185);
+ shade.addColorStop(0,'#400c5108');shade.addColorStop(.63,'#20104b89');shade.addColorStop(1,'#090d2ddd');
+ g.fillStyle=shade;g.fillRect(-c.width/camera.k,-c.height/camera.k,2*c.width/camera.k,2*c.height/camera.k);
+ const t=reduced?0:clock*.001;
+ g.scale(1,.46);g.rotate(-t*.5);g.lineWidth=1.6;
+ for(let j=0;j<9;j++){
+   g.rotate(Math.PI*2/9);g.strokeStyle=j?'#b4a1f2ba':'#fff4af';
+   g.beginPath();g.arc(0,0,82,.05,.62);g.stroke();
+   g.beginPath();g.moveTo(76,0);g.lineTo(85,-3);g.lineTo(97,0);g.lineTo(85,3);g.closePath();g.stroke();
+ }
+ g.restore();
+}
+function previousLife(){
+ const age=clock-apparitionAt;
+ if(age<0||age>1350)return;
+ const [x,y]=iso(visual.x,visual.y);
+ const a=age/1350,dir=impact?.foe&&s.pack.find(m=>m.id===impact.foe);
+ const facing=dir&&dir.x-dir.y<s.x-s.y?-1:1;
+ g.save();g.translate(x,y);g.scale(facing,1);
+ const f=reduced?1:Math.min(1,age/380);
+ const lift=reduced?0:22*Math.sin(Math.PI*f);
+ g.translate(-41*f,-lift-18*f);
+ g.globalAlpha=Math.min(.91,3*(1-a));g.globalCompositeOperation='lighter';
+ const halo=g.createRadialGradient(0,-30,1,0,-30,48);
+ halo.addColorStop(0,'#4eeafcbb');halo.addColorStop(1,'#1775f600');
+ g.fillStyle=halo;g.fillRect(-48,-78,96,96);
+ g.globalCompositeOperation='source-over';g.globalAlpha*=.87;g.filter='hue-rotate(155deg) saturate(.92) brightness(1.26)';
+ sprite(g,'hero',reduced?0:12+Math.min(3,Math.floor(f*4)),0,0,73);
+ g.filter='none';
+ g.strokeStyle='#9affff';g.lineWidth=2;
+ g.beginPath();g.ellipse(2,-66,14,4,-.14,0,7);g.stroke();g.restore();
+}
+function runBeast(slot,size,phase,attack,alert){
+ const img=sheet('strides');
+ if(!img)return false;
+ const row=({8:0,9:1,10:2,11:3})[slot];if(row===undefined)return false;
+ const moving=phase<1&&!reduced;
+ const frame=reduced?1:attack>.25?0:moving?Math.floor(phase*12)%4:alert?2:3;
+ // Rows in the illustration have different baselines, especially the boar.
+ const left=[0,325,632,947,1254],top=[62,340,692,962],base=[263,569,886,1197];
+ const h=base[row]-top[row],w=left[frame+1]-left[frame];
+ const height=size*h/310;
+ g.drawImage(img,left[frame]+2,top[row],w-4,h,-size*.5,3-height,size,height);
+ return true;
+}
+// Restrict the large backing surfaces to visible pixels plus a bilinear sampling margin.
+function drawVisible(img,x,y,density,scale=1){
+ const cx=450+(camera.x-450)/scale,cy=285+(camera.y-285)/scale;
+ const w=c.width/(2*camera.k*scale)+2,h=c.height/(2*camera.k*scale)+2;
+ const l=Math.max(0,Math.floor((cx-w-x)*density)),r=Math.min(img.width,Math.ceil((cx+w-x)*density));
+ const t=Math.max(0,Math.floor((cy-h-y)*density)),b=Math.min(img.height,Math.ceil((cy+h-y)*density));
+ if(r>l&&b>t)g.drawImage(img,l,t,r-l,b-t,x+l/density,y+t/density,(r-l)/density,(b-t)/density);
+}

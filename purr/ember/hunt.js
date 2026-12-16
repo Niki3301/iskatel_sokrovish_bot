@@ -64,6 +64,7 @@ function drawHuntBook(v=s){
    regionButton(r,'Авто ∞',()=>launchHunt(true,'rift'));
  }
  if(!v.camp?.bonded)info(intro,'За две тени откроется шмель Пушок в разделе «Спутники».','small');
+ if(!run&&v.frontier)regionButton(intro,'Прошлая жизнь · '+v.frontier.lines.length+'/4',()=>fieldMenu('Отголоски'),'postLink');
  if(!run&&v.camp?.mail&&v.village.choices[v.region]!==undefined){
    const m=v.camp.mail;
    regionButton(intro,'Лунная почта · '+(m.stage==='carry'?'К костру':m.stage==='trail'?'Новое письмо':m.finished+'/12'),()=>fieldMenu('Письмо'),'postLink');
@@ -109,7 +110,7 @@ async function launchHunt(auto,mode='short'){
        if(!packSafe({...s,x,y})){target={x,y};break}
        for(const [a,b] of [[x-1,y],[x,y-1],[x+1,y],[x,y+1]]){
          const id=a+','+b;
-         if(Math.max(Math.abs(a),Math.abs(b))>8||seen.has(id)||solid(s.region,a,b))continue;
+         if(Math.max(Math.abs(a),Math.abs(b))>mapEdge()||seen.has(id)||solid(s.region,a,b))continue;
          seen.add(id);q.push([a,b]);
        }
      }

@@ -160,8 +160,8 @@ function landscape(){
    }
    cliff(ctx,rand,frost?6:ash?11:12);
  }
- g.drawImage(shoreline,-360,-300);
- shoals();
+ g.save();g.translate(450,285);g.scale(landScale(),landScale());g.translate(-450,-285);drawVisible(shoreline,-360,-300,1,landScale());
+ shoals();g.restore();
 }
 function ground(a,b,x,y,g,ellipse){
  const n=Math.abs(x*101+y*19+x*y*3);

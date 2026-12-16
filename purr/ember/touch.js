@@ -17,7 +17,7 @@ function stickStep(){
  const choices=sectors[sector];
  for(let i=0;i<choices.length;i++){
    const step=choices[alternate++%choices.length];
-   if(Math.abs(s.x+step[0])<=8&&Math.abs(s.y+step[1])<=8&&!solid(s.region,s.x+step[0],s.y+step[1]))return step;
+   if(Math.abs(s.x+step[0])<=mapEdge()&&Math.abs(s.y+step[1])<=mapEdge()&&!solid(s.region,s.x+step[0],s.y+step[1]))return step;
  }
  // Keep capture at a boundary so the player can turn without lifting a finger.
  keys.delete('Stick');

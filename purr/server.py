@@ -1,3 +1,4 @@
+import frontier
 import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths
 import wild, billing, night, terrain
 import exchange, caravan
@@ -77,6 +78,7 @@ def migrate(s):
     s.setdefault('xp',0);s.setdefault('weapon',None);s.setdefault('guard',0);s.setdefault('herbs',[]);s.setdefault('craft',0);s.setdefault('skills',[]);s.setdefault('energy',100)
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
+    frontier.init(s)
     return hearth.init(hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))))
 def act(s,a,conn=None):
     migrate(s)
@@ -419,7 +421,9 @@ def act(s,a,conn=None):
         dx,dy=a.get('dx'),a.get('dy')
         if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
         if terrain.blocked(s['region'],x+dx,y+dy):raise ValueError()
-        s['x']=max(-8,min(8,x+dx));s['y']=max(-8,min(8,y+dy))
+        if max(abs(x+dx),abs(y+dy))>frontier.EDGE:raise ValueError()
+        s['x']=x+dx;s['y']=y+dy
+        frontier.step(s)
     elif k=='choice' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
         v=a.get('value')
         if v not in ('help','steal','leave'):raise ValueError()
@@ -490,7 +494,7 @@ SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
     result=signed_state(t,state)
-    return dict(result,archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
+    return dict(result,frontier=dict(stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -580,7 +584,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.47.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.48.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

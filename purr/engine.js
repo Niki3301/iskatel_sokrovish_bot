@@ -62,14 +62,16 @@ function trail(){
  g.restore();
 }
 function makeTiles(g){
- meadow(g);
+ g.save();g.translate(450,285);g.scale(landScale(),landScale());g.translate(-450,-285);
+ meadow(g);g.restore();
  for(const [x,y,t] of [[-2,-4,12],[2,-3,13],[-3,5,14],[6,-1,15],[3,6,12],[-5,6,13],[1,5,13],[-6,-2,14],[1,-7,14]]){
    const [a,b]=iso(x,y);const debris=['ash','under','ice','ascended'].includes(s.region)&&[12,13].includes(t);
    sprite(g,'scenery',debris?6:t,a,b,t===15?32:t===10?43:23);
  }
  sceneryObjects=realm.geometry.props.map(([x,y,slot])=>({x,y,slot,size:slot===9?73:47}));
+ if(s.region==='city')for(const [x,y] of edgeTrees())sceneryObjects.push({x,y,slot:(x+y)%3?8:9,size:71});
  if(s.region!=='city'){
-   for(const [x,y] of realm.geometry.grove){
+   for(const [x,y] of [...realm.geometry.grove,...edgeTrees()]){
      const n=Math.abs(x*7+y);
      const slot=({ice:3,ruins:10,ash:11,under:11,ascended:2,ancient:10,exile:14,forbidden:2})[s.region]??((n+x)%3===0?1:0);
      sceneryObjects.push({x,y,slot,size:76+n%17});
@@ -79,13 +81,21 @@ function makeTiles(g){
 let sceneryObjects=[];
 function foreground(o,a,b,actors){
  // Only soften a canopy when a character is actually behind it.
+ if(b<camera.y-c.height/(2*camera.k)-25||b>camera.y+c.height/(2*camera.k)+110)return;
  if(a<camera.x-c.width/(2*camera.k)-50||a>camera.x+c.width/(2*camera.k)+50)return;
  const behind=actors.some(p=>{
    const dx=o.x-p.x,dy=o.y-p.y;
    return dx+dy>0&&dx+dy<6&&Math.abs(dx-dy)<1.55;
  });
  g.save();
- if(behind)g.globalAlpha=.48;
+ const desired=behind?.43:1;
+ const dt=clock-(o.fadeTick??clock);
+ o.fadeTick=clock;
+ o.opacity=reduced||o.opacity===undefined?desired:desired+(o.opacity-desired)*Math.exp(-Math.max(0,dt)/110);
+ g.globalAlpha=o.opacity;
+ if(!reduced&&quality!=='low'&&o.slot<4){
+   g.translate(a,b);g.transform(1,0,.017*Math.sin(clock*.0016+.013*a+.021*b),1,0,0);g.translate(-a,-b);
+ }
  if(o.house||o.lava)sceneArt(o,a,b);
  else if(!sprite(g,'scenery',o.slot,a,b,o.size))pine(g,a,b,.8,0);
  g.restore();
@@ -93,15 +103,15 @@ function foreground(o,a,b,actors){
 function renderTiles(){
  if(!terrain){
    terrain=document.createElement('canvas');
-   terrain.width=1800;terrain.height=1200;
+   terrain.width=2600;terrain.height=1500;
  }
  if(terrainRegion!==s.region){
    const ctx=terrain.getContext('2d');
-   ctx.setTransform(2,0,0,2,0,0);
-   ctx.clearRect(0,0,900,600);
-   makeTiles(ctx);enrich(ctx);terrainRegion=s.region;
+   ctx.setTransform(2,0,0,2,400,180);
+   ctx.clearRect(-200,-90,1300,750);
+   makeTiles(ctx);enrich(ctx);borderArt(ctx);terrainRegion=s.region;
  }
- g.drawImage(terrain,0,0,900,600);
+ drawVisible(terrain,-200,-90,2);
 }
 const STEP_MS=380,keys=new Map();
 let nextStep=0,quality='auto';
@@ -116,7 +126,7 @@ function beginStep({dx,dy}){
  const now=performance.now();
  if(now<nextStep||walk||s.embers.lane!==null)return false;
  const tx=s.x+dx,ty=s.y+dy;
- if(solid(s.region,tx,ty)||Math.abs(tx)>8||Math.abs(ty)>8)return false;
+ if(solid(s.region,tx,ty)||Math.abs(tx)>mapEdge()||Math.abs(ty)>mapEdge())return false;
  const p=pose(now);
  p.dir=dx-dy<0?-1:1;
  nextStep=now+STEP_MS;
@@ -129,10 +139,11 @@ function keyboardStep(){
  const direction=keys.has('Stick')?stickStep():Array.from(keys.values()).at(-1);
  if(!direction)return;
  const [dx,dy]=direction;
- if(solid(s.region,s.x+dx,s.y+dy)||Math.abs(s.x+dx)>8||Math.abs(s.y+dy)>8){releaseKeys();return}
+ if(solid(s.region,s.x+dx,s.y+dy)||Math.abs(s.x+dx)>mapEdge()||Math.abs(s.y+dy)>mapEdge()){releaseKeys();return}
  act({kind:'move',dx,dy});
 }
 function setupEngine(){
+ sheet('strides');
  try{quality=localStorage.getItem('purr.quality')||'auto'}catch{}
  $('quality').value=quality;
  document.body.classList.toggle('saving',quality==='low');
@@ -193,7 +204,7 @@ const wallMaps=new Map();
 function solid(zone,x,y){
  if(!wallMaps.has(zone)){
    const {props,houses,grove}=realm.geometry;
-   const tiles=[...props,...(zone==='city'?[]:grove),...(['ash','city'].includes(zone)?houses:[])];
+   const tiles=[...props,...edgeTrees(),...(zone==='city'?[]:grove),...(['ash','city'].includes(zone)?houses:[])];
    wallMaps.set(zone,new Set(tiles.map(([i,j])=>i+','+j)));
  }
  return wallMaps.get(zone).has(x+','+y);
@@ -214,7 +225,7 @@ function routeSteps(){
    const vertical=dy<0?[[0,-1],[0,1]]:[[0,1],[0,-1]];
    for(const [i,j] of Math.abs(dx)>=Math.abs(dy)?horizontal.concat(vertical):vertical.concat(horizontal)){
      const a=x+i,b=y+j,id=a+','+b;
-     if(Math.max(Math.abs(a),Math.abs(b))>8||seen.has(id)||solid(s.region,a,b))continue;
+     if(Math.max(Math.abs(a),Math.abs(b))>mapEdge()||seen.has(id)||solid(s.region,a,b))continue;
      seen.add(id);queue.push([a,b,node]);
    }
  }

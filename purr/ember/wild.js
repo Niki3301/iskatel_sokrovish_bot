@@ -24,9 +24,17 @@ function wildChange(a,old,v){
  if(a.kind==='wild_sweep')sweepReady=now+6000;
  if(a.kind.startsWith('wild_'))combatReady=now+390;
  if(old.region!==v.region){stride.clear();impact=null}
+ if(a.kind==='move'&&v.frontier&&v.frontier.lines.length>(old.frontier?.lines.length||0)){
+   streakNotice(v.frontier.lines.at(-1));sample('memory_fragment');
+ }
  for(const m of v.pack){
    const p=old.pack.find(n=>n.id===m.id);
-   if(p&&Math.abs(p.x-m.x)+Math.abs(p.y-m.y)===1)stride.set(m.id,{x:p.x,y:p.y,at:now});
+   if(!p||!p.hp||!m.hp||old.region!==v.region){stride.delete(m.id);continue}
+   if(Math.abs(p.x-m.x)+Math.abs(p.y-m.y)!==1)continue;
+   const prev=stride.get(m.id),pos=beastPosition(p,prev,now);
+   const duration=v.hunts?.run?710:m.mode==='chase'?920:Math.min(1900,Math.max(1020,prev?now-prev.at:1750));
+   stride.set(m.id,{x:pos.x,y:pos.y,at:now,duration,dir:(m.x-p.x)-(m.y-p.y)>0?-1:1});
+   packMotionUntil=Math.max(packMotionUntil,now+duration);
  }
  for(const id of stride.keys())if(!v.pack.some(m=>m.id===id))stride.delete(id);
  if(a.kind.endsWith('guard'))guardAt=now;
@@ -36,6 +44,11 @@ function wildChange(a,old,v){
    const m=v.pack.find(p=>p.id===hit.foe)||old.pack.find(p=>p.id===hit.foe);
    if(!m)return;
    impact={...hit,at:now};const k=hit.kind;
+   packMotionUntil=Math.max(packMotionUntil,now+730);
+   if(hit.apparition){
+     apparitionAt=now;packMotionUntil=now+1350;
+     sample('memory_fragment');if(!m.opener)streakNotice('Оглушение +'+hit.apparition+' с');
+   }
    const [x,y]=iso(v.x,v.y);
    if(k==='rescue'){
      reaction={x,y,at:now,zone:v.region,protectedHit:true,text:'Пушок спас тебя!'};
@@ -45,7 +58,7 @@ function wildChange(a,old,v){
    if(k==='block')guardAt=now;
    if(k==='hit')hurtAt=now;
    if(['block','dodge','hit'].includes(k)){
-     reaction={x,y,at:now,zone:v.region,protectedHit:k!=='hit',text:k==='dodge'?'Уворот':k==='block'?'Контрудар':'−'+hit.damage};
+     if(!hit.apparition)reaction={x,y,at:now,zone:v.region,protectedHit:k!=='hit',text:k==='dodge'?'Уворот':k==='block'?'Контрудар':'−'+hit.damage};
      concert?.accent(k,m.x-m.y>=v.x-v.y?.45:-.45);
    }else if(k!=='spare'){
      attackAt=now;hitTarget=m.id;sample('attack');
@@ -59,12 +72,17 @@ function wildChange(a,old,v){
    sample('loot');[392,523,784].forEach((n,i)=>tone(n,n*1.05,.19,.09,'sine',i*.08));
  }
 }
+function beastPosition(m,p,now){
+ const phase=!p||reduced?1:Math.max(0,Math.min(1,(now-p.at)/p.duration));
+ if(phase===1)return {x:m.x,y:m.y,phase};
+ const u=phase*(.6+.4*phase*(3-2*phase));
+ return {x:p.x+(m.x-p.x)*u,y:p.y+(m.y-p.y)*u,phase};
+}
 function packObjects(objects){
  for(const m of s.pack){
    if(!m.hp&&!(impact?.foe===m.id&&clock-impact.at<390))continue;
-   const p=stride.get(m.id),t=!p||reduced?1:Math.max(0,Math.min(1,(clock-p.at)/880));
-   const u=t*t*(3-2*t),x=t===1?m.x:p.x+(m.x-p.x)*u,y=t===1?m.y:p.y+(m.y-p.y)*u;
-   objects.push({x,y,wolf:true,wild:m,enemy:m.id,phase:t,name:m.name});
+   const p=stride.get(m.id),pos=beastPosition(m,p,clock);
+   objects.push({...pos,wolf:true,wild:m,enemy:m.id,dir:p?.dir,name:m.name});
  }
 }
 const jawPoints={8:[.18,.34],9:[.27,.47],10:[.18,.31],11:[.17,.4],13:[.17,.37],14:[.18,.33]};
@@ -74,18 +92,28 @@ function drawWild(o,x,y){
  const wave=age<0||age>=380||reduced?0:Math.sin(age*Math.PI/380);
  const charging=m.mode==='warn',rush=['hit','block','dodge'].includes(impact?.kind);
  const leap=wave*(rush?.67:-.15),recoil=wave*(impact?.kind==='evade'?17:0);
- const dir=px<x?1:-1;
- const gait=t<1?Math.sin(t*Math.PI*5):0;
- const size=46+Math.min(16,m.max*.11)+(m.elite?10:0);
+ if(m.opener){
+   const approach=reduced?0:Math.max(0,1-(clock-(openingAt??clock))/760);
+   x+=30+approach*68;y-=24+approach*32;
+ }else if(Math.abs(y-py)<49&&Math.abs(x-px)<53){
+   // Fan out the contact poses only. Collision, reach and pathfinding stay on the grid.
+   const side=m.x-m.y-(s.x-s.y);
+   const sign=side===0?(m.x>=s.x?1:-1):Math.sign(side);
+   const gap=(53-Math.abs(x-px))*Math.min(1,(49-Math.abs(y-py))/23);
+   x+=(Math.abs(x-px)>4?Math.sign(x-px):sign)*gap;
+ }
+ const dir=m.mode==='roam'&&o.dir?o.dir:px<x?1:-1;
+ const gait=t<1?Math.sin(t*Math.PI*6):0;
+ const size=(m.opener?78:55)+Math.min(16,m.max*.11)+(m.elite?10:0);
  g.save();
  if(!m.hp)g.globalAlpha=Math.max(0,1-age/390);
  if(charging){
    g.lineWidth=1.5;g.strokeStyle='#ff825b';g.fillStyle='#ff422428';
    g.beginPath();g.ellipse(x,y,25,10,0,0,7);g.fill();g.stroke();
-   g.setLineDash([3,4]);g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke();
+   g.setLineDash([3,4]);g.lineDashOffset=reduced?0:-clock*.018;g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke();g.setLineDash([]);
  }
- if(m.shade){
-   g.save();g.strokeStyle=m.rage?'#ff602e':m.elite?'#ffbf57':'#9f82ff';
+ if(m.shade||m.opener){
+   g.save();g.strokeStyle=m.opener?'#ff8b38':m.rage?'#ff602e':m.elite?'#ffbf57':'#9f82ff';
    g.lineWidth=m.elite?2.5:1.4;g.beginPath();g.ellipse(x,y,21,8,0,0,7);g.stroke();
    if(!reduced&&quality!=='low')for(let i=0;i<5;i++){
      const a=(i/5+clock/1250)%1;
@@ -94,7 +122,7 @@ function drawWild(o,x,y){
    g.restore();
  }
  ellipse(x,y+1,17,5,'#04131c66');
- g.translate(x+(px-x)*leap+recoil*dir,y+(py-y)*leap-recoil-Math.abs(gait)*4-wave*6);
+ g.translate(x+(px-x)*leap+recoil*dir,y+(py-y)*leap-recoil-Math.abs(gait)*2.2-wave*6);
  g.scale(dir,1);g.rotate(.045*gait+wave*.13);
  if(charging){
    g.scale(1.08,.89);
@@ -109,21 +137,8 @@ function drawWild(o,x,y){
  if(m.mode==='lunge'&&wave&&!reduced){g.save();g.scale(-1,1);clawFan(wave);g.restore()}
  if(m.shade&&m.elite&&sheet('monsters')){
    sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
- }else if(t<1&&!reduced&&quality!=='low'&&sheet('actors')){
-   // Keep the torso stable, offset fore and hind paws in opposite phases.
-   const img=sheet('actors'),w=img.width/4,h=img.height;
-   const top=(m.slot<12?.49:.705)*h+1,sy=(m.slot<12?.215:.295)*h-2;
-   const left=m.slot%4*w+2;
-   g.drawImage(img,left,top,w-4,sy*.73,-size*.5,-size*.89,size,size*.73);
-   for(let j=0;j<2;j++){
-     const travel=(j?1:-1)*gait;
-     g.save();g.translate(j*size*.5-size*.5,-size*.16);
-     g.transform(1,0,travel*.24,1+travel*.1,0,0);
-     g.drawImage(img,left+j*(w-4)/2,top+sy*.72,(w-4)/2,sy*.28,0,-.01*size,size*.5,.28*size);
-     g.restore();
-   }
- }else sprite(g,'actors',m.slot,0,0,size);
- if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)){
+ }else if(!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
+ if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)&&![8,9,10,11].includes(m.slot)){
    // Eye positions within the non-uniform creature atlas.
    const [u,v]=jawPoints[m.slot]||jawPoints[8];
    const lit=charging||m.elite;
@@ -322,8 +337,8 @@ function packPanel(){
  if(m.opener){
    const title=$('route').querySelector('strong');
    if(title){
-    title.textContent=m.hp*2<=m.max?'Она узнала тебя…':m.turn===0&&s.hp===100?'Ты снова жив?!':'Тень у огня · '+m.hp;
-    info(title,m.hp*2<=m.max?'Пощади или добей':warn?'Блок или беги к Лиске':'Бей, пока она рядом','small');
+    title.textContent=m.hp*2<=m.max?'Она узнала тебя…':m.turn===0&&s.hp===100?'Я был тобой.':m.mode==='stun'?'Время замерло':'Тень у огня · '+m.hp;
+    info(title,m.hp*2<=m.max?'Пощади или добей':warn?'Блок — позвать двойника':'Двойник держит тень. Бей!','small');
    }
  }else{
    if($('play').classList.contains('folded'))foldGoal(false);

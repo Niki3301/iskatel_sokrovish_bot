@@ -58,6 +58,11 @@ function paintVillage(root,v){
  if(v.hunts.run||v.first_night==='danger'||v.bell.battle||v.echo||!v.hp||v.moon||v.embers.lane!==null){
    p('Сначала вернись к мирному исследованию карты.');return;
  }
+ if(fieldPage==='Отголоски'&&v.frontier){
+   memoryMenu(box,v);
+   if(v.frontier.lines.length===4)tip('Ты вспомнил эту жизнь. Камни следующей земли расскажут другую историю.');
+   return;
+ }
  if(fieldPage==='Письмо'&&c.mail){
    const m=c.mail;
    box.classList.add('moonPost');
@@ -109,6 +114,9 @@ function paintVillage(root,v){
    if(choice!==undefined){
      const area=info(root,'','section');area.className='mineRoom';cavern(area,v);
      if(v.depth&&v.depth.level<3)root.prepend(area);
+   }
+   if(v.frontier){
+     const relic=info(root,'','section');relic.className='homestead moonPost';memoryMenu(relic,v);
    }
    drawOrders(root,v);
    info(root,'Память земель','h3');
