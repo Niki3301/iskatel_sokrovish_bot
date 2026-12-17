@@ -15,13 +15,14 @@ function watchFeedback(old,v){
 }
 function watchMenu(root,v){
  const w=v.watch,r=w.raid,box=info(root,'','section');
- info(box,'Налёт на костёр · '+r.wall+' прочности','strong');
+ const [rx,ry]=r.point||[0,0],outpost=rx||ry;
+ info(box,(outpost?'Налёт на заставу':'Налёт на костёр')+' · '+r.wall+' прочности','strong');
  const bar=info(box,'','progress');bar.max=r.helped?18:12;bar.value=r.wall;
- info(box,'Белый волк сдерживает зверей. Перехвати их за кругом огня или укрепи частокол. За спасение +18 опыта, +4 припаса и +1 репутация. При отступлении −1 к славе региона.','p');
+ info(box,'Белый волк сдерживает зверей. Перехвати их на подходе или укрепи частокол. За спасение +18 опыта, +4 припаса и +1 репутация. При отступлении −1 к славе региона.','p');
  for(const m of v.pack.filter(p=>r.ids.includes(p.id)&&p.hp)){
    regionButton(box,'Перехватить · '+m.name+' · '+m.hp,()=>{$('huntBook').close();navigateTo(m.x,m.y);if(target)target.track=m.id});
  }
- if(!closeTo(0,0))regionButton(box,'К костру',()=>trailTo(0,0),'huntGold');
+ if(!closeTo(rx,ry))regionButton(box,outpost?'К заставе':'К костру',()=>trailTo(rx,ry),'huntGold');
  else if(!r.helped)regionButton(box,'Укрепить · 2 припаса',async()=>{
    if(await act({kind:'reinforce',serial:w.serial}))drawHuntBook();
  },'huntGold').disabled=v.village.supplies<2;
@@ -35,12 +36,13 @@ function watchWolf(){
  const r=s.watch?.raid;
  if(!r||s.hunts.run)return;
  const m=s.pack.find(p=>p.id===r.foe);
- const [x,y]=m?iso(m.x,m.y):[395,295];
+ const [a,b]=iso(...(r.point||[0,0]));
+ const [x,y]=m?iso(m.x,m.y):[a-55,b+10];
  const u=(clock-clashAt)/580,k=reduced||u<0||u>=1?0:Math.sin(Math.PI*u);
- g.save();g.translate(420+(x-420)*k*.68,301+(y-301)*k*.68-9*k);g.scale(x>420?-1:1,1);
+ g.save();g.translate(a-30+(x-a+30)*k*.68,b+16+(y-b-16)*k*.68-9*k);g.scale(x>a-30?-1:1,1);
  ellipse(0,0,20,6,'#131d31aa');runBeast(10,55,1,k,true);g.restore();
  if(k){g.save();g.translate(x,y);clawFan(k);g.restore()}
- g.fillStyle='#270f18';g.fillRect(382,252,50,5);g.fillStyle=r.helped?'#7bffca':'#ffb056';g.fillRect(383,253,48*r.wall/(r.helped?18:12),3);
+ g.fillStyle='#270f18';g.fillRect(a-68,b-33,50,5);g.fillStyle=r.helped?'#7bffca':'#ffb056';g.fillRect(a-67,b-32,48*r.wall/(r.helped?18:12),3);
 }
 function bossHalo(size,alert){
  if(quality==='low')return;
@@ -55,9 +57,10 @@ function valleyMist(night,rain){
  const hot=['ash','under','forbidden'].includes(s.region);
  g.save();
  if(s.watch?.raid&&!s.hunts.run){
-   const light=g.createRadialGradient(410,285,8,410,285,106);
+   const [u,v]=iso(...(s.watch.raid.point||[0,0]));
+   const light=g.createRadialGradient(u-40,v,8,u-40,v,106);
    light.addColorStop(0,'#ffb44caa');light.addColorStop(1,'#fc392000');
-   g.globalAlpha=.78+.18*Math.cos(t*6);g.fillStyle=light;g.fillRect(300,175,220,220);
+   g.globalAlpha=.78+.18*Math.cos(t*6);g.fillStyle=light;g.fillRect(u-150,v-110,220,220);
  }
  g.translate(camera.x,camera.y);g.scale(1,.32);
  g.globalAlpha=.045+.07*night+(rain?.06:0);

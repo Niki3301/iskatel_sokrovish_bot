@@ -1,0 +1,20 @@
+#combatPad #combat_strike{touch-action:none;user-select:none;-webkit-touch-callout:none}
+#combatPad #combat_strike.charging58 span{font:700 12px/1 system-ui}
+#combatPad #combat_strike.primed58,#combatPad.perfect58 :is(.block,.dodge):enabled{border-color:#effff9;background:radial-gradient(circle at 40% 15%,#85e8c2,#137969 48%,#112f36);box-shadow:0 0 14px #83ffe2}
+#combatPad #state58,#combatPad #timing58{position:absolute;right:0;bottom:153px;width:max-content;max-width:185px;pointer-events:none}
+#combatPad #state58:not(:empty){bottom:166px;padding:3px 8px;border:1px solid #deb577;background:#10202ce8;color:#ffe5a7;border-radius:10px;font:700 11px/1.35 system-ui}
+#combatPad #timing58{width:128px;height:5px;border-radius:4px;background:linear-gradient(to right,#ffc16b var(--time),#162536dd var(--time));box-shadow:0 0 0 1px #19202f}
+#combatPad.perfect58 #timing58{background:#80ffdb}
+#combatPad[data-layout=swap] .block{right:90px;bottom:3px;order:3}
+#combatPad[data-layout=swap] .dodge{right:3px;bottom:90px;order:1}
+#combatPad[data-layout=compact]{transform:scale(.84);transform-origin:bottom right}
+.field58>div{display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid #efd6a22e}
+.field58 i{flex:none;width:52px;height:52px;background-size:400% 400%;background-repeat:no-repeat}
+.field58 b,.field58 small{display:block;color:#ffdfa3;font-size:13px}
+.field58 small{color:#d6e5df;font-size:12px}
+#huntBook .full58{background:linear-gradient(#8b4232,#502835);color:#fff2cd;border-color:#e4a563;margin:6px 0}
+@media(max-height:500px){
+ #combatPad #combat_strike.charging58 span{font-size:10px}
+ #combatPad #state58:not(:empty){bottom:80px}
+ #combatPad #timing58{bottom:68px}
+}

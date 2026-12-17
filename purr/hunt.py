@@ -148,7 +148,7 @@ def command(s,a,paths):
 def after(s,k,old,paths):
     h=s['hunts']
     run=h['run']
-    if k.startswith('wild_'):
+    if k.startswith('wild_') and k!='wild_windup':
         hit=s.get('wild_hit') or {}
         if hit.get('combo')==3:add(h,'combo')
         if hit.get('splash'):add(h,'multihit')

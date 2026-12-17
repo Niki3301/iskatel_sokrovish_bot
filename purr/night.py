@@ -1,6 +1,6 @@
 """First memory and attack patterns for active patrol encounters."""
 import time
-import realm
+import realm,awakening
 
 def begin(s):
     # Only for a newly inserted profile. Never start the encounter on migration.
@@ -35,6 +35,7 @@ def prepare(s,m,now):
         m['roar']=m.get('roar',0)+1
     elif m.get('opener'):
         if m['hp']<=17:m['pattern']='despair'
+    elif 'breed' in m:m['pattern']=awakening.SPECIES[m['breed']][1]
     elif m['slot'] in (9,14):m['pattern']='ram'
     elif m['slot']==11:m['pattern']='howl'
     elif m['beat']%2==0:m['pattern']='rip'
@@ -54,8 +55,11 @@ def combo(s,m,now,damage):
     chain=s.get('flurry',{})
     count=1
     if chain.get('foe')==m['id'] and 0<=now-chain['at']<=2.4:
-        count=chain['count']%3+1
+        count=chain['count']%5+1
     s['flurry']=dict(foe=m['id'],at=now,count=count)
+    if count==5:
+        s['energy']=min(100,s['energy']+8)
+        return damage*2
     if count!=3:return damage
     s['energy']=min(100,s['energy']+4)
     return damage+max(5,damage//2)

@@ -1,24 +1,11 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
-import secrets,time,ranges,lineage
+import secrets,time,ranges,lineage,awakening
 import resonance,siege,frontier,letters,realm,night,terrain,hunt
 from functools import lru_cache
 
-PACKS=(
- ('Рыжий клык','Секач','Травяной волк'),
- ('Шорох','Мшистый вепрь','Гончая чащи'),
- ('Охотник долины','Камнелоб','Пепельный клык'),
- ('Бродяга крыш','Рыночный громила','Ночная гончая'),
- ('Жарогрив','Углеед','Пёс пепла'),
- ('Инеевый волк','Барс метели','Белый клык'),
- ('Туманный ловец','Соляной вепрь','Гроза отмели'),
- ('Подземный рык','Рудокоп','Пёс шахты'),
- ('Изгой','Дикий бивень','Сборщик дани'),
- ('Пожиратель снов','Лунный барс','Бесплотный'),
- ('Златогрив','Страж тропы','Гончая храма'),
- ('Небесный хищник','Звёздный барс','Вестник бури'))
 SPAWNS=((-5,-2),(4,-1),(4,6),(-4,6),(1,-6),(6,2),(-2,6),(-3,-6))
 DIRECTIONS=((1,0),(-1,0),(0,1),(0,-1))
-ACTIONS={'prowl','wild_strike','wild_assist','wild_sweep','wild_dodge','wild_block','wild_spare','sunrise','contract'}
+ACTIONS={'prowl','wild_windup','wild_charge','wild_finish','wild_auto','wild_strike','wild_assist','wild_sweep','wild_dodge','wild_block','wild_spare','sunrise','contract'}
 TASKS={'roads':(12,14),'resolve':(2,20),'guard':(1,12)}
 def distance(s,m):return abs(m['x']-s['x'])+abs(m['y']-s['y'])
 def safe(z,x,y):
@@ -39,15 +26,15 @@ def spawn(idx,i):
     if i>=5:
         nightfall=(time.time()/60)%24
         dark=nightfall<6 or nightfall>=18
-        name,slot=hunt.KINDS[(idx+i+3*int(dark))%len(hunt.KINDS)]
-        if dark:name='Ночь · '+name;hp+=4
-    else:name=PACKS[idx][t]
+        _,slot=hunt.KINDS[(idx+i+3*int(dark))%len(hunt.KINDS)]
+        if dark:hp+=4
     x,y=SPOTS[i]
-    if i>=len(SPAWNS):
-        name='Дозорный · '+name
-        hp+=10
-    return dict(id=secrets.token_hex(6),name=name,slot=slot,x=x,y=y,hp=hp,max=hp,
-                mode='roam',strike=0,turn=0,beat=0)
+    if i>=len(SPAWNS):hp+=10
+    m=dict(id=secrets.token_hex(6),slot=slot,x=x,y=y,hp=hp,max=hp,
+           mode='roam',strike=0,turn=0,beat=0)
+    awakening.identify(m,idx,i)
+    if i>=5 and dark:m['name']='Ночь · '+m['name']
+    return m
 def init(s):
     d=s['daily']
     d.setdefault('sunrise',False);d.setdefault('taken',[])
@@ -60,10 +47,11 @@ def init(s):
                  wild_at=time.time()+2,wild_hit=None)
     if len(s['pack'])==5 and not s.get('hunts',{}).get('run'):
         s['pack'].extend(spawn(realm.ZONES.index(z),i) for i in range(5,len(SPAWNS)))
-    if s.get('first_night')=='danger' and not night.active(s):
-        s['first_night']='flee'
-        for i,m in enumerate(s['pack']):
-            if m.get('opener'):s['pack'][i]=spawn(0,i)
+    if s.get('first_night')=='danger' and not night.active(s):s['first_night']='flee'
+    for i,m in enumerate(s['pack']):
+        if m.get('opener') and m['hp'] and not night.active(s):m=s['pack'][i]=spawn(0,i)
+        awakening.identify(m,realm.ZONES.index(z),i)
+        if m.get('breed')==4:m.setdefault('territory',[m['x'],m['y']])
     s['nature']=identity(s)
     return s
 
@@ -96,7 +84,13 @@ def track(s,k,old):
         for i,m in enumerate(s['pack']):
             if m.get('opener'):s['pack'][i]=spawn(0,i)
     if k in ('rest','return_home') or old['region']!=s['region']:s['pursuit']=0
+    if k in ('move','drift','rest','return_home','hunt_start') or old['region']!=s['region']:
+        s.pop('windup',None)
+        if k not in ('move','drift') or old['region']!=s['region'] or safe(s['region'],s['x'],s['y']):
+            for effect in ('web_until','venom','slow_until','counter'):s.pop(effect,None)
     if k in ('move','drift'):
+        dx,dy=s['x']-old['x'],s['y']-old['y']
+        if abs(dx)+abs(dy)==1:s['heading']=[dx,dy]
         if max(abs(s['x']),abs(s['y']))>8 and not s['hunts']['run'] and len(s['pack'])==len(SPAWNS):
             occupied={(m['x'],m['y']) for m in s['pack'] if m['hp']}|{(s['x'],s['y'])}
             for i,point in enumerate(frontier.RANGERS,len(SPAWNS)):
@@ -162,6 +156,7 @@ def advance(s,now):
     s['wild_at']=now+(.82 if s['hunts']['run'] else 1.45-night.threat(s)*.1)
     z=s['region'];idx=realm.ZONES.index(z)
     shield=safe(z,s['x'],s['y'])
+    awakening.venom(s,now,shield)
     radius=3+night.threat(s)//2+(idx>=3)+(s['renown'].get(z,0)<0)-(identity(s)=='warden')
     occupied={(m['x'],m['y']) for m in s['pack'] if m['hp']}
     distances=None
@@ -178,10 +173,17 @@ def advance(s,now):
         if m.get('opener') and not opening:continue
         raid=s['watch']['raid'] if not s['hunts']['run'] else None
         raiding=raid and m['id'] in raid['ids'] and (shield or d>1)
-        if raiding and abs(m['x'])+abs(m['y'])<=2 and m.get('stun',0)<=now:
+        if raiding:rx,ry=raid.get('point',(0,0))
+        if raiding and abs(m['x']-rx)+abs(m['y']-ry)<=2 and m.get('stun',0)<=now:
             siege.fight(s,m,now)
             continue
-        if (not shield or opening) and d<=1 and not attacker and m.get('stun',0)<=now:
+        if m.get('stun',0)>now:continue
+        fleeing=(not raiding and not opening and not m.get('elite') and 'breed' in m
+                 and m['hp']*4<=m['max'] and d<=3 and not m.get('retreated') and not m['strike'])
+        if fleeing:
+            m['retreated']=True
+            awakening.signal(s,m)
+        if not fleeing and (not shield or opening) and d<=1 and not attacker and m.get('stun',0)<=now:
             attacker=m
             if not m['strike'] or now-m['strike']>4:
                 night.prepare(s,m,now)
@@ -194,6 +196,7 @@ def advance(s,now):
                     dmg=max(2,dmg+run['wave']//4-3*run['buffs'].get('shell',0)-s['bell']['stats']['guard']//4)
                 m.update(mode='lunge',strike=0)
                 dmg=ranges.incoming(s,m,dmg)
+                dmg=awakening.impact(s,m,dmg,now)
                 if letters.rescue(s,dmg,now):
                     m.update(mode='roam',stun=now+3)
                     pulse(s,m,'rescue',0)
@@ -203,25 +206,46 @@ def advance(s,now):
                 if not s['hp']:realm.note(s,'ambush',m['name'],'Засада · вернись к костру')
             continue
         m['strike']=0
-        if m.get('stun',0)>now:continue
+        order,goal=awakening.plan(s,m,d,shield,raiding) if not fleeing else ('flee',None)
+        def allowed(x,y):
+            return (max(abs(x),abs(y))<=frontier.EDGE and not terrain.blocked(z,x,y)
+                    and (x,y) not in occupied and (x,y)!=(s['x'],s['y'])
+                    and not safe(z,x,y) and ranges.inside(m,x,y))
+        origin=m['x'],m['y']
+        if awakening.special_move(s,m,order,goal,allowed,now):
+            occupied.discard(origin);occupied.add((m['x'],m['y']))
+            continue
         ranges.sense(s,m,d,shield,raiding)
         called=m.get('called',0)
         if called:m['called']-=1
         chase=bool(m.get("shade")) or not shield and d<=radius+(4 if called else 0) and (called or not attacker)
         if 'species' in m:chase=not shield and bool(called)
-        m['mode']='chase' if chase else 'roam'
-        if not chase and not raiding and secrets.randbelow(5)==0:continue
+        if order in ('guard','stalk','flee'):
+            chase=False
+            if goal==origin:
+                m['mode']='guard'
+                continue
+        m['mode']=order if order in ('guard','stalk','flee') else 'chase' if chase else 'roam'
+        if not order and not chase and not raiding and secrets.randbelow(5)==0:continue
         if chase and distances is None:distances=pursuit(z,(s['x'],s['y']))
         if raiding:
             chase=True;m['mode']='chase'
         moves=[]
         for dx,dy in DIRECTIONS:
             x,y=m['x']+dx,m['y']+dy
-            if max(abs(x),abs(y))>frontier.EDGE or terrain.blocked(z,x,y) or (x,y) in occupied or (x,y)==(s['x'],s['y']) or safe(z,x,y):continue
-            if not ranges.inside(m,x,y):continue
-            moves.append((min(pursuit(z,goal).get((x,y),999) for goal in ((1,0),(-1,0),(0,1),(0,-1))) if raiding else distances.get((x,y),999) if chase else 0,x,y))
+            if not allowed(x,y):continue
+            if order=='flee':
+                moves.append((-abs(x-s['x'])-abs(y-s['y']),x,y));continue
+            if order in ('guard','stalk'):
+                moves.append((abs(x-goal[0])+abs(y-goal[1]),x,y));continue
+            if chase and not raiding and m.get('breed') in (0,7) and called and d>2:
+                # Favor opposite flanks while retaining the obstacle-aware distance.
+                a,b=DIRECTIONS[i%4]
+                moves.append((3*distances.get((x,y),999)+abs(x-s['x']-a)+abs(y-s['y']-b),x,y))
+                continue
+            moves.append((min(pursuit(z,(rx+a,ry+b)).get((x,y),999) for a,b in DIRECTIONS) if raiding else distances.get((x,y),999) if chase else 0,x,y))
         if not moves:continue
-        _,x,y=min(moves) if chase else secrets.choice(moves)
+        _,x,y=min(moves) if chase or order in ('flee','guard','stalk') else secrets.choice(moves)
         occupied.discard((m['x'],m['y']));occupied.add((x,y))
         m.update(x=x,y=y)
 
@@ -244,6 +268,19 @@ def run(s,a,bonuses):
     m=next((p for p in s['pack'] if p['id']==a.get('foe')),None)
     if (not m or not s['hp'] or not m['hp'] or distance(s,m)>1 or m['turn']!=a.get('turn')
         or (safe(s['region'],s['x'],s['y']) and not (night.active(s) and m.get('opener'))) or s['echo'] or s['embers']['lane'] is not None):raise ValueError()
+    if k=='wild_windup':
+        realm.tick(s,'windup',.3)
+        s['windup']=dict(foe=m['id'],turn=m['turn'],at=now)
+        return
+    windup=s.pop('windup',{})
+    if k=='wild_charge':
+        if (windup.get('foe')!=m['id'] or windup.get('turn')!=m['turn']
+            or not .5<=now-windup['at']<=5):raise ValueError()
+        realm.spend(s,'energy',14)
+    if k=='wild_auto':
+        if not awakening.auto_allowed(s,m):raise ValueError()
+        k='wild_block' if m['mode']=='warn' and s['energy']>=5 and 0<=m['strike']-now<=.65 else 'wild_strike'
+    if k=='wild_finish' and (m.get('shade') or m.get('opener') or m['hp']*4>m['max']):raise ValueError()
     if m.get('shade') and k=='wild_spare':raise ValueError()
     if k=='wild_assist' and not m.get('shade') and (m.get('elite') or m.get('opener') or m['hp']*2<=m['max']):raise ValueError()
     realm.tick(s,'wild',.38)
@@ -251,16 +288,20 @@ def run(s,a,bonuses):
     if k=='wild_spare':
         if m['hp']*2>m['max']:raise ValueError()
         settle(s,m,'spare',now);pulse(s,m,'spare',0);return
-    if k=='wild_sweep':
+    if k=='wild_finish':
+        damage=m['hp']
+        pulse(s,m,'finish',damage)
+    elif k=='wild_sweep':
         realm.tick(s,'sweep',6)
         realm.spend(s,'energy',18)
         damage=16+min(18,s['power']//3)+bonuses.get('weapon',0)
         pulse(s,m,'sweep',damage)
         s['wild_hit']['splash']=night.sweep(s,m,damage)
-    elif k not in ('wild_strike','wild_assist'):
+    elif k not in ('wild_strike','wild_assist','wild_charge'):
         if m['mode']!='warn' or now>m['strike']+.6:raise ValueError()
         dodge=k=='wild_dodge'
-        realm.spend(s,'energy',9 if dodge else 5)
+        perfect=-.12<=m['strike']-now<=.42
+        realm.spend(s,'energy',(15 if s.get('web_until',0)>now else 9) if dodge else 5)
         d['guard']+=1
         damage=0 if dodge else 6+('renew' in s['skills'])*4
         m.update(mode='stun',stun=now+(3 if dodge else 1.6),strike=0)
@@ -268,19 +309,37 @@ def run(s,a,bonuses):
         elif m.get('pattern')=='ram':damage+=6
         realm.learn(s,'guard')
         pulse(s,m,'dodge' if dodge else 'block',damage)
+        if perfect:
+            s['wild_hit']['perfect']=True
+            s['counter']=dict(foe=m['id'],until=now+3)
+            if dodge and not s['hunts']['run'] and not s['watch']['raid']:
+                s['slow_until']=now+1.6
+                s['wild_at']=max(s['wild_at'],now+2.4)
+                m['stun']+=1.2
+            elif not dodge:awakening.break_guard(s,m,now,safe,False)
         frontier.echo(s,m,k,now)
     else:
         damage=12+min(8,s['power']//4)+(5 if s['weapon'] else 0)+bonuses.get('weapon',0)+bonuses.get('accessory',0)
         damage+=3*(identity(s)=='fang')+2*('claw' in s['skills'])
         if m.get('stun',0)>now:damage+=6
-        if m['turn']%4==0 and m.get('stun',0)<=now:
+        counter=s.pop('counter',{})
+        countered=counter.get('foe')==m['id'] and counter['until']>=now
+        chain=s.get('flurry',{})
+        linked=chain.get('foe')==m['id'] and 0<=now-chain['at']<=2.4
+        if (m['turn']%4==0 and m.get('stun',0)<=now and m.get('broken',0)<=now
+            and not linked and k!='wild_charge' and not countered):
             damage=0 if m['slot'] in (8,10,14) else damage//3
             pulse(s,m,'evade' if not damage else 'parry',damage)
         else:
             if s.pop('riposte_until',0)>now:damage+=7
+            if countered:damage+=10
+            if k=='wild_charge':damage=damage*2+4
             damage=night.combo(s,m,now,damage)
             pulse(s,m,'slash',damage)
-            s['wild_hit']['combo']=s['flurry']['count']
+            hit=s['wild_hit']
+            hit.update(combo=s['flurry']['count'],counter=countered,charged=k=='wild_charge')
+            if k=='wild_charge' or hit['combo']==5:
+                awakening.break_guard(s,m,now,safe)
     damage=lineage.combat(s,m,k,damage,now)
     damage=ranges.chain(s,m,damage,now)
     if k=='wild_assist' and not m.get('shade'):
@@ -292,6 +351,12 @@ def run(s,a,bonuses):
         m.update(rage=True,pattern='ram',mode='warn',strike=now+1.4,stun=0)
         damage=min(damage,m['hp']-1)
         s['wild_hit']['damage']=damage
+    if k=='wild_finish':
+        damage=m['hp']
+        s['wild_hit']['damage']=damage
     m['hp']=max(0,m['hp']-damage)
     if not m['hp']:settle(s,m,'kill',now)
-    elif not m['strike'] and m.get('stun',0)<=now:night.prepare(s,m,now)
+    elif not m['strike'] and m.get('stun',0)<=now:
+        if ('breed' in m and not m.get('opener') and not m.get('elite') and
+            m['hp']*4<=m['max'] and not m.get('retreated')):m['mode']='flee'
+        else:night.prepare(s,m,now)

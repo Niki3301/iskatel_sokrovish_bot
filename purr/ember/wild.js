@@ -21,6 +21,7 @@ function wildAction(m,kind){
 }
 function wildChange(a,old,v){
  const now=performance.now();
+ if(a.kind==='wild_windup')return;
  if(a.kind==='wild_sweep'){sweepReady=now+6000;pulse53('sweep',6000)}
  if(a.kind.startsWith('wild_')&&a.kind!=='wild_sweep')pulse53(a.kind.slice(5),390);
  if(a.kind.startsWith('wild_'))combatReady=now+390;
@@ -31,9 +32,12 @@ function wildChange(a,old,v){
  for(const m of v.pack){
    const p=old.pack.find(n=>n.id===m.id);
    if(!p||!p.hp||!m.hp||old.region!==v.region){stride.delete(m.id);continue}
-   if(Math.abs(p.x-m.x)+Math.abs(p.y-m.y)!==1)continue;
+   if(m.mode==='phase'){stride.delete(m.id);continue}
+   const moved=Math.abs(p.x-m.x)+Math.abs(p.y-m.y);
+   if(!moved||moved>2)continue;
    const prev=stride.get(m.id),pos=beastPosition(p,prev,now);
-   const duration=v.hunts?.run?710:m.mode==='chase'?920:Math.min(1900,Math.max(1020,prev?now-prev.at:1750));
+   const duration=m.mode==='rush'||v.wild_hit?.push&&v.wild_hit.foe===m.id?260:
+     m.mode==='flee'?670:v.hunts?.run?710:m.mode==='chase'?920:Math.min(1900,Math.max(1020,prev?now-prev.at:1750));
    stride.set(m.id,{x:pos.x,y:pos.y,at:now,duration,dir:(m.x-p.x)-(m.y-p.y)>0?-1:1});
    packMotionUntil=Math.max(packMotionUntil,now+duration);
  }
@@ -57,6 +61,7 @@ function wildChange(a,old,v){
      reaction={x,y,at:now,zone:v.region,protectedHit:true,text:'Пушок спас тебя!'};
      petJoy=now+1450;sample('heal');return;
    }
+   if(hit.perfect)streakNotice(k==='dodge'?'Идеальный уворот · ответь ударом':'Парирование · ответь ударом');
    if(k==='dodge'){dodgeAt=now;sample('dash')}
    if(k==='hit'&&[8,9,11].includes(m.slot))sample(m.slot===9?'ram':'snarl',.09);
    if(k==='block')guardAt=now;
@@ -84,6 +89,7 @@ function beastPosition(m,p,now){
 }
 function packObjects(objects){
  for(const m of s.pack){
+   if(m.mode!=='mist'&&concealed58(m))continue;
    if(m.trait==='ambush'&&!m.revealed&&!m.shade&&distanceTo(m)>2)continue;
    if(!m.hp&&!(impact?.foe===m.id&&clock-impact.at<390))continue;
    const p=stride.get(m.id),pos=beastPosition(m,p,clock);
@@ -95,8 +101,9 @@ function drawWild(o,x,y){
  const m=o.wild,[px,py]=iso(visual.x,visual.y),t=o.phase;
  const age=impact?.foe===m.id?clock-impact.at:9999;
  const wave=age<0||age>=380||reduced?0:Math.sin(age*Math.PI/380);
- const charging=m.mode==='warn',rush=['hit','block','dodge'].includes(impact?.kind);
+ const charging=m.mode==='warn'&&distanceTo(m)<=1&&!packSafe(s),rush=['hit','block','dodge'].includes(impact?.kind);
  const leap=wave*(rush?.67:-.15),recoil=wave*(impact?.kind==='evade'?17:0);
+ if(m.mode==='mist'&&distanceTo(m)>1){ellipse(x,y-12,22,10,'#b9dfff55');return true}
  if(m.opener){
    const approach=reduced?0:Math.max(0,1-(clock-(openingAt??clock))/760);
    x+=30+approach*68;y-=24+approach*32;
@@ -107,16 +114,14 @@ function drawWild(o,x,y){
    const gap=(53-Math.abs(x-px))*Math.min(1,(49-Math.abs(y-py))/23);
    x+=(Math.abs(x-px)>4?Math.sign(x-px):sign)*gap;
  }
- const dir=m.mode==='roam'&&o.dir?o.dir:px<x?1:-1;
+ const dir=['roam','flee','stalk'].includes(m.mode)&&o.dir?o.dir:px<x?1:-1;
  const gait=t<1?Math.sin(t*Math.PI*4):0;
  const size=(m.opener?78:55)+Math.min(16,m.max*.11)+(m.elite?10:0);
  g.save();
  if(!m.hp)g.globalAlpha=Math.max(0,1-age/390);
  if(s.watch?.raid?.ids.includes(m.id)){ellipse(x,y,21,8,"#ff572a66");drawFlare(x,y-48)}
  if(charging){
-   g.lineWidth=1.5;g.strokeStyle='#ff825b';g.fillStyle='#ff422428';
-   g.beginPath();g.ellipse(x,y,25,10,0,0,7);g.fill();g.stroke();
-   g.setLineDash([3,4]);g.lineDashOffset=reduced?0:-clock*.018;g.beginPath();g.moveTo(x,y);g.lineTo(px,py);g.stroke();g.setLineDash([]);
+   warning58(m,x,y,px,py);
  }
  if(m.shade||m.opener){
    g.save();g.strokeStyle=m.opener?'#ff8b38':m.rage?'#ff602e':m.elite?'#ffbf57':'#9f82ff';
@@ -149,7 +154,7 @@ function drawWild(o,x,y){
  if(m.elite)bossHalo(size,charging);
  if(m.shade&&m.elite&&sheet('monsters')){
    hdBeast(realm.zones.indexOf(s.region),size*1.1,t<1,wave,charging)||sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
- }else if(!(m.art!==undefined&&hdBeast(m.art,size,t<1,wave,charging))&&!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
+ }else if(!animal58(m,size,t,wave,rush)&&!(m.art!==undefined&&hdBeast(m.art,size,t<1,wave,charging))&&!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
  if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)&&![8,9,10,11,13,14].includes(m.slot)){
    // Eye positions within the non-uniform creature atlas.
    const [u,v]=jawPoints[m.slot]||jawPoints[8];
@@ -175,7 +180,7 @@ function drawWild(o,x,y){
  if(age>=0&&age<680&&impact.kind!=='hit'){
    const words={rescue:'Оглушён',parry:'Блок',evade:'Уворот',spare:'Свобода',dodge:'Промах'};
    g.save();g.font='bold 13px system-ui';g.textAlign='center';g.lineWidth=3;g.strokeStyle='#191723';g.fillStyle='#ffe9a6';
-   const label=words[impact.kind]||(impact.critical?'Крит! ':impact.combo===3?'Серия ×3  ':'')+'−'+impact.damage;
+   const label=words[impact.kind]||(impact.kind==='finish'?'Добивание ':impact.charged?'Пробой ':impact.counter?'Ответ ':impact.critical?'Крит! ':impact.combo>=3?'×'+impact.combo+' ':'')+'−'+impact.damage;
    if(impact.critical){g.fillStyle='#ffcb48';g.font='900 18px system-ui'}
    g.strokeText(label,x,y-32-age/21);g.fillText(label,x,y-32-age/21);g.restore();
  }
@@ -194,6 +199,7 @@ function clawFan(f){
 }
 function actionFX(size){
  if(reduced)return;
+ combatFX58();
  const age=clock-attackAt,block=clock-guardAt,roll=clock-dodgeAt;
  if(block>=0&&block<600)ward(5,-22,27+block/65,Math.sin(block*Math.PI/600));
  if(roll>=0&&roll<360){
@@ -351,6 +357,7 @@ function setupCombat(){
    btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 32 32"><path fill-rule="evenodd" d="'+combatGlyphs[k]+'"/></svg><span>'+title+'</span>';
    btn.title=({strike:'Удар · пробел',block:'Контрудар · F · 5 энергии',dodge:'Уворот · Q · 9 энергии',spare:'Отпустить зверя',sweep:'Удар по стае · 18 энергии · 6 секунд'})[k];
  }
+ bind58();
 }
 function packPanel(){
  huntPanel();$('huntJournal').hidden=practice||!s.honors;
@@ -367,11 +374,11 @@ function packPanel(){
  $('combat_block').disabled=!warn||s.energy<5;
  $('combat_dodge').disabled=!warn||s.energy<9;
  $('combat_sweep').disabled=s.energy<18||performance.now()<sweepReady;
- pad.classList.toggle('incoming',warn);
+ pad.classList.toggle('incoming',warn);combatClock58();
  const key=[m.id,m.mode,m.hp,m.turn,m.strike].join('/');
  if(panel.dataset.key===key&&!m.opener)return;
  panel.dataset.key=key;
- const pattern={howl:'Вой · зовёт стаю',ram:'Таран · блок!',rip:'Рывок · уворот!',despair:'Последний бросок',bite:'Готовит удар'};
+ const pattern={...patterns58,howl:'Вой · зовёт стаю',ram:'Таран · блок!',rip:'Рывок · уворот!',despair:'Последний бросок',bite:'Готовит удар'};
  const hint=m.rage&&warn?'Ярость · блокируй таран!':warn?pattern[m.pattern]||'Готовит удар':m.mode==='stun'?'Оглушён · бей!':'Держи дистанцию';
  if(m.opener){
    const title=$('route').querySelector('strong');
@@ -394,7 +401,7 @@ setInterval(()=>{
    btn.disabled=!!left||s.energy<18;
    btn.lastChild.textContent=left?left+' с':'Вихрь';
  }
- if(practice||s.hunts?.run||!$('assistWild').checked||busy||walk||target||!started||$('play').hidden||document.querySelector('dialog[open]'))return;
+ if(hold58||tracker54||practice||s.hunts?.run||!$('assistWild').checked||busy||walk||target||!started||$('play').hidden||document.querySelector('dialog[open]'))return;
  const m=nearestWild();
  if(m&&!m.opener&&!m.elite&&m.hp*2>m.max&&performance.now()>combatReady)wildAction(m,'assist');
 },280);

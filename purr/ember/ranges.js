@@ -1,10 +1,10 @@
 // Wild tracking is opt-in. The server caps assist damage at the mercy threshold.
-let tracker54=null,chainAt54=0,chainKey54='';
+let lethal58=false,tracker54=null,chainAt54=0,chainKey54='';
 const rangeTraits={ambush:'Засада',howl:'Зов стаи',ram:'Таран',rip:'Пробой брони',drain:'Кража энергии',burn:'Ожог',shell:'Панцирь до оглушения',bloom:'Вампиризм',surge:'Ярость при ранении'};
 function stop54(msg){
  if(!tracker54)return;
  if(target?.scout){target=null;routeState()}
- tracker54=null;
+ tracker54=null;lethal58=false;
  if(msg)streakNotice(msg);
  rangeHUD();
 }
@@ -21,7 +21,8 @@ function rangeHUD(){
  const txt=count>=2&&performance.now()<chainAt54?'×'+count:'';
  if(button.dataset.chain!==txt)button.dataset.chain=txt;
 }
-function start54(){
+function start54(full=false){
+ lethal58=full===true;
  $('huntBook').close();tab('play');releaseKeys();target=null;
  tracker54=s.region;rangeHUD();streakNotice('Выслеживание · нажми «Охота», чтобы остановиться');
 }
@@ -31,8 +32,13 @@ function rangeBook(body,v){
  info(card,'Дальние угодья · '+tracks.length+' / 20','strong');
  if(v.hp&&v.first_night!=='danger'&&!v.bell.battle){
    regionButton(card,'Автопоиск и бой',start54,'huntGold');
+   if(!v.watch?.raid&&v.hp>30){
+     regionButton(card,'Автоохота до победы',()=>start54(true),'full58');
+     info(card,'Этот режим убивает обычных зверей и ищет следующего. Касание останавливает охоту.','small');
+   }
    info(card,'Остановка при 30 HP, у вожака и перед выбором судьбы зверя. Вручную двигайся, чтобы прервать поиск.','small');
  }
+ guide58(card);
  info(card,'За новый след +3 пыли. Серия до 8 с между ударами. На ×10, ×30, ×50 и ×100 прибавляется по 2 к урону. Рекорд ×'+(h.stats.chain||0),'p');
  if(['spare','kill'].includes(v.first_night))info(card,'Бирка тени · +2 к урону по диким зверям','small');
  const list=info(card,'','div');list.className='routes54';
@@ -59,16 +65,16 @@ setInterval(()=>{
  if(!s?.honors?.camps)return;
  rangeHUD();
  if(!tracker54)return;
- if(s.region!==tracker54||s.hunts.run||paused||s.echo||s.moon||s.bell.battle||s.embers.lane!==null||$('play').hidden||document.querySelector('dialog[open]'))return stop54();
+ if(s.first_night==='danger'||lethal58&&s.watch?.raid||s.region!==tracker54||s.hunts.run||paused||s.echo||s.moon||s.bell.battle||s.embers.lane!==null||$('play').hidden||document.querySelector('dialog[open]'))return stop54();
  if(s.hp<=30)return stop54('Мало здоровья · отступи к костру');
  if(busy||walk||driving||keys.size||performance.now()<combatReady)return;
  const m=!packSafe(s)&&nearestWild();
  if(m){
-   if(m.elite||m.opener||m.hp*2<=m.max)return stop54(m.elite?'Вожак · прими бой вручную':'Реши судьбу зверя');
-   wildAction(m,'assist');return;
+   if(m.elite||m.opener||!lethal58&&m.hp*2<=m.max)return stop54(m.elite?'Вожак · прими бой вручную':'Реши судьбу зверя');
+   wildAction(m,lethal58?'auto':'assist');return;
  }
  if(target)return;
- const next=s.pack.filter(p=>p.hp&&!p.opener&&!p.elite&&p.hp*2>p.max&&(!p.trait||p.trait!=='ambush'||p.revealed))
+ const next=s.pack.filter(p=>p.hp&&!p.opener&&!p.elite&&!concealed58(p)&&(lethal58||p.hp*2>p.max)&&(!p.trait||p.trait!=='ambush'||p.revealed))
    .sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
  if(!next)return stop54('След потерян');
  target={x:next.x,y:next.y,track:next.id,scout:true};follow();

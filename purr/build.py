@@ -31,6 +31,8 @@ ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('shor
 ASSETS['ember/coast.css']='text/css; charset=utf-8'
 ASSETS['ember/understory.webp']='image/webp'
 ASSETS.update({'ember/poses.js':'text/javascript; charset=utf-8','ember/lynx57.webp':'image/webp','ember/bastion57.webp':'image/webp'})
+ASSETS.update({'ember/awakening.js':'text/javascript; charset=utf-8','ember/awakening.css':'text/css; charset=utf-8'})
+ASSETS.update({f'ember/fauna{i}.webp':'image/webp' for i in range(3)})
 # Keep the original art sources intact. Serve the embedded lossless byte streams
 # directly, without shipping large JS literals to the JS parser on every launch.
 import base64, re
