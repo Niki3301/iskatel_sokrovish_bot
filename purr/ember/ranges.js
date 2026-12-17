@@ -108,7 +108,7 @@ function rangeAtlas(){
  if(zoomed||!s.honors?.camps)return;
  const scale=Math.min(4.5,c.width/c.clientWidth/camera.k);
  g.save();g.textAlign='center';g.textBaseline='middle';g.font='bold 11px system-ui';
- for(const [i,[name,x,y]] of s.honors.camps.entries()){
+ if(camera.k*c.clientWidth/c.width>.18)for(const [i,[name,x,y]] of s.honors.camps.entries()){
    const [a,b]=iso(x,y),w=g.measureText(name).width+18;
    g.save();g.translate(a,b-14*scale);g.scale(scale,scale);
    g.beginPath();g.roundRect(-w/2,-10,w,20,7);

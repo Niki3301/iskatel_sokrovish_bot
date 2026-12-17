@@ -1,6 +1,6 @@
 // Map space stays in original world coordinates. Portals and existing saves don't move.
 const mapEdge=()=>s?.frontier?.edge??(s?.frontier?12:8);
-const landScale=()=> (mapEdge()*2+1)/17;
+const landScale=()=> (Math.min(21,mapEdge())*2+1)/17;
 let apparitionAt=-1e5,openingAt=null,packMotionUntil=0;
 function edgeTrees(){
  const list=[...(s?.frontier?.walls||[])];

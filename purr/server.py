@@ -1,4 +1,4 @@
-import siege,frontier,ranges
+import siege,frontier,ranges,continent
 import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths
 import wild, billing, night, terrain
 import exchange, caravan
@@ -80,6 +80,7 @@ def migrate(s):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
     siege.init(s)
     frontier.init(s)
+    continent.reveal(s)
     return hearth.init(hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))))
 def act(s,a,conn=None):
     migrate(s)
@@ -432,6 +433,7 @@ def act(s,a,conn=None):
             if terrain.blocked(s['region'],x+dx,y+dy):raise ValueError()
             if max(abs(x+dx),abs(y+dy))>frontier.EDGE:raise ValueError()
             s['x']=x+dx;s['y']=y+dy
+        continent.arrive(s)
         frontier.step(s)
         ranges.discover(s)
     elif k=='choice' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
@@ -599,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.55.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.56.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

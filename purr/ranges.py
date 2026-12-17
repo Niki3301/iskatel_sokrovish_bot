@@ -45,6 +45,9 @@ def sense(s,m,d,shield,raid):
             if other.get('species',-5)//5==n//5 and other['hp']:other['called']=4
 
 def inside(m,x,y):
+    if 'den' in m:
+        u,v=m['den']
+        return abs(x-u)+abs(y-v)<=6 and max(abs(x),abs(y))>21
     if 'species' not in m:return max(abs(x),abs(y))<=12 or m.get('shade')
     _,a,b=CAMPS[m['species']//5]
     return abs(x-a)+abs(y-b)<=7 and max(abs(x),abs(y))>12

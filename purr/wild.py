@@ -24,7 +24,13 @@ def distance(s,m):return abs(m['x']-s['x'])+abs(m['y']-s['y'])
 def safe(z,x,y):
     if abs(x)+abs(y)<=1 or (abs(x)==8 and not y):return True
     return any(n['zone']==z and abs(n['x']-x)+abs(n['y']-y)<=1 for n in realm.PEOPLE)
+SCOUTS=((24,0),(-26,0),(0,26),(0,-26),(-43,0),(0,-43))
 def spawn(idx,i):
+    if i>=32:
+        m=spawn(idx,(i-32)%3)
+        x,y=SCOUTS[i-32]
+        m.update(x=x,y=y,den=[x,y],hp=m['hp']+15,max=m['max']+15,name='Скиталец · '+m['name'])
+        return m
     if i>=12:return ranges.spawn(idx,i-12)
     t=i%3
     slot=((13 if idx in (4,10,11) else 10 if idx in (5,6,9) else 8),
@@ -98,6 +104,12 @@ def track(s,k,old):
                 if point in occupied:m.update(hp=0,mode='gone',respawn=time.time()+5)
                 s['pack'].append(m)
         ranges.expand(s)
+        if not s['hunts']['run'] and len(s['pack'])==32 and max(abs(s['x']),abs(s['y']))>=22:
+            for i,point in enumerate(SCOUTS,32):
+                m=spawn(realm.ZONES.index(s['region']),i)
+                if point==(s['x'],s['y']) or any((a['x'],a['y'])==point for a in s['pack']):
+                    m.update(hp=0,mode='gone',respawn=time.time()+5)
+                s['pack'].append(m)
         advance(s,time.time())
 def settle(s,m,way,now):
     m.update(hp=0,mode='gone',strike=0,respawn=now+55)
@@ -131,12 +143,13 @@ def settle(s,m,way,now):
     realm.note(s,way,m['name'],text+f' · +{xp} опыта · +{coins} монет',{'foe':m['id']},xp=xp,coins=coins)
 def pulse(s,m,kind,damage):
     s['wild_hit']=dict(id=secrets.token_hex(5),foe=m['id'],kind=kind,damage=damage)
-SPOTS=SPAWNS+frontier.RANGERS+ranges.SPOTS
+SPOTS=SPAWNS+frontier.RANGERS+ranges.SPOTS+SCOUTS
 @lru_cache(maxsize=48)
 def pursuit(z,goal):
     queue=[goal]
     distances={goal:0}
     for point in queue:
+        if distances[point]>=36:continue
         for i,j in DIRECTIONS:
             x,y=point[0]+i,point[1]+j
             if (x,y) in distances or max(abs(x),abs(y))>frontier.EDGE or terrain.blocked(z,x,y) or safe(z,x,y):continue

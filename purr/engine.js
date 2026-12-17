@@ -109,7 +109,7 @@ function renderTiles(){
    const ctx=terrain.getContext('2d');
    ctx.setTransform(1.25,0,0,1.25,837.5,443.75);
    ctx.clearRect(-670,-355,2240,1280);
-   makeTiles(ctx);enrich(ctx);borderArt(ctx);terrainRegion=s.region;
+   chunks56.clear();makeTiles(ctx);enrich(ctx);borderArt(ctx);terrainRegion=s.region;
  }
  drawVisible(terrain,-670,-355,1.25);
 }
@@ -211,6 +211,7 @@ function manualTap(x,y){
  target=null;freeGoal={x,y};keyboardStep();routeState();return true;
 }
 function setupEngine(){
+ setupCoast56();
  sheet('strides');sheet('mid_strides');sheet('mid_hero');
  try{quality=localStorage.getItem('purr.quality')||'auto'}catch{}
  $('quality').value=quality;
@@ -270,6 +271,7 @@ function weather(){
 
 const wallMaps=new Map();
 function solid(zone,x,y){
+ if(mapEdge()>21&&Math.max(Math.abs(x),Math.abs(y))>21)return '~rmtw#'.includes(cell56(x,y,zone));
  if(!wallMaps.has(zone)){
    const {props,houses,grove}=realm.geometry;
    const tiles=[...props,...edgeTrees(),...(zone==='city'?[]:grove),...(['ash','city'].includes(zone)?houses:[])];

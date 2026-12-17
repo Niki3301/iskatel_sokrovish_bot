@@ -1,5 +1,5 @@
 import unittest
-import realm,server,terrain,wild
+import realm,server,terrain,wild,frontier
 
 class Navigation(unittest.TestCase):
     def test_map_connected(self):
@@ -9,10 +9,11 @@ class Navigation(unittest.TestCase):
             for x,y in queue:
                 for i,j in wild.DIRECTIONS:
                     p=x+i,y+j
-                    if max(map(abs,p))<=21 and p not in cells and p not in seen:
+                    if max(map(abs,p))<=frontier.EDGE and p not in cells and p not in seen:
                         seen.add(p)
                         queue.append(p)
-            self.assertEqual(len(seen)+len(cells),1849,z)
+            self.assertEqual(len(seen)+len(cells),(2*frontier.EDGE+1)**2,z)
+            self.assertGreaterEqual(len(seen),4*1849,z)
             goals=set(wild.SPAWNS)|{(-6,1),(-5,-5),(8,0),(-8,0),(0,8)}
             goals.update((n['x'],n['y']) for n in realm.PEOPLE if n['zone']==z)
             self.assertTrue(goals<=seen,z)

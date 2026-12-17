@@ -128,6 +128,7 @@ function pine(ctx,x,y,z,fog){
 }
 let shoreZone='',shoreline;
 function landscape(){
+ if(mapEdge()>21){sea56();return}
  if(!shoreline||shoreZone!==s.region){
    shoreZone=s.region;
    const frost=['ice','ascended'].includes(shoreZone),ash=['ash','under'].includes(shoreZone);

@@ -196,7 +196,7 @@ function drawEffect(){
 let zoomed=true;
 let camera={x:450,y:300,k:1};
 function changeZoom(){
-  zoomed=!zoomed;
+  zoomed=!zoomed;focus56=null;
   $('zoom').classList.toggle('wide53',!zoomed);
   $('zoom').innerHTML=glyph(zoomed?'out':'in');
   dirty=true;
@@ -210,6 +210,7 @@ function paint(){
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const fit=Math.min(w/900,h/600);
   camera=followLens(zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,c.clientWidth/280,c.clientHeight/475))*scale))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
+  chart56();
   g.fillStyle='#153943';g.fillRect(0,0,w,h);
   g.save();
   g.translate(w/2,h/2);g.scale(camera.k,camera.k);g.translate(-camera.x,-camera.y);

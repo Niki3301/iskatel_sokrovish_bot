@@ -1,5 +1,5 @@
 """Static footprint tiles shared with the renderer. Keep quest anchors open."""
-import realm,frontier,ranges
+import realm,frontier,ranges,continent
 
 geometry = realm.WORLD['geometry']
 def tiles(key):
@@ -16,6 +16,7 @@ for zone in realm.ZONES:
         for along in (-10,-7,-4,4,7,10):
             cells.update(((edge,along),(along,edge)))
     cells.update(ranges.WALLS)
+    cells.update(p for p,k in continent.MAPS[zone].items() if k in continent.BLOCK)
     walls[zone] = cells
 
 def blocked(zone,x,y):
