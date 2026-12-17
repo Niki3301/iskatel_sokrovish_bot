@@ -53,3 +53,11 @@
 #huntBody .moonPost{background:radial-gradient(ellipse at 92% 10%,#35696a88,transparent 58%),linear-gradient(140deg,#17263dec,#142338f5),url(meadow.webp) center/cover;border-color:#95d8c6}
 #huntBody .moonPost p+p{clear:both;border-left:2px solid #deb879;padding:8px 12px;color:#ffe4ae;font:17px/1.45 Georgia,serif;background:#0b152657}
 #huntBook .postLink{width:100%;margin:7px 0;background:linear-gradient(120deg,#13484e,#203352);border:1px solid #74cbb8;color:#baffec}
+.ranges54{background:radial-gradient(ellipse at 86% 0%,#435548,#1b3337 51%,#16242f);border:1px solid #bc9765;padding:12px;border-radius:16px;margin:12px 0}
+.ranges54 strong,.ranges54 summary{display:block;color:#ffdd97;margin:5px 0 9px}
+.ranges54 summary{display:list-item;cursor:pointer;margin-top:12px}
+.routes54{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.beast54{display:flex;align-items:center;gap:8px;margin:5px 0}
+.beast54 .bestiary{width:36px}
+#tools #huntOpen.scouting{border-color:#6dffcb;box-shadow:0 0 11px #52efc6}
+#huntOpen[data-chain]:not([data-chain=""]):after{content:attr(data-chain);position:absolute;display:block;right:75%;top:-3px;background:#4f2119;color:#ffdc91;width:auto;height:auto;padding:2px 6px;border:1px solid #ffc469;border-radius:9px;font-size:12px}

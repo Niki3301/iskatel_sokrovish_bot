@@ -1,14 +1,15 @@
 // Map space stays in original world coordinates. Portals and existing saves don't move.
-const mapEdge=()=>s?.frontier?12:8;
+const mapEdge=()=>s?.frontier?.edge??(s?.frontier?12:8);
 const landScale=()=> (mapEdge()*2+1)/17;
 let apparitionAt=-1e5,openingAt=null,packMotionUntil=0;
 function edgeTrees(){
- const list=[];
- if(mapEdge()===12)for(const edge of [-12,-9,9,12])for(const a of [-10,-7,-4,4,7,10])
+ const list=[...(s?.frontier?.walls||[])];
+ if(mapEdge()>=12)for(const edge of [-12,-9,9,12])for(const a of [-10,-7,-4,4,7,10])
    list.push([edge,a],[a,edge]);
  return list;
 }
 function borderArt(ctx){
+ rangeTerrain(ctx);
  if(!s.frontier)return;
  const cold=['ice','ascended'].includes(s.region),ash=['ash','under','forbidden'].includes(s.region);
  // Small patches of flowers and stone among the trees. One bake per area.

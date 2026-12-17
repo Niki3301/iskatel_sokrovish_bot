@@ -19,7 +19,7 @@ class Frontier(unittest.TestCase):
             for i in range(25):wild.advance(s,s['wild_at']+2)
             self.assertTrue(all(max(abs(m['x']),abs(m['y']))<=12 for m in s['pack']))
     def test_boundaries(self):
-        s=server.migrate(server.fresh());s.update(x=12,y=0)
+        s=server.migrate(server.fresh());s.update(x=frontier.EDGE,y=0)
         with self.assertRaises(ValueError):server.act(s,dict(kind='move',dx=1,dy=0))
         s.update(x=11,y=4)
         with self.assertRaises(ValueError):server.act(s,dict(kind='move',dx=1,dy=0))

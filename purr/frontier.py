@@ -1,7 +1,7 @@
 """Outer paths and remnants of a previous life, credited on actual arrival."""
 import realm
 
-EDGE=12
+EDGE=21
 STONES=((0,-11),(11,0),(0,11),(-11,0))
 RANGERS=((2,-11),(11,2),(-2,11),(-11,-2))
 LINES=(

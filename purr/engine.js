@@ -103,15 +103,15 @@ function foreground(o,a,b,actors){
 function renderTiles(){
  if(!terrain){
    terrain=document.createElement('canvas');
-   terrain.width=2600;terrain.height=1500;
+   terrain.width=2800;terrain.height=1600;
  }
  if(terrainRegion!==s.region){
    const ctx=terrain.getContext('2d');
-   ctx.setTransform(2,0,0,2,400,180);
-   ctx.clearRect(-200,-90,1300,750);
+   ctx.setTransform(1.25,0,0,1.25,837.5,443.75);
+   ctx.clearRect(-670,-355,2240,1280);
    makeTiles(ctx);enrich(ctx);borderArt(ctx);terrainRegion=s.region;
  }
- drawVisible(terrain,-200,-90,2);
+ drawVisible(terrain,-670,-355,1.25);
 }
 const STEP_MS=380,keys=new Map();
 let nextStep=0,quality='auto';

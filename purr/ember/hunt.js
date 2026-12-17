@@ -1,6 +1,7 @@
 // All rewards and targets are resolved by the server. Auto only acts on shades.
 let huntAuto=false,preparing=false,beatDue=0,petJoy=0;
 function huntPanel(){
+ rangeHUD();
  const h=s.hunts,button=$('huntOpen');
  button.hidden=!h||practice||s.echo||s.moon||s.embers.lane!==null||s.first_night==='danger';
  const run=h?.run;
@@ -68,6 +69,7 @@ function drawHuntBook(v=s){
    regionButton(r,'Авто ∞',()=>launchHunt(true,'rift'));
  }
  if(!v.camp?.bonded)info(intro,'За две тени откроется шмель Пушок в разделе «Спутники».','small');
+ if(!run&&v.honors.camps)rangeBook(body,v);
  if(!run&&v.frontier)regionButton(intro,'Прошлая жизнь · '+v.frontier.lines.length+'/4',()=>fieldMenu('Отголоски'),'postLink');
  if(!run&&v.camp?.mail&&v.village.choices[v.region]!==undefined){
    const m=v.camp.mail;
@@ -91,10 +93,10 @@ function drawHuntBook(v=s){
    for(const line of story)info(notes,line,'p');
    info(body,story.at(-1),'blockquote');
  }
- info(body,'Достижения · '+(h.medals.length+Object.values(h.ranks||{}).reduce((a,b)=>a+b,0))+'/150','h3');
+ info(body,'Достижения · '+(h.medals.length+Object.values(h.ranks||{}).reduce((a,b)=>a+b,0))+'/154','h3');
  drawRanks(body,v);
  const grid=info(body,'','div');grid.className='medals';
- const captions={record:'Пройти волн подряд',riftboss:'Победить вожаков разлома',clear:'Пройти прорывы',shades:'Развеять тени',block:'Блокировать',dodge:'Увернуться',combo:'Завершить серии ×3',multihit:'Вихрь по группе',clean:'Победить без ран',spare:'Пощадить зверей',zones:'Прорывы в разных землях',elite:'Одолеть вожаков',perfect:'Победить с 20 HP или меньше'};
+ const captions={chain:'Попадания с перерывами до 8 с',record:'Пройти волн подряд',riftboss:'Победить вожаков разлома',clear:'Пройти прорывы',shades:'Развеять тени',block:'Блокировать',dodge:'Увернуться',combo:'Завершить серии ×3',multihit:'Вихрь по группе',clean:'Победить без ран',spare:'Пощадить зверей',zones:'Прорывы в разных землях',elite:'Одолеть вожаков',perfect:'Победить с 20 HP или меньше'};
  const priority=([key,n],i)=>h.medals.includes(i)?2:(h.stats[key]||0)>=n?0:1;
  medals.forEach(([key,n,label],i)=>{
    const card=info(grid,'','section');card.style.order=priority(medals[i],i);

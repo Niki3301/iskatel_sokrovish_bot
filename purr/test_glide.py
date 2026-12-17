@@ -21,7 +21,7 @@ class Analog(unittest.TestCase):
     def test_barriers(self):
         for zone,walls in terrain.walls.items():
             for x,y in walls:
-                if (x-1,y) in walls or abs(x-1)>12:continue
+                if (x-1,y) in walls or abs(x-1)>21:continue
                 s=dict(x=x-1,y=y,region=zone)
                 terrain.glide(s,1000,0)
                 self.assertEqual(s['x'],x-1)

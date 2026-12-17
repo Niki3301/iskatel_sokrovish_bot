@@ -1,5 +1,5 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
-import secrets,time
+import secrets,time,ranges
 import resonance,siege,frontier,letters,realm,night,terrain,hunt
 from functools import lru_cache
 
@@ -25,6 +25,7 @@ def safe(z,x,y):
     if abs(x)+abs(y)<=1 or (abs(x)==8 and not y):return True
     return any(n['zone']==z and abs(n['x']-x)+abs(n['y']-y)<=1 for n in realm.PEOPLE)
 def spawn(idx,i):
+    if i>=12:return ranges.spawn(idx,i-12)
     t=i%3
     slot=((13 if idx in (4,10,11) else 10 if idx in (5,6,9) else 8),
           (14 if idx in (5,9,11) else 9),11)[t]
@@ -35,7 +36,7 @@ def spawn(idx,i):
         name,slot=hunt.KINDS[(idx+i+3*int(dark))%len(hunt.KINDS)]
         if dark:name='Ночь · '+name;hp+=4
     else:name=PACKS[idx][t]
-    x,y=(SPAWNS+frontier.RANGERS)[i]
+    x,y=SPOTS[i]
     if i>=len(SPAWNS):
         name='Дозорный · '+name
         hp+=10
@@ -96,6 +97,7 @@ def track(s,k,old):
                 m=spawn(realm.ZONES.index(s['region']),i)
                 if point in occupied:m.update(hp=0,mode='gone',respawn=time.time()+5)
                 s['pack'].append(m)
+        ranges.expand(s)
         advance(s,time.time())
 def settle(s,m,way,now):
     m.update(hp=0,mode='gone',strike=0,respawn=now+55)
@@ -103,6 +105,7 @@ def settle(s,m,way,now):
     if m.get('shade'):
         hunt.add(s['hunts'],'shades')
         return
+    if 'species' in m:ranges.record(s,m)
     if m.get('opener'):night.resolve(s,way)
     s['pursuit']=min(9,s.get('pursuit',0)+1) if way=='kill' else max(0,s.get('pursuit',0)-2)
     s['daily']['resolve']+=1
@@ -126,7 +129,8 @@ def settle(s,m,way,now):
     realm.note(s,way,m['name'],text+f' · +{xp} опыта · +{coins} монет',{'foe':m['id']},xp=xp,coins=coins)
 def pulse(s,m,kind,damage):
     s['wild_hit']=dict(id=secrets.token_hex(5),foe=m['id'],kind=kind,damage=damage)
-@lru_cache(maxsize=128)
+SPOTS=SPAWNS+frontier.RANGERS+ranges.SPOTS
+@lru_cache(maxsize=48)
 def pursuit(z,goal):
     queue=[goal]
     distances={goal:0}
@@ -150,8 +154,8 @@ def advance(s,now):
     for i,m in enumerate(s['pack']):
         if not m['hp']:
             if m.get('shade'):continue
-            if now>=m['respawn'] and (SPAWNS+frontier.RANGERS)[i] not in occupied and sum(abs(a-b) for a,b in zip((SPAWNS+frontier.RANGERS)[i],(s['x'],s['y'])))>2:
-                s['pack'][i]=spawn(idx,i);occupied.add((SPAWNS+frontier.RANGERS)[i])
+            if now>=m['respawn'] and SPOTS[i] not in occupied and sum(abs(a-b) for a,b in zip(SPOTS[i],(s['x'],s['y'])))>2:
+                s['pack'][i]=spawn(idx,i);occupied.add(SPOTS[i])
             continue
         m['beat']+=1
         d=distance(s,m)
@@ -174,6 +178,7 @@ def advance(s,now):
                 if run and run.get('endless'):
                     dmg=max(2,dmg+run['wave']//4-3*run['buffs'].get('shell',0)-s['bell']['stats']['guard']//4)
                 m.update(mode='lunge',strike=0)
+                dmg=ranges.incoming(s,m,dmg)
                 if letters.rescue(s,dmg,now):
                     m.update(mode='roam',stun=now+3)
                     pulse(s,m,'rescue',0)
@@ -184,9 +189,11 @@ def advance(s,now):
             continue
         m['strike']=0
         if m.get('stun',0)>now:continue
+        ranges.sense(s,m,d,shield,raiding)
         called=m.get('called',0)
         if called:m['called']-=1
         chase=bool(m.get("shade")) or not shield and d<=radius+(4 if called else 0) and (called or not attacker)
+        if 'species' in m:chase=not shield and bool(called)
         m['mode']='chase' if chase else 'roam'
         if not chase and not raiding and secrets.randbelow(5)==0:continue
         if chase and distances is None:distances=pursuit(z,(s['x'],s['y']))
@@ -196,6 +203,7 @@ def advance(s,now):
         for dx,dy in DIRECTIONS:
             x,y=m['x']+dx,m['y']+dy
             if max(abs(x),abs(y))>frontier.EDGE or terrain.blocked(z,x,y) or (x,y) in occupied or (x,y)==(s['x'],s['y']) or safe(z,x,y):continue
+            if not ranges.inside(m,x,y):continue
             moves.append((min(pursuit(z,goal).get((x,y),999) for goal in ((1,0),(-1,0),(0,1),(0,-1))) if raiding else distances.get((x,y),999) if chase else 0,x,y))
         if not moves:continue
         _,x,y=min(moves) if chase else secrets.choice(moves)
@@ -258,9 +266,10 @@ def run(s,a,bonuses):
             damage=night.combo(s,m,now,damage)
             pulse(s,m,'slash',damage)
             s['wild_hit']['combo']=s['flurry']['count']
+    damage=ranges.chain(s,m,damage,now)
     if k=='wild_assist' and not m.get('shade'):
         damage=min(damage,m['hp']-m['max']//2)
-        s['wild_hit']['damage']=damage
+    s['wild_hit']['damage']=damage
     damage=hunt.strike(s,m,damage)
     damage=resonance.strike(s,m,damage,now)
     if m.get('shade') and m['elite'] and not m.get('rage') and 2*(m['hp']-damage)<=m['max']:

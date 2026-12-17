@@ -68,7 +68,7 @@ function wildChange(a,old,v){
      attackAt=now;hitTarget=m.id;sample('attack');
      if(visual)visual.dir=(m.x-m.y>=v.x-v.y)?1:-1;
    }
-   if(!m.hp&&!m.shade)streakNotice(v.events.at(-1));
+   if(!m.hp&&!m.shade)streakNotice(m.opener?"Бирка тени · +2 к урону по зверям":v.events.at(-1));
  }
  if(v.alpha_seen&&!old.alpha_seen)streakNotice('Вожак взял твой след!');
  if(v.nature!==old.nature)streakNotice(natureText[v.nature]);
@@ -84,6 +84,7 @@ function beastPosition(m,p,now){
 }
 function packObjects(objects){
  for(const m of s.pack){
+   if(m.trait==='ambush'&&!m.revealed&&!m.shade&&distanceTo(m)>2)continue;
    if(!m.hp&&!(impact?.foe===m.id&&clock-impact.at<390))continue;
    const p=stride.get(m.id),pos=beastPosition(m,p,clock);
    objects.push({...pos,wolf:true,wild:m,enemy:m.id,dir:p?.dir,name:m.name});
@@ -148,7 +149,7 @@ function drawWild(o,x,y){
  if(m.elite)bossHalo(size,charging);
  if(m.shade&&m.elite&&sheet('monsters')){
    hdBeast(realm.zones.indexOf(s.region),size*1.1,t<1,wave,charging)||sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
- }else if(!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
+ }else if(!(m.art!==undefined&&hdBeast(m.art,size,t<1,wave,charging))&&!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
  if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)&&![8,9,10,11,13,14].includes(m.slot)){
    // Eye positions within the non-uniform creature atlas.
    const [u,v]=jawPoints[m.slot]||jawPoints[8];

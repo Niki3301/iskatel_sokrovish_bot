@@ -1,5 +1,5 @@
 """Personal encounters on the existing map, with a reversible patrol swap."""
-import resonance
+import resonance,ranges
 import secrets
 import time
 import realm, storage, cycles, fireflies
@@ -12,6 +12,7 @@ MEDALS = (
  ('zones',3,'Дальние огни'),('zones',12,'На краю мира'),('elite',3,'Громче стаи'),
  ('perfect',1,'Последний шанс'),('record',5,'За первой стеной'),('record',10,'Врата ночи'),
  ('record',25,'В сердце разлома'),('record',50,'Бесстрашный'),('riftboss',3,'Звон победы'))
+MEDALS+=tuple(('chain',n,'Ритм охоты ×'+str(n)) for n in ranges.TIERS)
 CHAPTERS = (
  ('Зола на лапах','Погаси первые три отголоска у костра','shades',3),
  ('Чужое имя','Одолей вожака третьей волны','clear',1),
@@ -53,7 +54,7 @@ def add(h,key,n=1):
 
 def view(s):
     h=s['hunts']
-    return dict(medals=MEDALS,chapters=CHAPTERS,story=LORE[:h['chapter']])
+    return dict(medals=MEDALS,chapters=CHAPTERS,story=LORE[:h['chapter']],camps=ranges.CAMPS,beasts=ranges.KINDS)
 
 def wave(s,run,paths):
     z=s['region']
@@ -76,6 +77,12 @@ def wave(s,run,paths):
         team.append(dict(id=secrets.token_hex(6),name=BOSSES[idx] if boss else name,
              shade=True,elite=boss,slot=11 if boss else slot,x=x,y=y,hp=hp,max=hp,
              mode='chase',strike=0,turn=0,beat=0))
+    if endless and stage>=4:
+        for j,m in enumerate(team):
+            if m['elite']:continue
+            n=(stage*3+j+idx)%len(ranges.KINDS)
+            name,art,_,trait,_=ranges.KINDS[n]
+            m.update(name=name,art=art,trait=trait)
     resonance.setup(s,run,team,paths)
     s.update(pack=team,wild_at=time.time()+.7)
 
@@ -146,6 +153,8 @@ def after(s,k,old,paths):
         if hit.get('combo')==3:add(h,'combo')
         if hit.get('splash'):add(h,'multihit')
         if k in ('wild_dodge','wild_block','wild_spare'):add(h,k[5:])
+    if not s['hp'] or old['region']!=s['region'] or k in ('rest','return_home'):
+        h.pop('chain',None)
     if not run:return
     if s['hp']<old['hp']:run['clean']=False
     if not s['hp'] or s['region']!=run['zone'] or k in ('return_home','rest','moon_start','ember_start') or not paths:

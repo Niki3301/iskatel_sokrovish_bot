@@ -9,11 +9,12 @@ def start(s):
     if w['raid'] or s['hunts']['run'] or s.get('first_night')=='danger':return
     w['steps']+=1
     if w['steps']<(55 if w['serial'] else 16):return
-    candidates=sorted((m for m in s['pack'] if m['hp'] and not m.get('opener') and not m.get('elite')),
+    candidates=sorted((m for m in s['pack'] if m['hp'] and 'species' not in m and not m.get('opener') and not m.get('elite')),
                       key=lambda m:abs(m['x'])+abs(m['y']))
-    if len(candidates)<2:return
+    count=min(4,2+w['wins']//2)
+    if len(candidates)<count:return
     w.update(steps=0,serial=w['serial']+1,raid=dict(zone=s['region'],wall=12,
-        ids=[m['id'] for m in candidates[:2]],helped=False,beat=0,foe=None))
+        ids=[m['id'] for m in candidates[:count]],helped=False,beat=0,foe=None))
     w['report']='Налёт на костёр! Белый волк держит оборону.'
     realm.note(s,'siege','Дозор',w['report'],wave=w['serial'])
 

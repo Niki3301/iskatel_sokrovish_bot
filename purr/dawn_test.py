@@ -54,7 +54,7 @@ def run():
             const old=s.region, fingerprint=new Set();
             for(const region of zones){
                 s.region=region;renderTiles();
-                const pixels=terrain.getContext('2d').getImageData(814,496,3,3).data;
+                const pixels=terrain.getContext('2d').getImageData(1096,641,3,3).data;
                 fingerprint.add(pixels.join());
             }
             s.region=old;renderTiles();

@@ -20,6 +20,7 @@ def resolve(s,result):
           'kill':'Из пепла выпала бирка. На ней след твоих зубов.',
           'spare':'Тень узнала тебя и оставила бирку у огня.',
           'fall':'Лиска вытащила тебя из огня. Кто звал тебя по имени?'}[result]
+    if result in ('kill','spare'):text+=' Бирка даёт +2 к урону по диким зверям.'
     if result=='spare':s['ties']['0']=s['ties'].get('0',0)+1
     realm.note(s,'first_night','Лиска',text,{},outcome=result)
 
@@ -37,13 +38,14 @@ def prepare(s,m,now):
     elif m['slot'] in (9,14):m['pattern']='ram'
     elif m['slot']==11:m['pattern']='howl'
     elif m['beat']%2==0:m['pattern']='rip'
+    if m.get('trait') in ('ram','howl','rip'):m['pattern']=m['trait']
     m.update(mode='warn',strike=now+1.65-level*.11+(.3 if m['pattern']=='ram' else 0))
 
 def hurt(s,m,base,armor):
     pattern=m.get('pattern')
     if pattern=='howl':
         for ally in s['pack']:
-            if ally is not m and ally['hp']:ally['called']=3
+            if ally is not m and ally['hp'] and ally.get('species',-5)//5==m.get('species',-5)//5:ally['called']=3
     if pattern=='rip':armor//=2
     extra={'ram':6,'despair':5,'rip':2}.get(pattern,0)
     return max(2,base+extra+threat(s)+5*bool(m.get("rage"))-armor)
@@ -71,7 +73,7 @@ def sweep(s,m,damage):
 
 def leader(s):
     if s.get('pursuit',0)<3 or s.get('alpha_seen'):return
-    live=[m for m in s['pack'] if m['hp'] and not m.get('opener')]
+    live=[m for m in s['pack'] if m['hp'] and 'species' not in m and not m.get('opener')]
     if not live:return
     alpha=max(live,key=lambda m:m['hp'])
     alpha.update(elite=True,called=8,name='Вожак · '+alpha['name'],hp=alpha['hp']+18,max=alpha['max']+18)

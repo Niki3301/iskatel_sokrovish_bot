@@ -85,7 +85,8 @@ async function buyNight(){
 }
 function setupStore(){
  const d=$('boutique');
- $('atelier').onclick=()=>{
+ $('atelier').onclick=async()=>{
+   if(busy&&pulseJob)await pulseJob;
    if(!s||busy||d.open||s.echo||s.embers.lane!==null)return;
    releaseKeys();target=null;routeState();
    shopPage=0;drawVault();$('vaultStatus').textContent='';$('checkVault').hidden=!isYa;

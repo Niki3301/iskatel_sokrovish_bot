@@ -67,7 +67,7 @@ class Village(unittest.TestCase):
                 server.act(s,a)
                 with self.assertRaises(ValueError):server.act(s,a)
         self.assertEqual(len(set(s['village']['orders'])),100)
-        self.assertEqual(len(hunt.MEDALS)+sum(len(x[2]) for x in deeds.SERIES),150)
+        self.assertEqual(len(hunt.MEDALS)+sum(len(x[2]) for x in deeds.SERIES),154)
         a=dict(kind='deed',key='orders',rank=0)
         server.act(s,a)
         with self.assertRaises(ValueError):server.act(s,a)

@@ -22,7 +22,7 @@ ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in
                ('evolution','hd_hero','hd_a','hd_b','hd_c','hd_d','hd_environment','hd_ui','hd_sounds')})
 
 ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in
-               ('stage','hd_cast','hd_motion_a','hd_motion_b','hd_motion_c','hd_motion_d')})
+               ('ranges','stage','hd_cast','hd_motion_a','hd_motion_b','hd_motion_c','hd_motion_d')})
 ASSETS['ember/stage.css']='text/css; charset=utf-8'
 ASSETS['ember/badges.css']='text/css; charset=utf-8'
 
