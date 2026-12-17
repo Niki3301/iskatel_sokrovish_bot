@@ -14,12 +14,16 @@ def run():
         def fail(route):
             blocked.append(route.request.url)
             route.abort()
-        for key in ('scenery','hd_hero','hd_motion_c'):
+        for key in ('scenery','hd_hero','hd_motion_c','understory'):
             p.route('**/ember/'+key+'.webp',fail,times=1)
         p.route('**/ember/hd_coast.webp',lambda r:r.fulfill(content_type='image/webp',body=b'bad'),times=1)
         p.goto('http://127.0.0.1:'+str(http.server_port))
-        p.wait_for_function("""()=>s&&sheet('scenery')&&hdAsset('hero')&&hdAsset('motion_c')&&hdAsset('coast')""")
-        assert len(blocked)==3
+        p.wait_for_function("""()=>s&&sheet('understory')&&sheet('scenery')&&hdAsset('hero')&&hdAsset('motion_c')&&hdAsset('coast')""")
+        assert len(blocked)==4
+        assert p.evaluate("""()=>{
+          const img=sheet("understory");
+          return img.naturalWidth===512&&img.naturalHeight===512&&zones.every(z=>groundSets[z].every(i=>i>=0&&i<4))&&pawLine.length===16
+        }""")
         assert p.evaluate("""()=>{
           const loaded=hdImages.get('hero');
           c.dispatchEvent(new Event('contextlost'));

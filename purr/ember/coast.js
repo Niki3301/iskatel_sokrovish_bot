@@ -162,7 +162,12 @@ function bake56(u,v){
  p.fillStyle='#433f53ab';p.fill(stone);
  p.strokeStyle='#73522b50';p.lineWidth=8;p.stroke(road);
  p.fillStyle='#ddba7eb8';p.fill(road);
- for(const [a,b,n] of decor)sprite(p,'scenery',12+n%3,a,b,12+n%14);
+ for(const [a,b,n] of decor){
+  // n is divisible by three here. Use the quotient to vary foliage.
+  const variant=n/3;
+  if(variant%5===0&&understory(p,a,b,Math.floor(variant/5),18+n%6))continue;
+  sprite(p,'scenery',12+variant%3,a,b,12+n%14);
+ }
  p.restore();
  p.strokeStyle='#395448';p.lineWidth=7;p.stroke(stream);
  p.strokeStyle='#95ebda';p.lineWidth=3;p.stroke(stream);

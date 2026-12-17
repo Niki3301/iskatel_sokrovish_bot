@@ -64,6 +64,8 @@ function dialogue53(){
  const ctx=face.getContext('2d');ctx.clearRect(0,0,128,128);
  ctx.save();ctx.translate(88,190);resident53(ctx,+panel.dataset.actor,202,true,true,true);ctx.restore();
 }
+// Median paw baseline per row, shared by base frames and motion subframes.
+const pawLine=[.97,.90,.88,.93,.92,.93,.88,.94,.91,.90,.93,.91,.86,.93,.89,.93];
 function creature53(index,size,moving,attack,alert){
  const key='abcd'[index>>2],row=index%4;
  const t=clock/1000+index*.389;
@@ -82,8 +84,8 @@ function creature53(index,size,moving,attack,alert){
    if(alert)g.translate(Math.sin(t*30)*.65,0);
    g.scale(1-a*.012,1+a*.024);
  }
- if(mid)g.drawImage(mid,96*col+1,96*(row+(sub-1)*4)+1,94,94,-size/2,-size*.93,size,size);
- const ok=!!mid||hdFrame(g,key,row,col,0,0,size);
+ if(mid)g.drawImage(mid,96*col+1,96*(row+(sub-1)*4)+1,94,94,-size/2,-size*pawLine[index],size,size);
+ const ok=!!mid||hdFrame(g,key,row,col,0,0,size,pawLine[index]);
  g.restore();return ok;
 }
 function burst53(x,y,age,critical,dead,spared){

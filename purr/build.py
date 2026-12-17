@@ -29,6 +29,7 @@ ASSETS['ember/badges.css']='text/css; charset=utf-8'
 ASSETS.update({'ember/lineage.js':'text/javascript; charset=utf-8','ember/hd_forms.js':'text/javascript; charset=utf-8','ember/lineage.css':'text/css; charset=utf-8'})
 ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('shores','coast','hd_coast')})
 ASSETS['ember/coast.css']='text/css; charset=utf-8'
+ASSETS['ember/understory.webp']='image/webp'
 # Keep the original art sources intact. Serve the embedded lossless byte streams
 # directly, without shipping large JS literals to the JS parser on every launch.
 import base64, re

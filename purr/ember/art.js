@@ -3,7 +3,7 @@ function sheet(id){
  if(!art.has(id)&&!textureJobs.has(id))requestSheet(id,img=>{
   art.set(id,img);
   if(id==='scenery')shoreline=null;
-  if(['scenery','meadow','biomes'].includes(id))terrainRegion='';
+  if(['scenery','meadow','biomes','understory'].includes(id))terrainRegion='';
  });
  const image=art.get(id);
  return image?.complete&&image.naturalWidth?image:null;
@@ -23,7 +23,7 @@ function sceneArt(o,x,y,v){
  if(o.home){
    if(s.village?.levels.house)sprite(g,'scenery',8,x-65,y-10,52+s.village.levels.house*9);
    x-=43;y+=7;
-   hdPlant(3,x-26,y+6,21);
+   if(!understory(g,x-29,y+6,0,31))hdPlant(3,x-26,y+6,21);
    if(!hdPlant(1,x,y,45)&&!loopArt('campfire_loop',x,y,45)&&!sprite(g,'scenery',4,x,y,45))return false;
    if(!reduced){ellipse(x,y-16,13+Math.sin(clock/140)*3,12,'#ffc25238')}
    return true;
@@ -38,6 +38,7 @@ function sceneArt(o,x,y,v){
  }
  if(o.house||o.lava)return sprite(g,'scenery',o.house?(o.x<0?8:9):11,x,y,o.house?79:55);
  if(o.portal){
+   gateLight(x,y);
    if(!hdPlant(0,x,y,74)&&!loopArt('portal_loop',x,y,74)&&!sprite(g,'scenery',7,x,y,74))return false;
    if(!reduced)for(let i=0;i<8;i++){
      const a=clock*.002+i*.785;
@@ -102,7 +103,7 @@ function sceneArt(o,x,y,v){
    evolutionAura(x,y,evolution(s));
    if(wearsNight())nightSparkles(x,y,dir);
  }
- ellipse(x,y+2,size*.33,size*.095,'#10192155');
+ contact(g,x+dx*.7,y,size);
  g.translate(x+dx,y+dy);g.scale(dir,1);
  if(o.player)g.filter=coatFilter();
  if(o.player&&!reduced){
@@ -217,4 +218,46 @@ function counterEffect(){
 function movingPup(){
  if(reduced)return 0;
  return walk?Math.abs(Math.sin((clock-walk.at)*Math.PI*2/STEP_MS))*4:Math.sin(clock*.004);
+}
+
+// Ground decorations are baked into the existing map surfaces, never into hit tests.
+const groundSets={
+ cradle:[0,1,0,0],forest:[1,0,1,3],valley:[0,3,1,0],city:[3,0,3,0],
+ ash:[2],ice:[2],ruins:[3,2,3],under:[2],exile:[1,3],forbidden:[2,1,3],
+ ancient:[3,0,1,3],ascended:[2,3]
+};
+function understory(ctx,x,y,n,width){
+ if(quality==='low'||classicArt)return false;
+ const img=sheet('understory'),set=groundSets[s.region];
+ if(!img||!set)return false;
+ const slot=set[n%set.length],w=width*(slot===1?1.32:1);
+ const half=img.naturalWidth/2;
+ ctx.save();ctx.translate(x,y);
+ if(n&4)ctx.scale(-1,1);
+ contact(ctx,0,0,w,.74);
+ ctx.drawImage(img,(slot%2)*half,(slot>>1)*half,half,half,-w/2,-w*(slot<2?.78:.90),w,w);
+ ctx.restore();return true;
+}
+const shadeStops=[[0,'#0b1321a6'],[.47,'#10151f60'],[1,'#0e192400']];
+function contact(ctx,x,y,size,alpha=1){
+ const w=size*.93,h=size*.22;
+ ctx.save();ctx.globalAlpha*=alpha;
+ ctx.drawImage(haloSheet('contact',shadeStops),x-w*.5,y-h*.5,w,h);ctx.restore();
+}
+const portalStops=[[0,'#95fffcbb'],[.5,'#30d8ff69'],[1,'#079fff00']];
+function gateLight(x,y){
+ if(quality==='low')return;
+ g.save();
+ const t=reduced?0:clock*.0015;
+ g.globalAlpha=.78+.15*Math.sin(t*2);
+ g.drawImage(haloSheet('gate',portalStops),x-52,y-16,104,32);
+ g.translate(x,y-2);g.scale(1,.32);g.rotate(t*.42);
+ g.strokeStyle='#b9ffff';g.lineWidth=.85;
+ g.beginPath();
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4;
+  g.moveTo(32*Math.cos(a),32*Math.sin(a));g.arc(0,0,32,a,a+.54);
+  g.moveTo(35*Math.cos(a),35*Math.sin(a));g.lineTo(39*Math.cos(a),39*Math.sin(a));
+ }
+ g.stroke();g.restore();
 }

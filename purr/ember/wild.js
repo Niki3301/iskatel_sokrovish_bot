@@ -127,7 +127,7 @@ function drawWild(o,x,y){
    }
    g.restore();
  }
- ellipse(x,y+1,17,5,'#04131c66');
+ contact(g,x+(px-x)*leap+recoil*dir,y+(py-y)*leap,size,1-wave*.45);
  g.translate(x+(px-x)*leap+recoil*dir,y+(py-y)*leap-recoil-Math.abs(gait)*2.2-wave*6);
  g.scale(dir,1);g.rotate(.045*gait+wave*.13);
  if(!reduced&&!m.hp&&impact?.kind!=='spare'){
@@ -297,12 +297,15 @@ function regalia(size,slot,g){
  g.restore();
 }
 function enrich(ctx){
+ // Low details along the clearing, kept off the central path.
+ for(const [x,y,n,w] of [[341,240,1,44],[495,360,4,36],[586,266,5,39],[382,316,2,25]])understory(ctx,x,y,n,w);
  const index=zones.indexOf(s.region);
  ctx.save();
  for(let i=0;i<46;i++){
    const u=(i*37+17)%151/10-7.5,v=(i*61+3)%149/10-7.4;
    if(Math.abs(u-v)<1.1||Math.abs(u+v)<1.2||Math.abs(v)<.9)continue;
    const [x,y]=iso(u,v),slot=(index===4||index===7||index===9)?[6,11,14][i%3]:index===5||index===11?[6,14,14][i%3]:[12,13,14,13][i%4];
+   if(i%3!==1&&understory(ctx,x,y,i,21+i%12))continue;
    ellipseOn(ctx,x,y,10,3,'#10252142');sprite(ctx,'scenery',slot,x,y,12+i%13);
  }
  for(const [x,y,id] of [[-6,1,6],[0,8,5],[-5,-5,10]]){
