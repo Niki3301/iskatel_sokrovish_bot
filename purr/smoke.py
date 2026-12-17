@@ -56,7 +56,9 @@ def run():
             page.locator('#storyPad .strike').click()
             wait('!s.guard&&!busy')
         assert page.evaluate('s.ash_reward&&s.hp>0')
-        assert page.locator('#lootPanel img').count()==2
+        wait("""(()=>{const icons=[...document.querySelectorAll('#lootPanel canvas.token581')];
+            return icons.length===2 && icons.every(c=>c.getContext('2d')
+                .getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>200))})()""")
         page.click('#route button')
         wait('s.x===8&&s.y===0&&!busy')
         page.get_by_text('Войти в Ледяные территории',exact=True).first.click()

@@ -119,7 +119,7 @@ function coastProp56(o,x,y){
  if(o.id===3&&!reduced){
   for(let n=0;n<9;n++)ellipse(x+Math.sin(n*7+clock*.002)*29,y-5-(clock*.034+n*6)%20,3,2,'#cfffff88');
  }
- atlas56(g,o.id,x,y,o.size,o.id===0?.81:.87);
+ if(!shore581(o,x,y))atlas56(g,o.id,x,y,o.size,o.id===0?.81:.87);
  g.restore();
 }
 function bake56(u,v){
@@ -162,6 +162,12 @@ function bake56(u,v){
  p.fillStyle='#433f53ab';p.fill(stone);
  p.strokeStyle='#73522b50';p.lineWidth=8;p.stroke(road);
  p.fillStyle='#ddba7eb8';p.fill(road);
+ p.save();p.clip(road);
+ for(let i=0;i<460;i++){
+   const x=ox+i*83%sw,y=oy+i*151%sh;
+   ellipseOn(p,x,y,2+i%4,1+i%2,i%3?'#78492938':'#fff0c270');
+ }
+ p.restore();
  for(const [a,b,n] of decor){
   // n is divisible by three here. Use the quotient to vary foliage.
   const variant=n/3;
@@ -171,7 +177,9 @@ function bake56(u,v){
  p.restore();
  p.strokeStyle='#395448';p.lineWidth=7;p.stroke(stream);
  p.strokeStyle='#95ebda';p.lineWidth=3;p.stroke(stream);
- p.fillStyle='#277f89';p.fill(stream);
+ const water=p.createLinearGradient(0,oy,0,oy+sh);
+ water.addColorStop(0,'#2e9595');water.addColorStop(1,'#247e89');
+ p.fillStyle=water;p.fill(stream);
  p.save();p.clip(stream);p.fillStyle='#9aeaee88';
  for(let i=0;i<190;i++)p.fillRect(ox+i*61%sw,oy+i*117%sh,10+i%6,1);
  p.restore();
@@ -245,7 +253,7 @@ function coast56(){
    }
   }
   for(const o of props56)if(o.id===0&&Math.abs(s.x-o.x)<=1&&Math.abs(s.y-o.y)<=1){
-   const [x,y]=iso(o.x,o.y);atlas56(g,7,x,y,205,.74);
+   const [x,y]=iso(o.x,o.y);if(classicArt||!stamp581(g,goods581,o.x===39?12:o.y===39?13:14,x,y,182,.69))atlas56(g,7,x,y,205,.74);
   }
  }
  if(!zoomed){

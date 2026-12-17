@@ -41,8 +41,15 @@ function drawHuntBook(v=s){
  const h=v.hunts,{medals,chapters,story}=v.honors;
  const body=$('huntBody');body.replaceChildren();
  travelTabs(v);
+ if(fieldPage==='Тропы'){journeyBook581(body,v);return}
  if(fieldPage!=='Охота'){paintVillage(body,v);return}
  if(!h.run&&v.watch?.raid)watchMenu(body,v);
+ if(v.journey&&!h.run&&v.hp&&v.first_night!=='danger'&&!v.bell.battle){
+   const road=regionButton(body,'',()=>openSite581(''),'road581');
+   road.append(icon581(goods581,0,64));
+   const desc=info(road,'','span');info(desc,'Тропы региона','b');
+   info(desc,v.journey.title+(v.journey.places.merchant?' · Караван':' · Странница'),'small');
+ }
  const intro=info(body,'','div');intro.className='huntIntro';
  const run=h.run;
  if(run?.options?.length){riftChoice(intro,h);return}

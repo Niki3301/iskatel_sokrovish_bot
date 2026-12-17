@@ -1,7 +1,7 @@
 // «Огни на воде» • original 6/8 score. AudioContext time freezes with the game.
 let audio=null,master=null,soundOn=false,concert=null;
 function soundSetup(){
- for(const id of ['music','effects']){
+ for(const id of ['music','effects','ambience581']){
    const el=$(id);
    try{el.value=localStorage.getItem('purr.'+id)??el.value}catch{}
    el.oninput=()=>{
@@ -35,8 +35,9 @@ function createConcert(ctx){
  out.threshold.value=-14;out.knee.value=14;out.ratio.value=5;out.connect(ctx.destination);
  const bus=(to,level)=>{const b=ctx.createGain();b.gain.value=level;b.connect(to);return b};
  master=bus(out,0);
- const music=bus(out,0);
+ const music=bus(out,0),ambience=bus(out,0);
  function mix(){
+  ambience.gain.setTargetAtTime(+$('ambience581').value/100,ctx.currentTime,.08);
   music.gain.setTargetAtTime(+$('music').value/100,ctx.currentTime,.026);
   master.gain.setTargetAtTime(+$('effects').value*.008,ctx.currentTime,.026);
  }
@@ -97,6 +98,8 @@ function createConcert(ctx){
     note(t,115,.53,.17,strings,p,master,58,.056);brush(t,220,670,.58,.31,p);
    }else if(id==='tap')note(t,828,.135,.067,harp,p,master,624);
  }
+ const call=voice581(ctx,brush,note,reed,strings);
+ const air=ambience581(ctx,ambience,note,brush,reed,harp,strings);
  const chords=[[50,57,62,66,69],[45,52,59,64,69],[47,54,62,66,71],[43,50,59,62,69],
    [50,57,64,66,69],[45,52,61,64,69],[43,50,59,62,66],[45,52,57,62,64]];
  const melody=[[78,0,76,74,0,0],[0,71,73,76,0,0],[74,0,0,69,0,71],[67,0,0,0,0,0],
@@ -110,17 +113,20 @@ function createConcert(ctx){
    const transpose=cave?-5:s?.region==='ice'?5:0;
    const chord=chords[(bar+(phrase===2?4:0))%8];
    if(!beat){
+    air(t,fight);
     note(t,hz(chord[0]-12+transpose),3.7,.123,strings,-.14,music,undefined,.29);
     note(t,hz(chord[1]+transpose),3.9,.065,reed,.37,music,undefined,.43);
     if(fight||cave)brush(t,280,60,.9,.36,-.3,music);
     if(!cave&&!fight&&bar%3===0){
-     brush(t,590,1200,1.88,.058,.41);
-     if(s?.region==='cradle'&&Math.abs(s.x)+Math.abs(s.y)<=3)
-      for(let n=0;n<6;n++)brush(t+Math.random()*1.6,3100,560,.036+Math.random()*.08,.077,-.48);
-     if(bar===3)for(let i=0;i<3;i++)note(t+i*.17,1920+i*111,.18,.033,reed,.58,master,i===2?1570:2540,.045);
+     brush(t,590,1200,1.88,.058,.41,ambience);
+
     }
    }
    if(fight){
+    if(s.hp<=35||nearestWild()?.elite){
+      if(beat%2===0)note(t,hz(chord[0]-12),.34,.16,strings,.26,music,56,.015);
+      brush(t+.08,680,106,.17,.19,-.45,music);
+    }
     note(t,beat%3?161:97,.39,beat%3?.073:.24,null,-.24,music,beat%3?82:42);
     brush(t+.138,4400,790,.105,.12,.43,music);
    }
@@ -140,7 +146,7 @@ function createConcert(ctx){
    if(next<ctx.currentTime)next=ctx.currentTime+.027;
    while(next<ctx.currentTime+.25)next+=play(next);
  }
- return {accent,mix,start(){if(timer!==null)return;schedule();timer=setInterval(schedule,115)},
+ return {accent,mix,call,ambience,start(){if(timer!==null)return;schedule();timer=setInterval(schedule,115)},
   stop(){clearInterval(timer);timer=null},get step(){return step},get music(){return music}};
 }
 document.addEventListener('click',e=>{

@@ -195,6 +195,7 @@ function nameplates(){
  const scale=Math.min(1.25,Math.max(.7,c.width/c.clientWidth/camera.k*1.03));
  for(const pt of points){
    const {name,o,a,b}=pt;
+   if(pt.iconOnly)continue;
    const quest=o.x===qx&&o.y===qy&&!o.remote;
    if(a<left+5||a>right-5||b<top+30||b>bottom+26)continue;
    g.save();g.font='600 12px system-ui';g.textAlign='center';g.textBaseline='middle';
@@ -220,6 +221,7 @@ function selectPoint(u,v){
     (rect&&u>=rect[0]&&u<=rect[2]&&v>=rect[1]&&v<=rect[3])||
     ((u-a)/21)**2+((v-b+21)/22)**2<=1));
  if(found){
+   if(found.o.site){openSite581(found.o.site);return true}
    if(found.o.wild){
      const m=found.o.wild;
      if(distanceTo(m)<=1)wildAction(m,'strike');else navigateTo(m.x,m.y);

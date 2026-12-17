@@ -1,5 +1,5 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
-import secrets,time,ranges,lineage,awakening
+import secrets,time,ranges,lineage,awakening,wayfarers
 import resonance,siege,frontier,letters,realm,night,terrain,hunt
 from functools import lru_cache
 
@@ -33,7 +33,10 @@ def spawn(idx,i):
     m=dict(id=secrets.token_hex(6),slot=slot,x=x,y=y,hp=hp,max=hp,
            mode='roam',strike=0,turn=0,beat=0)
     awakening.identify(m,idx,i)
-    if i>=5 and dark:m['name']='Ночь · '+m['name']
+    if i>=5 and dark:
+        m['name']='Ночь · '+m['name']
+        if i in (6,10):
+            m.update(nocturnal=True,name='Сумрак · '+awakening.SPECIES[m['breed']][0])
     return m
 def init(s):
     d=s['daily']
@@ -132,6 +135,9 @@ def settle(s,m,way,now):
         xp+=15
         s['bell']['dust']+=10
         text+=' · вожак · +10 пыли'
+        if m.get('guardian') is not None:
+            s['village']['supplies']+=3
+            text+=' · логово · +3 припаса'
     night.leader(s)
     s['xp']+=xp;s['coins']+=coins
     realm.note(s,way,m['name'],text+f' · +{xp} опыта · +{coins} монет',{'foe':m['id']},xp=xp,coins=coins)
@@ -169,6 +175,10 @@ def advance(s,now):
             continue
         m['beat']+=1
         d=distance(s,m)
+        if (m.get('nocturnal') and not wayfarers.night(now) and d>4 and m['hp']==m['max']
+            and not m.get('elite') and not s['watch']['raid'] and m['mode']=='roam'):
+            m.pop('nocturnal')
+            m.update(name=awakening.SPECIES[m['breed']][0],hp=m['hp']-4,max=m['max']-4)
         opening=m.get('opener') and night.active(s)
         if m.get('opener') and not opening:continue
         raid=s['watch']['raid'] if not s['hunts']['run'] else None
@@ -219,6 +229,7 @@ def advance(s,now):
         called=m.get('called',0)
         if called:m['called']-=1
         chase=bool(m.get("shade")) or not shield and d<=radius+(4 if called else 0) and (called or not attacker)
+        if m.get('nocturnal') and not shield and d<=radius+2:chase=True
         if 'species' in m:chase=not shield and bool(called)
         if order in ('guard','stalk','flee'):
             chase=False

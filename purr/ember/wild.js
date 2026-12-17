@@ -31,6 +31,8 @@ function wildChange(a,old,v){
  }
  for(const m of v.pack){
    const p=old.pack.find(n=>n.id===m.id);
+   if(p&&m.mode==='warn'&&p.mode!=='warn'&&m.breed!=null&&distanceTo(m,v)<=1)
+     concert?.call(m.opener?7:m.breed,Math.sign(m.x-m.y-v.x+v.y)*.45);
    if(!p||!p.hp||!m.hp||old.region!==v.region){stride.delete(m.id);continue}
    if(m.mode==='phase'){stride.delete(m.id);continue}
    const moved=Math.abs(p.x-m.x)+Math.abs(p.y-m.y);
@@ -63,7 +65,8 @@ function wildChange(a,old,v){
    }
    if(hit.perfect)streakNotice(k==='dodge'?'Идеальный уворот · ответь ударом':'Парирование · ответь ударом');
    if(k==='dodge'){dodgeAt=now;sample('dash')}
-   if(k==='hit'&&[8,9,11].includes(m.slot))sample(m.slot===9?'ram':'snarl',.09);
+   if(k==='hit'&&m.breed!=null)concert?.call(m.opener?7:m.breed,Math.sign(m.x-m.y-v.x+v.y)*.47,true);
+   else if(k==='hit'&&[8,9,11].includes(m.slot))sample(m.slot===9?'ram':'snarl',.09);
    if(k==='block')guardAt=now;
    if(k==='hit')hurtAt=now;
    if(['block','dodge','hit'].includes(k)){

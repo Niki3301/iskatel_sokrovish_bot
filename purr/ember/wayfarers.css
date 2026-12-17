@@ -1,0 +1,22 @@
+#huntBook .road581{display:flex;align-items:center;text-align:left;width:100%;gap:12px;padding:8px 12px;color:#ffe1a3;background:radial-gradient(ellipse at 95% 0%,#325d56,#162d39);border:1px solid #b68b54;border-radius:14px}
+#huntBook .road581 small,#journey581 small{display:block;color:#bcd8d7;line-height:1.35;font-size:12px}
+.token581{width:42px;height:42px;flex:none;vertical-align:middle}
+#journey581{padding:12px;border:1px solid #ae874d;border-radius:16px;background:radial-gradient(ellipse at 65% 0%,#264d48,#152631 48%,#11202b);color:#fff3ce}
+#journey581 .ribbon581,#journey581 .header581{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#journey581 .ribbon581 strong{font:700 21px Georgia;color:#ffdd94}
+#journey581 .ribbon581 time{color:#9df6dc;font-weight:700;font-variant-numeric:tabular-nums}
+#journey581 .grid581{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:7px}
+#journey581 button{width:100%;margin:4px 0}
+#journey581 .grid581 button{display:flex;align-items:center;justify-content:start;padding:7px 4px;gap:4px;margin:0;text-align:left;background:linear-gradient(120deg,#30404c,#152230);color:#ffe1a7;min-height:77px;border:1px solid #896d45;font-size:13px;overflow-wrap:anywhere}
+#journey581 .grid581 button:hover{border-color:#f6cb80}
+#journey581 .grid581 .seen581{background:#152c28;color:#a6e2c9}
+#journey581 .header581 h3{margin:8px 0;font:700 18px Georgia;color:#ffe1a7}
+#journey581 .header581 button{width:auto;min-width:78px}
+#journey581 .art581{display:block;margin:auto;width:min(192px,65%,29vh);height:auto;filter:drop-shadow(0 7px 6px #03162388)}
+#journey581 p{font-size:14px;line-height:1.45;color:#f8eaca;margin:12px 0}
+@media(prefers-reduced-motion:no-preference){
+ .speaking581{animation:breath581 3s ease-in-out infinite;transform-origin:center bottom}
+ @keyframes breath581{50%{transform:translateY(-3px) rotate(1deg)}}
+ #journey581 .art581:not(.speaking581){animation:unfold581 .32s ease-out}
+ @keyframes unfold581{from{opacity:.3;transform:translateY(6px)}}
+}

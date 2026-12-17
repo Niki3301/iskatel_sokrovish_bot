@@ -1,4 +1,4 @@
-import siege,frontier,ranges,continent
+import siege,frontier,ranges,continent,wayfarers
 import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths
 import wild, billing, night, terrain
 import exchange, caravan
@@ -120,6 +120,7 @@ def act(s,a,conn=None):
     elif k=='deed':deeds.claim(s,a)
     elif k=='depth_event':depths.decide(s,a)
     elif k=='depth':depths.move(s,a)
+    elif k=='journey':wayfarers.visit(s,a)
     elif k=='reinforce':siege.reinforce(s,a)
     elif k=='village':hearth.run(s,a)
     elif k in ('hunt_start','hunt_stop','hunt_reward','hunt_pick'):
@@ -519,7 +520,8 @@ SAVE_KEY=os.getenv('PURR_SAVE_KEY','').encode()
 YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
     result=signed_state(t,state)
-    return dict(result,server_now=time.time(),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
+    now=time.time()
+    return dict(result,server_now=now,journey=wayfarers.view(state,now),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -623,7 +625,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.58.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.58.1','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

@@ -73,6 +73,10 @@ function animal58(m,size,t,wave,rush){
  if(!reduced&&t<1&&limp){g.rotate(.15*Math.max(0,Math.sin(t*12)));g.translate(0,3)}
  if(m.mode==='mist'||m.mode==='phase')g.globalAlpha*=.54;
  if(wave&&!rush&&!reduced){g.translate(6*wave,-3*wave);g.rotate(-.16*wave)}
+ if(m.nocturnal){
+   g.shadowColor='#7797ff';g.shadowBlur=6;
+   if(quality!=='low')g.filter='hue-rotate(52deg) saturate(1.45)';
+ }
  if(m.elite&&quality!=='low'){g.shadowColor='#ffbf5b';g.shadowBlur=7}
  if(quality==='high'&&m.name?.includes('Ночь · '))g.filter='hue-rotate(26deg) brightness(1.09)';
  g.translate(-w/2,-.89*w);g.scale(w/200,w/200);

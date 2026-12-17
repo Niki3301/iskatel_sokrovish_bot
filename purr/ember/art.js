@@ -3,6 +3,7 @@ function sheet(id){
  if(!art.has(id)&&!textureJobs.has(id))requestSheet(id,img=>{
   art.set(id,img);
   if(id==='scenery')shoreline=null;
+  if(id===nature581||id===goods581){disposeGround();clearTiles();terrainRegion='';paper56=null}
   if(['scenery','meadow','biomes','understory'].includes(id))terrainRegion='';
  });
  const image=art.get(id);
@@ -36,10 +37,11 @@ function sceneArt(o,x,y,v){
    }
    g.restore();
  }
+ if(o.house&&!classicArt&&stamp581(g,nature581,8+Math.abs(o.x+o.y)%3,x,y,83))return true;
  if(o.house||o.lava)return sprite(g,'scenery',o.house?(o.x<0?8:9):11,x,y,o.house?79:55);
  if(o.portal){
    gateLight(x,y);
-   if(!hdPlant(0,x,y,74)&&!loopArt('portal_loop',x,y,74)&&!sprite(g,'scenery',7,x,y,74))return false;
+   if((classicArt||!stamp581(g,nature581,13,x,y,73))&&!hdPlant(0,x,y,74)&&!loopArt('portal_loop',x,y,74)&&!sprite(g,'scenery',7,x,y,74))return false;
    if(!reduced)for(let i=0;i<8;i++){
      const a=clock*.002+i*.785;
      ellipse(x+15*Math.cos(a),y-27+18*Math.sin(a),1.3,1.3,'#c7ffff');
