@@ -1,0 +1,62 @@
+/* Enamel, hammered brass and slate. Preserve the existing safe areas. */
+@property --arc53 {syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes recover53{from{--arc53:360deg}to{--arc53:0deg}}
+@keyframes flick53{0%,100%{scale:1}46%{scale:1.12;rotate:-6deg}}
+@keyframes show53{from{opacity:.55;translate:0 6px}to{opacity:1;translate:0}}
+@keyframes pearl53{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes ripple53{from{scale:.72;opacity:1}to{scale:1.18;opacity:0}}
+body{--brass:#f5ce83;--rim:inset 0 1px 0 #fff8cc61,inset 0 -3px 4px #120d1b73,0 2px 3px #090e1980}
+body button{transition:scale .12s,box-shadow .16s,border-color .17s,filter .16s;-webkit-tap-highlight-color:transparent}
+body button:enabled:active{scale:.93;filter:brightness(1.18)}
+body :is(dialog,section) button:not([disabled]){box-shadow:var(--rim)}
+body :is(#dialogue,#shortcuts,#route,#danger,dialog){border-color:#c49b62;box-shadow:inset 0 0 0 2px #1d2730, inset 0 0 0 3px #e6b66e27,0 6px 16px #0b101853}
+#shortcuts{background:linear-gradient(180deg,#345264f7,#192d3efc 54%,#121e2afa)}
+#shortcuts button{background:radial-gradient(ellipse at 50% 0%,#ffeca519,transparent 71%);text-shadow:0 1px 3px #000;box-shadow:none}
+#shortcuts svg,#tools svg{filter:drop-shadow(0 2px 1px #0c1525)}
+#dialogue .speaking53{overflow:hidden;background:radial-gradient(circle at 50% 42%,#c68b44,#3b2937 72%)!important;border:2px solid #e8c382;border-radius:22%;aspect-ratio:1}
+.speaking53 canvas{display:block;width:100%;height:100%;pointer-events:none}
+#dialogue strong,dialog strong,#hero h2{color:#ffdc99;text-shadow:0 2px 3px #100f19}
+#dialogue p,#huntBody p{line-height:1.36}
+#stick{background:radial-gradient(circle,#111d2be8 27%,#304653aa 53%,#122232e8 57% 64%,#af874999 65% 67%,#182435de 68%);box-shadow:var(--rim),0 0 0 2px #0b152d87}
+#stick #thumb{background:radial-gradient(circle at 38% 23%,#578996,#184058 57%,#0c1421);border:1px solid #f5cb83;box-shadow:0 0 0 2px #815931,inset 0 2px 2px #ffefb898,0 3px 6px #020721}
+#stick.held #thumb{background:radial-gradient(circle,#47beac,#143957);box-shadow:0 0 12px #80ffe8}
+#stick.held:before{content:'';position:absolute;inset:5%;border-radius:50%;border:1px solid #ffe6ae;animation:ripple53 .85s infinite}
+body :is(#combatPad,#storyPad) button{box-shadow:0 0 0 2px #211322,0 0 0 3px #c8995477,inset 0 2px 2px #fff3bb7a,inset 0 -5px 8px #150b1eba,0 5px 9px #0b102c99}
+:is(#combatPad,#storyPad) button:before{content:'';position:absolute;inset:3px;border-radius:50%;border:1px solid #ffe5ad66;background:linear-gradient(155deg,#fff3cb42,transparent 36% 67%,#efc67d15);pointer-events:none}
+#combatPad button.recover53:after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff5b4 var(--arc53),transparent 0deg);mask:radial-gradient(transparent 60%,#000 62%);animation:recover53 var(--recharge) linear forwards;pointer-events:none}
+#combatPad.incoming :is(.block,.dodge):enabled svg{animation:flick53 .66s infinite}
+.vitals i{transition:width .24s ease-out;box-shadow:inset 0 2px 3px #fff9d589,inset 0 -3px 5px #160e254a}
+.vitals b{text-shadow:0 1px 2px #030816,1px 0 3px #081122}
+.vitals i:after{content:'';position:absolute;right:2px;top:15%;bottom:15%;width:2px;background:#fff0bd9e;animation:pearl53 1.7s infinite}
+@media(hover:hover){button:enabled:hover{border-color:var(--brass);filter:brightness(1.12)}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.saving) :is(dialog[open],#dialogue:not([hidden]),#hero:not([hidden]),#journal:not([hidden]),#pack:not([hidden]),#team:not([hidden])){animation:show53 .19s ease-out}
+}
+@media(prefers-reduced-motion:reduce){body button,.vitals i{transition:none!important}#stick.held:before,#combatPad button svg,.vitals i:after{animation:none!important}}
+#openChat{--cell:0% 0%}
+#powerUp{--cell:33.333% 0%}
+#openPrefs{--cell:66.667% 0%}
+#openShop{--cell:100% 0%}
+.strike{--cell:0% 33.333%}
+.block{--cell:33.333% 33.333%}
+.dodge{--cell:66.667% 33.333%}
+.sweep{--cell:100% 33.333%}
+.spare{--cell:0% 66.667%}
+#thumb{--cell:33.333% 66.667%}
+#sound{--cell:100% 66.667%}
+#sound[aria-pressed=true]{--cell:66.667% 66.667%}
+#zoom{--cell:33.333% 100%}
+#zoom.wide53{--cell:0% 100%}
+body :is(#shortcuts,#combatPad,#storyPad,#thumb,#sound,#zoom) svg{
+ background:var(--badges53) var(--cell,0% 0%)/400% 400% no-repeat;
+ filter:drop-shadow(0 1px 1px #150c29);overflow:visible}
+body :is(#shortcuts,#combatPad,#storyPad,#thumb,#sound,#zoom) svg>*{visibility:hidden}
+body #shortcuts button svg{width:26px;height:26px}
+body :is(#combatPad,#storyPad) button svg{height:51%;width:51%}
+body #thumb svg{width:79%;height:79%}
+body #shortcuts button{font-weight:700;color:#fff0cd}
+body #tools #zoom svg{height:27px;width:27px}
+@media(max-height:520px){body #shortcuts button svg{height:20px;width:20px}}
+@media(max-width:740px){
+ #play:not(.defending):not(:has(#melody:not([hidden]))){mask-image:linear-gradient(#000 calc(100% - 8px),transparent);padding-bottom:9px}
+}

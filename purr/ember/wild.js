@@ -21,7 +21,8 @@ function wildAction(m,kind){
 }
 function wildChange(a,old,v){
  const now=performance.now();
- if(a.kind==='wild_sweep')sweepReady=now+6000;
+ if(a.kind==='wild_sweep'){sweepReady=now+6000;pulse53('sweep',6000)}
+ if(a.kind.startsWith('wild_')&&a.kind!=='wild_sweep')pulse53(a.kind.slice(5),390);
  if(a.kind.startsWith('wild_'))combatReady=now+390;
  if(old.region!==v.region){stride.clear();impact=null}
  if(a.kind==='move'&&v.frontier&&v.frontier.lines.length>(old.frontier?.lines.length||0)){
@@ -44,7 +45,8 @@ function wildChange(a,old,v){
    const m=v.pack.find(p=>p.id===hit.foe)||old.pack.find(p=>p.id===hit.foe);
    if(!m)return;
    if(hit.burst){burstFX={...hit.burst,at:now,zone:v.region};sample('rare_drop',.09)}
-   impact={...hit,at:now};const k=hit.kind;
+   if(hit.critical)concert?.accent('critical');
+   impact={...hit,at:now,coins53:v.coins-old.coins};const k=hit.kind;
    packMotionUntil=Math.max(packMotionUntil,now+730);
    if(hit.apparition){
      apparitionAt=now;packMotionUntil=now+1350;
@@ -127,6 +129,11 @@ function drawWild(o,x,y){
  ellipse(x,y+1,17,5,'#04131c66');
  g.translate(x+(px-x)*leap+recoil*dir,y+(py-y)*leap-recoil-Math.abs(gait)*2.2-wave*6);
  g.scale(dir,1);g.rotate(.045*gait+wave*.13);
+ if(!reduced&&!m.hp&&impact?.kind!=='spare'){
+   const f=Math.min(1,Math.max(0,age/390));
+   g.translate(8*f,0);g.rotate(.54*f);g.scale(1,.99-.48*f);
+ }
+ if(!reduced&&m.mode==='stun')g.rotate(Math.sin(clock/83)*.11);
  if(charging){
    g.scale(1.08,.89);
    if(!reduced){
@@ -152,9 +159,10 @@ function drawWild(o,x,y){
  }
  if(wave&&impact.kind==='parry')ward(0,-18,22,wave);
  g.restore();
+ if(impact?.foe===m.id&&impact.kind!=='hit'&&impact.kind!=='dodge')burst53(x,y,age,impact.critical,!m.hp,impact.kind==='spare');
  if(m.hp){
    if(m.hp<m.max||charging||m.shade){
-     g.fillStyle='#251a27';g.fillRect(x-18,y-46,36,4);
+     g.fillStyle='#251a27';g.beginPath();g.roundRect(x-19,y-47,38,5,2.5);g.fill();
      g.fillStyle=charging?'#ffcd66':'#f26d66';g.fillRect(x-17,y-45,34*m.hp/m.max,2);
    }
    if(distanceTo(m)<5)mark(o,x,y);

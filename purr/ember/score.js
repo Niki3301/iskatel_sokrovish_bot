@@ -74,7 +74,10 @@ function createConcert(ctx){
  function accent(id,p=0,offset=0){
    if(!soundOn||paused||ctx.state!=='running')return;
    const t=ctx.currentTime+offset;
-   if(id==='hit'||id==='attack'){
+   if(id==='critical'){
+    brush(t,2600,420,.15,.28,p);note(t,128,.29,.26,null,p,master,46);
+    note(t+.035,1320,.31,.095,harp,p,master,760);
+   }else if(id==='hit'||id==='attack'){
     brush(t,690,4200,.23,.27,-p);
     note(t+.064,151,.34,.32,null,p,master,43);
     brush(t+.064,2100,310,.21,.38,p);

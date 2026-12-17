@@ -197,6 +197,7 @@ let zoomed=true;
 let camera={x:450,y:300,k:1};
 function changeZoom(){
   zoomed=!zoomed;
+  $('zoom').classList.toggle('wide53',!zoomed);
   $('zoom').innerHTML=glyph(zoomed?'out':'in');
   dirty=true;
 }

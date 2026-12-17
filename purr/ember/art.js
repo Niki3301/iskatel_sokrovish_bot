@@ -29,6 +29,14 @@ function sceneArt(o,x,y,v){
    if(!reduced){ellipse(x,y-16,13+Math.sin(clock/140)*3,12,'#ffc25238')}
    return true;
  }
+ if(o.house&&quality!=='low'&&!reduced){
+   g.save();
+   for(let i=0;i<4;i++){
+     const a=(clock/3800+i*.25)%1;
+     g.globalAlpha=.25*(1-a);ellipse(x+8+Math.sin(5*a)*5,y-56-a*33,3+6*a,4+4*a,'#fceddc');
+   }
+   g.restore();
+ }
  if(o.house||o.lava)return sprite(g,'scenery',o.house?(o.x<0?8:9):11,x,y,o.house?79:55);
  if(o.portal){
    if(!hdPlant(0,x,y,74)&&!loopArt('portal_loop',x,y,74)&&!sprite(g,'scenery',7,x,y,74))return false;
@@ -88,7 +96,7 @@ function sceneArt(o,x,y,v){
    const lift=movingPup();
    ellipse(x+pad,y-3,15,4,'#10202955');
    g.save();g.translate(x+pad,y-4-lift);g.scale(Math.sign(pad),1);
-   sprite(g,'actors',8,0,0,40);g.restore();
+   resident53(g,23,39,true)||sprite(g,'actors',8,0,0,40);g.restore();
  }
  if(o.player){
    fireflyArt(x,y,dir);
@@ -111,10 +119,11 @@ function sceneArt(o,x,y,v){
  }
  if(id==='monsters'){
    const alert=hitTarget===o.enemy&&hit>=0&&hit<450;
-   bossHalo(size,alert);
+   bossHalo(size,alert);bossSign53(slot,size,alert);
    if(!reduced){const breath=Math.sin(clock*.003+slot);g.rotate(alert?-.13*Math.sin(Math.PI*hit/450):.023*breath);g.scale(1-.018*breath,1+.04*breath)}
  }
  const painted=id==='hero'?hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170):
+   o.npc&&!o.remote?villager53(o,x,y,slot,size):
    id==='monsters'&&hdBeast(slot,size,false,hitTarget===o.enemy&&hit>=0&&hit<450?Math.sin(hit*Math.PI/450):0);
  if(!painted){
  if(halfway&&life>=170&&sheet('mid_hero')){

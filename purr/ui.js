@@ -204,7 +204,8 @@ function nameplates(){
      if(rect[1]<top+6||rect[3]>bottom-8||occupied.some(([l,t,r,d])=>rect[2]>l&&rect[0]<r&&rect[3]>t&&rect[1]<d))continue;
      occupied.push(rect);pt.rect=rect;
      g.translate(cx,cy);g.scale(scale,scale);
-     g.fillStyle=quest?'#ffda8f':'#101f28e8';g.beginPath();g.roundRect(-w/2,-10,w,20,7);g.fill();
+     g.fillStyle=quest?'#ffda8f':'#101f28e8';g.beginPath();g.roundRect(-w/2,-10,w,20,8);g.fill();
+     g.strokeStyle=quest?'#ffedbc':o.npc?'#deb378ab':o.wild?'#d8806c96':'#98c6d475';g.lineWidth=.85;g.stroke();
      g.fillStyle=quest?'#38250e':o.portal?'#9ae8ff':o.npc?'#ffe9b0':'#fff4e4';
      g.fillText(name,0,0,138);
      break;

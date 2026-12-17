@@ -51,6 +51,7 @@ function hdCat(ctx,size,slot,half,hurt=false){
 }
 function hdBeast(index,size,moving=false,attack=0,alert=false){
  if(!(index>=0&&index<16))return false;
+ if(!classicArt&&quality!=='low')return creature53(index,size,moving,attack,alert);
  const col=reduced?0:attack>0?Math.round(4+3*attack):alert?4:moving?Math.floor(clock/82)%8:[0,1,2,1][Math.floor(clock/235+index)%4];
  return hdFrame(g,'abcd'[index>>2],index%4,col,0,0,size);
 }

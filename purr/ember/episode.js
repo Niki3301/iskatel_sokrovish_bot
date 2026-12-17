@@ -10,6 +10,7 @@ function moonPortrait(){
  const el=document.createElement('span');el.className='portrait';el.style.backgroundPosition='100% 100%';return el;
 }
 function say(index){
+ spokenAt53=performance.now();
  if(!soundOn||paused||!audio||$('play').hidden)return;
  const voice=cast[index];
  voice.notes.forEach((v,i)=>{
@@ -46,7 +47,7 @@ function dialogue(){
  replay.onclick=async()=>{if(!soundOn)await $('sound').onclick();else say(i)};
  el.replaceChildren(portrait(i),body,replay);
  el.dataset.actor=i;
- if(spoken!==key+lineNo){spoken=key+lineNo;say(i)}
+ if(spoken!==key+lineNo){spokenAt53=performance.now();spoken=key+lineNo;say(i)}
 }
 function scarf(color,trim){
  g.save();g.fillStyle=color;

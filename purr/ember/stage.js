@@ -1,0 +1,164 @@
+// Feet stay on their interaction tile. Offsets are local to the render pass.
+const eyes53=[[37,77,109],[297,332,102],null,[809,844,105],[1064,1101,105],[1318,1355,106],
+ [41,76,356],[296,332,360],[547,585,358],[799,838,353],[1054,1092,355],[1319,1356,359],
+ [34,73,609],[291,327,604],[543,585,607],[800,837,611],[1055,1093,609],[1314,1349,612],
+ [41,81,864],[290,330,864],[544,580,867],[799,837,863],[1065,1102,864],[1310,1350,869]];
+let spokenAt53=-5000;
+function resident53(ctx,id,size,close=false,talking=false,portrait=false){
+ const src=hdAsset('cast');if(!src)return false;
+ const still=reduced||(!portrait&&!zoomed&&quality!=='high');
+ const t=still?0:clock/1000,phase=t*2.7+id*4.6;
+ const speech=talking&&!still&&clock-spokenAt53<1320;
+ const sway=still?0:Math.sin(phase),breath=sway*3-(close?4:0)-(speech?Math.abs(Math.sin(t*14))*6:0);
+ const sx=id%6*192,sy=Math.floor(id/6)*192;
+ ctx.save();ctx.scale(size/256,size/256);ctx.translate(-128,-248);
+ // Disjoint bands with shared boundaries keep the cloak joined to the paws.
+ const line=151+breath;
+ const draw=(u,v,w,h,x,y,a,b)=>ctx.drawImage(src,sx+u*.75,sy+v*.75,w*.75,h*.75,x,y,a,b);
+ const tail=still?0:Math.sin(phase*1.21)*9;
+ draw(0,0,184,151,0,breath,184,151);
+ draw(0,151,184,105,0,line,184,248-line+8);
+ for(let i=0;i<3;i++){
+   const off=tail*(i+1)/3,lift=breath+off;
+   draw(184+i*24,0,24,256,184+i*24,lift,24,256-lift*.45);
+ }
+ const eyes=eyes53[id],blink=(t+id*1.394)%(3.3+id%4*.43);
+ if(eyes&&!still){
+   const y=eyes[2]%256+breath;
+   for(let j=0;j<2;j++){
+     const x=eyes[j]%256;
+     if(blink<.14){
+       ctx.fillStyle=id===3||id===7||id===16||id===20?'#453445':'#ca895a';
+       ctx.beginPath();ctx.ellipse(x,y,j?15:7,14,0,0,7);ctx.fill();
+       ctx.strokeStyle='#321e28';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-(j?14:7),y);ctx.quadraticCurveTo(x,y+8,x+(j?14:7),y-1);ctx.stroke();
+     }else if(close)ellipseOn(ctx,x-2,y-5,3.8,4,'#fffada');
+   }
+   if(speech)ellipseOn(ctx,eyes[0]%256+11,y+22,5,2+Math.abs(Math.sin(t*18))*5,'#55242b');
+ }
+ ctx.restore();return true;
+}
+function villager53(o,x,y,slot,size){
+ const id=o.actor??slot,near=closeTo(o.x,o.y);
+ const talk=!$('dialogue').hidden&&+$('dialogue').dataset.actor===id;
+ const step=reduced||near?0:Math.max(0,Math.sin(clock*.00087+id*7));
+ const offset=step*step*Math.sin(clock*.003+id)*7;
+ const [px]=iso(visual.x,visual.y);
+ g.save();
+ g.translate(offset,-step*Math.abs(Math.sin(clock*.012+id))*2);
+ if(px>x+4)g.scale(-1,1);
+ if(!reduced&&near)g.rotate(-.034*Math.sin(clock/335+id));
+ const ok=resident53(g,id,size,near,talk);
+ g.restore();return ok;
+}
+let lastFace53=-1000;
+function dialogue53(){
+ const panel=$('dialogue');
+ if(panel.hidden||clock-lastFace53<65||!hdAsset('cast'))return;
+ const el=panel.querySelector('.portrait,.villager');if(!el)return;
+ let face=el.querySelector('canvas');
+ if(!face){
+   face=document.createElement('canvas');face.width=face.height=128;
+   el.appendChild(face);el.classList.add('speaking53');
+ }else if(reduced)return;
+ lastFace53=clock;
+ const ctx=face.getContext('2d');ctx.clearRect(0,0,128,128);
+ ctx.save();ctx.translate(88,190);resident53(ctx,+panel.dataset.actor,202,true,true,true);ctx.restore();
+}
+function creature53(index,size,moving,attack,alert){
+ const key='abcd'[index>>2],row=index%4;
+ const t=clock/1000+index*.389;
+ const beat=reduced?0:attack>0?4+3*attack:alert?4+.42*Math.sin(t*12):
+   moving?(t*9.5)%8:1-Math.cos(t*(2+index%4*.31));
+ const step=Math.round(beat*4)%32,sub=step%4,col=step>>2;
+ const mid=sub&&hdAsset('motion_'+key);
+ g.save();
+ if(!reduced){
+   const a=Math.sin(t*(3+index%3));
+   if([3,5,10,13,15].includes(index))g.translate(0,-4-a*3);
+   if(moving)g.translate(0,-Math.abs(Math.sin(beat*Math.PI/4))*3);
+   if(attack)g.rotate(-attack*(.06+.025*(index%4)));
+   if(alert)g.translate(Math.sin(t*30)*.65,0);
+   g.scale(1-a*.012,1+a*.024);
+ }
+ if(mid)g.drawImage(mid,96*col+1,96*(row+(sub-1)*4)+1,94,94,-size/2,-size*.93,size,size);
+ const ok=!!mid||hdFrame(g,key,row,col,0,0,size);
+ g.restore();return ok;
+}
+function burst53(x,y,age,critical,dead,spared){
+ if(reduced||quality==='low'||age<0||age>380)return;
+ const t=age/380;
+ g.save();g.translate(x,y-23);g.globalAlpha=(1-t)*.92;
+ const count=critical?14:dead?10:6;
+ for(let i=0;i<count;i++){
+   const a=i*2.4,r=(5+Math.sqrt(t)*(critical?33:22))*(1-i%3*.16);
+   g.fillStyle=spared?'#9cffe2':i%2?'#ffbf63':'#fff9c9';
+   g.save();g.translate(Math.cos(a)*r,Math.sin(a)*r+14*t*t-(dead?t*30:0));g.rotate(a+t);
+   g.fillRect(-3,-.9,critical?8:5,1.8);g.restore();
+ }
+ if(dead&&impact.coins53>0)sprite(g,'gilded',6,0,12-t*34,16+9*t);
+ g.restore();
+}
+function breeze53(){
+ if(reduced||quality==='low'||!zoomed||classicArt)return;
+ const t=clock/1000,region=realm.zones.indexOf(s.region);
+ const [x,y]=iso(0,0);
+ g.save();
+ habitat53(t,region);
+ const color=['#ffdc63','#90ffe2','#fa9557','#ffdb95','#ff6229','#92dcff','#5fe3ea','#c597ff','#fa9c60','#d37afa','#eec165','#a4aaff'][region]||'#ffcb66';
+ const glow=g.createRadialGradient(x-43,y-8,3,x-43,y-8,61+4*Math.sin(t*7));
+ glow.addColorStop(0,'#ffb74c51');glow.addColorStop(1,'#ff8b1500');g.fillStyle=glow;g.fillRect(x-110,y-75,135,135);
+ for(let i=0;i<6;i++){
+   const a=t*.5+i*7.1,b=t*1.8+i*12;
+   const u=x+Math.sin(a)*49+(i%3-1)*129,v=y+Math.cos(b)*9+Math.sin(a*.84)*85-28;
+   if(region===0||region===1||region===10){
+     g.save();g.translate(u,v);g.rotate(Math.sin(a)*.75);
+     const wing=.7+Math.abs(Math.sin(b*5))*2.7;
+     for(let j of [-1,1]){ellipseOn(g,j*wing,0,wing,2.4,j===1?color:'#fff3ae');ellipseOn(g,j*wing*.7,2,wing*.67,1.5,color)}
+     g.restore();
+   }else{g.globalAlpha=.6+.35*Math.cos(b);ellipseOn(g,u,v,1.8,1.8,color)}
+ }
+ g.restore();
+}
+function pulse53(id,ms){
+ if(reduced||quality==='low')return;
+ const el=$('combat_'+id);if(!el)return;
+ el.style.setProperty('--recharge',ms+'ms');el.classList.remove('recover53');
+ void el.offsetWidth;el.classList.add('recover53');
+}
+
+// Short ambient loops run in terrain space, behind names and combat telegraphs.
+function habitat53(t,region){
+ if(region===0){
+   g.save();g.translate(450,285);g.scale(landScale(),landScale());g.translate(-450,-285);
+   for(let j=0;j<4;j++){
+     const phase=(t*.42+j*.23)%1;
+     g.globalAlpha=.78*Math.sin(phase*Math.PI);
+     g.strokeStyle='#cbfff6';g.lineWidth=.85;g.beginPath();
+     g.ellipse(398-j*9,342+j*3,1+phase*10,1+phase*3,0,.2,5.2);g.stroke();
+   }
+   g.restore();
+ }
+ if([0,1,2,6,8,10].includes(region)){
+   const flight=(t+region*3)%23;
+   if(flight<8)for(let i=0;i<3;i++){
+     g.save();g.translate(110+flight*83-i*22,205+flight*18+i*17);
+     g.scale(1,Math.cos(t*10+i)*.72);
+     g.fillStyle='#19263d9a';g.beginPath();g.moveTo(-12,-7);
+     g.quadraticCurveTo(-3,-6,0,-1);g.quadraticCurveTo(3,-7,11,-7);
+     g.quadraticCurveTo(3,-2,0,3);g.closePath();g.fill();g.restore();
+   }
+ }
+}
+function bossSign53(slot,size,alert){
+ if(reduced||quality==='low'||classicArt)return;
+ const t=clock/1000;
+ const hue=[96,23,190,166,277,242,42,55,327,18,40,290,11,205,256,300][slot];
+ g.save();g.scale(1,.35);g.rotate(t*(slot%2?1:-1)*.84);
+ const count=3+slot%4;
+ g.fillStyle='hsla('+hue+',90%,71%,'+(alert?.96:.63)+')';
+ for(let i=0;i<count;i++){
+   g.rotate(2*Math.PI/count);g.save();g.translate(size*(alert?.53:.4)+Math.sin(t*4+i)*3,0);
+   g.beginPath();g.moveTo(-4,0);g.lineTo(0,-4);g.lineTo(5,0);g.lineTo(0,4);g.closePath();g.fill();g.restore();
+ }
+ g.restore();
+}

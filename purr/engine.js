@@ -135,7 +135,7 @@ function beginStep({dx,dy}){
  return true;
 }
 // The map uses two skew axes. Keep the physical cursor separate from quest cells.
-const exactX=v=>v.x+(v.sx||0)/1000,exactY=v=>v.y+(v.sy||0)/1000;
+const exactX=v=>(v.x*1000+(v.sx||0))/1000,exactY=v=>(v.y*1000+(v.sy||0))/1000;
 let driving=false,lastDrive=0,freeGoal=null,running=false,gaitTime=0;
 function screenVector(x,y,speed=1){
  const a=x/25+y/13,b=y/13-x/25,d=Math.hypot(a,b)||1;
