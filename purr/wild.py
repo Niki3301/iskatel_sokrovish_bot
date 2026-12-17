@@ -1,5 +1,5 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
-import secrets,time,ranges
+import secrets,time,ranges,lineage
 import resonance,siege,frontier,letters,realm,night,terrain,hunt
 from functools import lru_cache
 
@@ -101,6 +101,8 @@ def track(s,k,old):
         advance(s,time.time())
 def settle(s,m,way,now):
     m.update(hp=0,mode='gone',strike=0,respawn=now+55)
+    bonus=m.pop('talent_dust',0)
+    if way=='kill':s['bell']['dust']+=bonus
     if m.get('elite'):hunt.add(s['hunts'],'elite')
     if m.get('shade'):
         hunt.add(s['hunts'],'shades')
@@ -266,6 +268,7 @@ def run(s,a,bonuses):
             damage=night.combo(s,m,now,damage)
             pulse(s,m,'slash',damage)
             s['wild_hit']['combo']=s['flurry']['count']
+    damage=lineage.combat(s,m,k,damage,now)
     damage=ranges.chain(s,m,damage,now)
     if k=='wild_assist' and not m.get('shade'):
         damage=min(damage,m['hp']-m['max']//2)

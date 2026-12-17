@@ -122,7 +122,7 @@ function sceneArt(o,x,y,v){
    bossHalo(size,alert);bossSign53(slot,size,alert);
    if(!reduced){const breath=Math.sin(clock*.003+slot);g.rotate(alert?-.13*Math.sin(Math.PI*hit/450):.023*breath);g.scale(1-.018*breath,1+.04*breath)}
  }
- const painted=id==='hero'?hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170):
+ const painted=id==='hero'?(o.player&&formSprite(g,size,slot)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
    o.npc&&!o.remote?villager53(o,x,y,slot,size):
    id==='monsters'&&hdBeast(slot,size,false,hitTarget===o.enemy&&hit>=0&&hit<450?Math.sin(hit*Math.PI/450):0);
  if(!painted){

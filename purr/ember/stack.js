@@ -32,6 +32,10 @@ function setupArchive(){
   if(!s?.archive||practice||busy||walk||paused||s.moon||s.echo||s.embers.lane!==null)return;
   releaseKeys();target=null;routeState();archivePage=s.bell.battle?3:0;d.showModal();archiveUI();
  };
+ $('openGrowth').onclick=()=>{
+  $('bellOpen').click();
+  if(d.open&&!s.bell.battle){archivePage=5;archiveUI()}
+ };
  $('bellClose').onclick=()=>d.close();
  d.onclose=()=>{watch=false;clearTimeout(autoTimer)};
  for(const [i,title] of ['История','Сила','Призыв','Башня','Дозор'].entries()){
@@ -53,6 +57,7 @@ function sendBell(op,data={}){
 function bellChange(a){
  if(a.kind!=='bell'||!$('archive').open)return;
  if(a.op==='watch'){watchState=null;Promise.resolve().then(()=>new Promise(resolve=>setTimeout(resolve,100))).then(()=>pollWorld()).then(()=>{if($('archive').open&&archivePage===4)archiveUI()})}
+ if(a.op==='talent'||a.op==='skin')sample('rare_drop',.18);
  if(a.op==='story'||a.op==='end')sample('memory_fragment',.25);
  if(a.op==='draw'||a.op==='turn'&&!s.bell.battle)sample('rare_drop',.22);
  if(a.op==='turn'&&s.bell.battle)sample('attack');
@@ -81,6 +86,7 @@ function archiveUI(attack=false){
  root.replaceChildren();root.scrollTop=0;
  $('dust').textContent=b.dust+' пыли';
  line(b.report,'div').id='bellReport';
+ if(archivePage===5){growthUI(root);return}
  if(archivePage===0){
   const count=Object.keys(b.marks).length,row=pagesOfAsh[i],n=realm.people[s.archive.npc];
   line('Круг '+b.life+' · '+count+'/12 · '+titles[i],'small');
@@ -112,9 +118,8 @@ function archiveUI(attack=false){
   }
   for(const [key,val] of Object.entries(b.marks))line(titles[zones.indexOf(key)]+' · '+(val===2?'Общая память':pagesOfAsh[zones.indexOf(key)][val+2]),'small');
  }else if(archivePage===1){
-  const gain=Math.floor(b.bank/3600);
-  line('Сбор после 2 минут отсутствия · до 8 ч. Сила влияет на добычу.','small');
-  btn('Забрать '+gain+' пыли','claim',{},true).disabled=!gain;
+  if(s.archive.growth)powerUI(root);
+  else btn('Забрать '+Math.floor(b.bank/3600)+' пыли','claim',{},true).disabled=b.bank<3600;
   line('Характеристики снов · предел 100','h3');
   for(const k of ['1','10','100','max'])regionButton(root,k==='max'?'MAX':'×'+k,()=>{batch=k;archiveUI()},k===batch?'amber':'');
   const vals=[t.power,t.health,t.armor,t.delay+' мс',t.crit+'%',t.mult+'%',t.heal,'+'+t.find+'%'];

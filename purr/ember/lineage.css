@@ -1,0 +1,12 @@
+#pages .growthCard,.night55{border-radius:16px;border:1px solid #cfa56587;padding:10px;margin-bottom:9px;background:#0e202e}
+#pages .growthCard{display:grid;grid-template-columns:37% 1fr;align-items:center;gap:8px;overflow:hidden;background:radial-gradient(circle at 19% 46%,color-mix(in srgb,var(--glow) 50%,transparent),transparent 40%),linear-gradient(100deg,#19183244,#091521ee 62%),url(biomes.webp) center/cover}
+#growthArt{width:100%;filter:drop-shadow(0 3px 4px #100920b0)}
+#pages .growthCard h2{margin:0;font:700 19px Georgia;color:#ffe4ac}
+#branch55,.night55 progress,#openGrowth{width:100%;accent-color:#edc583}
+#branch55{background:#152638;color:#ffe1ad;border:1px solid #a48f68;padding:10px;border-radius:12px;font-weight:bold}
+#pages .talents55{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#pages .talents55 button{margin:0;padding:7px 3px}
+#pages .talents55 small{font-size:11px;margin:2px 0}
+#pages .talents55 button:first-child,#pages .talents55 button:last-child{grid-column:span 2}
+#pages .talents55 button:disabled{opacity:.68}
+#pages .talents55 .learned55:disabled{background:#154744;border-color:#76dec1;opacity:1;color:#9cffe0}

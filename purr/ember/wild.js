@@ -260,7 +260,7 @@ function regalia(size,slot,g){
    patch('M0 -1.3L1 -.1L0 1.25L-1 -.1Z',ramp(-.6,-1,.4,1,'#f1ffff','#29e3e2','#116a9f','#231d5b'),trim,.34);
    patch('M0 -1L.1 .15L-.7 -.15Z','#fff9d7','#fff9d7',.08);g.restore();
  };
- if(stage||activePalette()||s.nature!=='kit'){
+ if(!usingForm()&&(stage||activePalette()||s.nature!=='kit')){
    const sway=reduced?0:Math.sin(clock/(walk?80:240))*2.8;
    const cape='M6 -23 C-8 -30 -15 '+(-19+sway)+' -31 '+(-24+sway)+' L-25 -19 L-29 '+(-14+sway)+' Q-16 -11 2 -17Z';
    patch(cape,silk,seam,1.6);patch(cape,silk,trim,.62);
@@ -279,7 +279,7 @@ function regalia(size,slot,g){
     g.restore();
    }
  }
- if(stage>=2||activePalette()){
+ if(!usingForm()&&(stage>=2||activePalette())){
    const crown='M2 -42L8 -40L9 -44L12 -41L16 -47L19 -41L23 -44L22 -38Q13 -36 4 -38Z';
    patch(crown,gold,seam,1.55);patch(crown,gold,trim,.5);
    patch('M5 -40Q13 -38 22 -40L21 -38Q12 -36 5 -38Z',base,trim,.45);

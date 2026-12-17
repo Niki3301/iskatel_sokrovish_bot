@@ -1,7 +1,7 @@
 """The Bell Archive. All changes share the player's database transaction."""
 import secrets
 import time
-import realm
+import realm, lineage
 
 STATS=('force','heart','guard','tempo','luck','fang','mend','find')
 MODES=('tower','gold','xp','forge','evolve')
@@ -13,6 +13,7 @@ def init(s):
             stats=dict.fromkeys(STATS,0),seen=int(time.time()),bank=0,seconds=0,
             draws=0,album=[],floor=0,forms=0,battle=None,report='Архив услышал твои шаги.',wins=0)
     b=s['bell']
+    lineage.init(s)
     day=int(time.time()//86400)
     if b.get('day')!=day:b.update(day=day,runs=dict(gold=0,xp=0,forge=0))
     return s
@@ -24,11 +25,12 @@ def traits(s):
     rare=any(i.get('rarity') in RANKS[2:] for i in realm.gear(s))
     hybrid=bool(realm.talent(s))
     marks=list(b['marks'].values())
-    return dict(power=13+v['force']+blade+min(25,s['xp']//90)+marks.count(1)+2*b['forms'],
+    t=dict(power=13+v['force']+blade+min(25,s['xp']//90)+marks.count(1)+2*b['forms'],
         health=100+v['heart']*4+marks.count(0)*6+5*len(set(b['legacy'])),
         armor=v['guard']//2+armor,delay=max(380,920-v['tempo']*4),
         crit=min(60,5+v['luck']//2),mult=150+v['fang'],heal=v['mend']//4,
         find=v['find'],sweep=rare or hybrid,hybrid=realm.talent(s))
+    return lineage.apply(s,t)
 
 def accrue(s,now=None):
     b=s['bell'];now=int(time.time()) if now is None else now
@@ -40,7 +42,7 @@ def accrue(s,now=None):
     elapsed=min(elapsed,28800-b['seconds'])
     if elapsed<=0:return
     t=traits(s)
-    rate=12+min(36,(t['power']+t['armor']+t['health']//15)//5)+t['find']//5
+    rate=t['rate']
     b['bank']+=elapsed*rate
     b['seconds']+=elapsed
 
@@ -159,6 +161,7 @@ def run(s,a,catalog,conn=None):
         gain=b['bank']//3600
         if not gain:raise ValueError()
         b.update(bank=b['bank']%3600,seconds=0,dust=b['dust']+gain,report=f'Ночной сбор · +{gain} пыли')
+    elif k in ('talent','reset_tree','skin'):lineage.command(s,a)
     elif k=='upgrade':upgrade(b,a.get('stat'),a.get('count'))
     elif k=='draw':draw(s,a.get('slot'),catalog)
     elif k=='story':chapter(s,a)
@@ -201,4 +204,4 @@ def hint(s):
     return 'Поднеси ухо к камню. Там кто-то дышит.'
 
 def view(s):
-    return dict(traits=traits(s),third=confidant(s),voice=hint(s),npc=witness(s)['id'])
+    return dict(traits=traits(s),growth=lineage.view(s),third=confidant(s),voice=hint(s),npc=witness(s)['id'])

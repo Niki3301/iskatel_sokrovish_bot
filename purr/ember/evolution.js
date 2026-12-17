@@ -3,7 +3,7 @@
 const hdImages=new Map(),hdSounds=Object.create(null);
 const classicArt=new URLSearchParams(location.search).get('classic')==='1';
 function hdAsset(key){
- if(classicArt||quality==='low')return null;
+ if(key!=='forms'&&(classicArt||quality==='low'))return null;
  if(!hdImages.has(key)){
    hdImages.set(key,null);
    const tag=document.createElement('script');

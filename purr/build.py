@@ -26,6 +26,7 @@ ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in
 ASSETS['ember/stage.css']='text/css; charset=utf-8'
 ASSETS['ember/badges.css']='text/css; charset=utf-8'
 
+ASSETS.update({'ember/lineage.js':'text/javascript; charset=utf-8','ember/hd_forms.js':'text/javascript; charset=utf-8','ember/lineage.css':'text/css; charset=utf-8'})
 def ember_pack():
     out=BytesIO()
     with ZipFile(out,'w',ZIP_DEFLATED) as z:

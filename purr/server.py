@@ -38,7 +38,7 @@ def raid_view():
         raid.update(hp=RAID_HP,round=raid['round']+1,ready=0,contributors={})
     return dict(hp=raid['hp'],max_hp=RAID_HP,round=raid['round'],participants=len(raid['contributors']),ready=raid['ready'])
 def public_player(t,s):
-    return dict(id=s['public_id'],name=s['name'],x=s['x']+s.get('sx',0)/1000,y=s['y']+s.get('sy',0)/1000,region=s['region'],level=1+s['xp']//30,hp=s['hp'])
+    return dict(id=s['public_id'],name=s['name'],form=cycles.lineage.active(s),x=s['x']+s.get('sx',0)/1000,y=s['y']+s.get('sy',0)/1000,region=s['region'],level=1+s['xp']//30,hp=s['hp'])
 def touch(t,s):
     with lock:
         now=time.monotonic()
@@ -496,6 +496,7 @@ def act(s,a,conn=None):
     if s['hunts']['run'] and not wild.safe(s['region'],s['x'],s['y']):
         paths=wild.pursuit(s['region'],(s['x'],s['y']))
     hunt.after(s,k,old,paths)
+    cycles.lineage.observe(s,k)
     siege.check(s)
     if k=='move':siege.start(s)
     if k!='drift':deeds.mark(s,a)
@@ -598,7 +599,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.54.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.55.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

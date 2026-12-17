@@ -72,8 +72,9 @@ function updateHUD(){
  }
  $('level').textContent=1+Math.floor(s.xp/30);
  $('heroName').textContent=s.name;
- $('heroStage').textContent=ev.name;
- $('heroRank').textContent='Уровень '+(1+Math.floor(s.xp/30));
+ $('openGrowth').hidden=!s.archive?.growth;
+ $('heroStage').textContent=ev.name+(s.archive?.growth?.active>=0?' · '+formNames[s.archive.growth.active]:'');
+ $('heroRank').textContent='Уровень '+(1+Math.floor(s.xp/30))+(s.archive?.growth?' · Мощь '+s.archive.traits.might:'');
  $('heroXP').value=s.xp%30;
  $('heroNext').textContent=(30-s.xp%30)+' опыта до роста';
  $('stick').hidden=!!(!s.hp||s.echo||s.moon||s.embers.lane!==null);
