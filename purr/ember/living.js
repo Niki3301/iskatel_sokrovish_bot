@@ -63,9 +63,7 @@ function valleyMist(night,rain){
  g.globalAlpha=.045+.07*night+(rain?.06:0);
  for(let i=0;i<5;i++){
    const x=(t*12+i*223)%1100-550,y=i%2?175+i*47:-150-i*66;
-   const glow=g.createRadialGradient(x,y,0,x,y,206);
-   glow.addColorStop(0,hot?'#ff9956':'#cffaff');glow.addColorStop(1,'#a9d8fa00');
-   g.fillStyle=glow;g.fillRect(x-206,y-206,412,412);
+   g.drawImage(haloSheet(hot?'smoke':'mist',[[0,hot?'#ff9956':'#cffaff'],[1,'#a9d8fa00']]),x-206,y-206,412,412);
  }
  g.restore();
 }

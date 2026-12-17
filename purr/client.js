@@ -62,7 +62,8 @@ async function boot(){
   try{
     const visuals=['hero','scenery','actors','meadow'].map(id=>{
       sheet(id);
-      return art.get(id).decode().catch(()=>{});
+      const img=art.get(id)||textureJobs.get(id);
+      return Promise.race([img?.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);
     });
     await loadRealm();
     try{await platformInit()}catch(err){
@@ -204,14 +205,14 @@ function changeZoom(){
 function paint(){
   const [x,y]=iso(visual.x,visual.y);
   if(!c.clientHeight)return;
-  const budget=quality==='high'?3200000:quality==='low'?480000:1450000;
+  const budget=quality==='high'?3200000:quality==='low'?420000:950000;
   const scale=Math.min(quality==='low'?1:2,window.devicePixelRatio||1,Math.sqrt(budget/(c.clientWidth*c.clientHeight)));
   const w=Math.round(c.clientWidth*scale),h=Math.round(c.clientHeight*scale);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const fit=Math.min(w/900,h/600);
   camera=followLens(zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,c.clientWidth/280,c.clientHeight/475))*scale))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
   chart56();
-  g.fillStyle='#153943';g.fillRect(0,0,w,h);
+  if(mapEdge()<=21){g.fillStyle='#153943';g.fillRect(0,0,w,h)}
   g.save();
   g.translate(w/2,h/2);g.scale(camera.k,camera.k);g.translate(-camera.x,-camera.y);
   draw();

@@ -29,10 +29,32 @@ ASSETS['ember/badges.css']='text/css; charset=utf-8'
 ASSETS.update({'ember/lineage.js':'text/javascript; charset=utf-8','ember/hd_forms.js':'text/javascript; charset=utf-8','ember/lineage.css':'text/css; charset=utf-8'})
 ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('shores','coast','hd_coast')})
 ASSETS['ember/coast.css']='text/css; charset=utf-8'
+# Keep the original art sources intact. Serve the embedded lossless byte streams
+# directly, without shipping large JS literals to the JS parser on every launch.
+import base64, re
+from functools import lru_cache
+LEGACY={f:ASSETS.pop(f) for f in list(ASSETS) if (f.startswith('ember/hd_') and f!='ember/hd_sounds.js') or f=='ember/inbetweens.js'}
+ATLAS={f[:-3]+'.webp':f for f in LEGACY if f.startswith('ember/hd_')}
+ATLAS.update({'ember/mid_'+key+'.webp':'ember/inbetweens.js' for key in ('hero','strides','felines')})
+ASSETS.update(dict.fromkeys(ATLAS,'image/webp'))
+
+@lru_cache(maxsize=4)
+def atlas_bytes(f):
+    data=(ROOT/ATLAS[f]).read_text()
+    if f.startswith('ember/mid_'):
+        data=data.split('halfFrames.'+Path(f).stem[4:]+'=',1)[1]
+    raw=base64.b64decode(re.search(r'data:image/webp;base64,([A-Za-z0-9+/=]+)',data)[1],validate=True)
+    if raw[:4]!=b'RIFF' or raw[8:12]!=b'WEBP':raise ValueError(f)
+    return raw
+
+def add_asset(z,f):
+    if f in ATLAS:z.writestr(f,atlas_bytes(f))
+    else:z.write(ROOT/f,f)
+
 def ember_pack():
     out=BytesIO()
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
-        for f in [*ASSETS,'pack.js','ember/README.md']:z.write(ROOT/f,f)
+        for f in [*ASSETS,'pack.js','ember/README.md']:add_asset(z,f)
     return out.getvalue()
 
 def promo_pack():
@@ -55,7 +77,7 @@ def yandex():
     with ZipFile(out,'w',ZIP_DEFLATED) as z:
         z.writestr('index.html',html)
         z.writestr('practice.js','const practiceWorld='+json.dumps(json.loads((ROOT/'ember/world.json').read_text()))+';const practiceHero='+json.dumps(hero)+';\n'+(ROOT/'practice.js').read_text())
-        for f in ('client.js','pack.js','ui.js','ui.css','engine.js',*ASSETS):z.write(ROOT/f,f)
+        for f in ('client.js','pack.js','ui.js','ui.css','engine.js',*ASSETS):add_asset(z,f)
     return out.getvalue()
 
 if __name__=='__main__':Path('PURR-Yandex.zip').write_bytes(yandex())

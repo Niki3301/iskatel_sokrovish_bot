@@ -60,6 +60,7 @@ function memoryMenu(box,v){
 function eclipse(){
  const opening=s.first_night==='danger';
  if(!opening){openingAt=null;return}
+ if(!zoomed)return;
  const [x,y]=iso(0,0);
  if(openingAt===null)openingAt=clock;
  g.save();g.translate(x,y);

@@ -4,7 +4,7 @@ import wild, billing, night, terrain
 import exchange, caravan
 import moon
 import hmac, re, storage, realm
-from build import yandex, ember_pack, promo_pack, ASSETS
+from build import LEGACY, ATLAS, atlas_bytes, yandex, ember_pack, promo_pack, ASSETS
 import json, os, secrets, time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +12,14 @@ from pathlib import Path
 from threading import Lock
 from urllib.parse import urlparse
 ROOT=Path(__file__).resolve().parent
+import gzip
+from functools import lru_cache
+STATIC={**LEGACY,**ASSETS,'ui.css':'text/css; charset=utf-8',**dict.fromkeys(('client.js','engine.js','pack.js','ui.js'),'text/javascript; charset=utf-8')}
+@lru_cache(maxsize=96)
+def static_bytes(name,tag,zipped):
+    body=atlas_bytes(name) if name in ATLAS else (ROOT/name).read_bytes()
+    return gzip.compress(body,compresslevel=3,mtime=0) if zipped else body
+
 DB=Path(os.environ.get('PURR_DB_PATH',str(ROOT/'world.db')))
 lock=Lock()
 hits={}
@@ -541,10 +549,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204 if self.platform() else 403)
         self.end_headers()
+    def accepts_gzip(self):
+        for item in self.headers.get('Accept-Encoding','').lower().split(','):
+            coding,_,params=item.strip().partition(';')
+            if coding.strip()=='gzip':return not re.search(r'q\s*=\s*0(?:\.0*)?\s*$',params)
+        return False
+
     def reply(self,obj,status=200,cookie=None,html=False):
-        b=obj if html else json.dumps(obj,ensure_ascii=False).encode()
+        b=obj if html else json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode()
         self.send_response(status);self.send_header('Content-Type','text/html; charset=utf-8' if html else 'application/json; charset=utf-8')
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
+        if len(b)>1024 and self.accepts_gzip():
+            b=gzip.compress(b,compresslevel=2,mtime=0)
+            self.send_header('Content-Encoding','gzip')
         tg=getattr(self,'telegram',False)
         if not tg:self.send_header('X-Frame-Options','DENY')
         self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://telegram.org; frame-ancestors "+('https://web.telegram.org https://*.telegram.org' if tg else "'none'"))
@@ -559,7 +576,7 @@ class Handler(BaseHTTPRequestHandler):
             c=SimpleCookie(self.headers.get('Cookie',''));return c['purr'].value if 'purr' in c else None
         except Exception:return None
     def do_HEAD(self):
-        if urlparse(self.path).path in ('/','/healthz','/telegram'):
+        if urlparse(self.path).path in ('/','/healthz','/telegram') or urlparse(self.path).path[1:] in STATIC:
             return self.do_GET()
         self.send_error(404)
 
@@ -572,23 +589,28 @@ class Handler(BaseHTTPRequestHandler):
                 # Telegram Web embeds the Mini App in an iframe.
                 self.telegram=True
             return self.reply(html,html=True)
-        if path[1:] in ASSETS:
-            body=(ROOT/path[1:]).read_bytes()
-            self.send_response(200)
-            self.send_header('Content-Type',ASSETS[path[1:]])
+        name=path[1:]
+        if name in STATIC:
+            mime=STATIC[name]
+            path_on_disk=ROOT/ATLAS.get(name,name)
+            stat=path_on_disk.stat()
+            text=mime.startswith(('text/','application/json','application/javascript'))
+            zipped=text and self.accepts_gzip() and stat.st_size>1024
+            tag='"%x-%x-%d"'%(stat.st_mtime_ns,stat.st_size,zipped)
+            hit=self.headers.get('If-None-Match')==tag
+            self.send_response(304 if hit else 200)
+            self.send_header('Cache-Control','public, max-age=0, must-revalidate')
+            self.send_header('ETag',tag)
+            self.send_header('Vary','Accept-Encoding')
+            if hit:
+                self.end_headers();return
+            body=static_bytes(name,tag,zipped)
+            self.send_header('Content-Type',mime)
+            self.send_header('X-Content-Type-Options','nosniff')
+            if zipped:self.send_header('Content-Encoding','gzip')
             self.send_header('Content-Length',str(len(body)))
-            self.send_header('Cache-Control','no-cache')
             self.end_headers()
-            self.wfile.write(body)
-            return
-        if path in ('/pack.js','/client.js','/ui.js','/ui.css','/engine.js'):
-            body=(ROOT/path[1:]).read_bytes()
-            self.send_response(200)
-            self.send_header('Content-Type','text/css; charset=utf-8' if path.endswith('.css') else 'text/javascript; charset=utf-8')
-            self.send_header('Content-Length',str(len(body)))
-            self.send_header('Cache-Control','no-cache')
-            self.end_headers()
-            self.wfile.write(body)
+            if self.command!='HEAD':self.wfile.write(body)
             return
         if path in ('/PURR-Yandex.zip','/PURR-Ember.zip','/PURR-Promo.zip'):
             body={'/PURR-Yandex.zip':yandex,'/PURR-Ember.zip':ember_pack,'/PURR-Promo.zip':promo_pack}[path]()
@@ -601,7 +623,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.56.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.56.1','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

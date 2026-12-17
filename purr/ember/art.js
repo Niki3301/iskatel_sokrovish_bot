@@ -1,13 +1,12 @@
 const art=new Map(),audioBank=new Map();
 function sheet(id){
- if(!art.has(id)){
-   const img=new Image();
-   img.decoding='async';
-   img.onload=()=>{dirty=true;if(id==='scenery')shoreline=null;if(['scenery','meadow','biomes'].includes(id))terrainRegion=''};
-   img.src=id.startsWith('mid_')?halfFrames[id.slice(4)]:'ember/'+id+'.webp';art.set(id,img);
- }
+ if(!art.has(id)&&!textureJobs.has(id))requestSheet(id,img=>{
+  art.set(id,img);
+  if(id==='scenery')shoreline=null;
+  if(['scenery','meadow','biomes'].includes(id))terrainRegion='';
+ });
  const image=art.get(id);
- return image.complete&&image.naturalWidth?image:null;
+ return image?.complete&&image.naturalWidth?image:null;
 }
 function sprite(ctx,id,slot,x,y,size,anchor=.89){
  const img=sheet(id);if(!img)return false;

@@ -70,7 +70,9 @@ function creature53(index,size,moving,attack,alert){
  const beat=reduced?0:attack>0?4+3*attack:alert?4+.42*Math.sin(t*12):
    moving?(t*9.5)%8:1-Math.cos(t*(2+index%4*.31));
  const step=Math.round(beat*4)%32,sub=step%4,col=step>>2;
- const mid=sub&&hdAsset('motion_'+key);
+ // Do not interleave HD subframes with fallback art on a slow connection.
+ if(!hdAsset(key))return false;
+ const mid=sub&&zoomed&&hdAsset('motion_'+key);
  g.save();
  if(!reduced){
    const a=Math.sin(t*(3+index%3));
@@ -99,7 +101,7 @@ function burst53(x,y,age,critical,dead,spared){
  g.restore();
 }
 function breeze53(){
- if(reduced||quality==='low'||!zoomed||classicArt)return;
+ if(reduced||quality==='low'||!zoomed||classicArt||Math.abs(camera.x-450)>c.width/2/camera.k+510||Math.abs(camera.y-285)>c.height/2/camera.k+490)return;
  const t=clock/1000,region=realm.zones.indexOf(s.region);
  const [x,y]=iso(0,0);
  g.save();

@@ -1,5 +1,62 @@
 // One reusable layer for the current region. Never allocate per-frame tile surfaces.
-let terrain=null,terrainRegion='';
+let terrain=null,terrainRegion='',terrainScale=1.25;
+let renderLost=false,groundKey='',groundCache=null;
+function disposeGround(){
+ groundKey='';
+ if(groundCache){groundCache.width=0;groundCache=null}
+}
+function groundPass(){
+ // Keep a single screen-sized copy only after the camera settles. Never freeze
+ // the ocean, character layers, lighting, or interactive atlas labels.
+ const canHold=mapEdge()===52&&zoomed&&quality!=='low'&&!driving&&!walk&&!target&&
+  Math.max(Math.abs(s.x),Math.abs(s.y))<34&&c.width*c.height<=1600000;
+ const key=canHold?[s.region,c.width,c.height,camera.x,camera.y,camera.k,s.x,s.y,quality,!!hdImages.get('coast')].join(':'):'';
+ const steady=key&&key===groundKey&&terrainRegion===s.region;
+ if(steady&&groundCache?.ready){
+  g.save();g.resetTransform();g.drawImage(groundCache,0,0);g.restore();return;
+ }
+ if(groundCache)groundCache.ready=false;
+ landscape();renderTiles();coast56();groundKey=key;
+ if(!steady)return;
+ if(!groundCache){
+  groundCache=document.createElement('canvas');
+  groundCache.oncontextrestored=()=>{disposeGround();dirty=true};
+ }
+ if(groundCache.width!==c.width||groundCache.height!==c.height){
+  groundCache.width=c.width;groundCache.height=c.height;
+ }
+ const ctx=groundCache.getContext('2d');
+ ctx.globalCompositeOperation='copy';ctx.drawImage(c,0,0);
+ groundCache.ready=true;
+}
+const lightSheets=new Map();
+function haloSheet(key,colors){
+ if(!lightSheets.has(key)){
+  const img=document.createElement('canvas');img.width=img.height=192;
+  const p=img.getContext('2d'),rad=p.createRadialGradient(96,96,0,96,96,96);
+  for(const [at,color] of colors)rad.addColorStop(at,color);
+  p.fillStyle=rad;p.fillRect(0,0,192,192);
+  img.oncontextrestored=()=>{lightSheets.delete(key);dirty=true};
+  lightSheets.set(key,img);
+ }
+ return lightSheets.get(key);
+}
+function clearTiles(){
+ for(const tile of chunks56.values())tile.img.width=0;
+ chunks56.clear();
+}
+function resetSurface(){
+ disposeGround();petLayers.clear();clearTiles();paper56=null;terrainRegion='';miniKey56='';lightSheets.clear();
+ dirty=true;
+}
+function visibleScenery(list){
+ const w=c.width/(2*camera.k)+55,h=c.height/(2*camera.k);
+ for(const o of sceneryObjects){
+  if(Math.abs(450+(o.x-o.y)*25-camera.x)>w)continue;
+  const dy=285+(o.x+o.y)*13-camera.y;
+  if(dy>=-h-30&&dy<=h+110)list.push(o);
+ }
+}
 // All terrain detail is sampled once per biome, independently of frame cadence.
 function meadow(ctx){
  const ix=zones.indexOf(s.region);
@@ -101,17 +158,23 @@ function foreground(o,a,b,actors){
  g.restore();
 }
 function renderTiles(){
- if(!terrain){
-   terrain=document.createElement('canvas');
-   terrain.width=2800;terrain.height=1600;
+ const scale=quality==='high'?1.25:quality==='low'?.75:1;
+ if(!terrain||terrainScale!==scale){
+   if(!terrain){
+    terrain=document.createElement('canvas');
+    terrain.addEventListener('contextrestored',resetSurface);
+   }
+   terrainScale=scale;
+   terrain.width=2240*scale;terrain.height=1280*scale;
+   terrainRegion='';
  }
  if(terrainRegion!==s.region){
    const ctx=terrain.getContext('2d');
-   ctx.setTransform(1.25,0,0,1.25,837.5,443.75);
+   ctx.setTransform(scale,0,0,scale,670*scale,355*scale);
    ctx.clearRect(-670,-355,2240,1280);
-   chunks56.clear();makeTiles(ctx);enrich(ctx);borderArt(ctx);terrainRegion=s.region;
+   clearTiles();makeTiles(ctx);enrich(ctx);borderArt(ctx);terrainRegion=s.region;
  }
- drawVisible(terrain,-670,-355,1.25);
+ if(!overview56())drawVisible(terrain,-670,-355,scale);
 }
 const STEP_MS=380,keys=new Map();
 let nextStep=0,quality='auto';
@@ -211,13 +274,20 @@ function manualTap(x,y){
  target=null;freeGoal={x,y};keyboardStep();routeState();return true;
 }
 function setupEngine(){
+ c.addEventListener('contextlost',()=>{renderLost=true});
+ c.addEventListener('contextrestored',()=>{renderLost=false;resetSurface()});
+ addEventListener('pageshow',e=>{if(e.persisted)resetSurface()});
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){disposeGround();clearTiles();paper56=null;petLayers.clear()}
+   else dirty=true;
+ });
  setupCoast56();
- sheet('strides');sheet('mid_strides');sheet('mid_hero');
+ sheet('scenery');sheet('hero');sheet('actors');
  try{quality=localStorage.getItem('purr.quality')||'auto'}catch{}
  $('quality').value=quality;
  document.body.classList.toggle('saving',quality==='low');
  $('quality').onchange=e=>{
-   quality=e.target.value;
+   quality=e.target.value;resetSurface();
    document.body.classList.toggle('saving',quality==='low');
    try{localStorage.setItem('purr.quality',quality)}catch{}
    dirty=true;
@@ -285,6 +355,10 @@ let lastRoute;
 function routeSteps(){
  const key=[s.region,s.x,s.y,target.x,target.y].join(':');
  if(lastRoute?.key===key)return lastRoute.steps;
+ if(lastRoute?.zone===s.region&&lastRoute.x===target.x&&lastRoute.y===target.y&&
+    lastRoute.steps[0]?.[0]===s.x&&lastRoute.steps[0]?.[1]===s.y){
+   lastRoute.key=key;lastRoute.steps.shift();return lastRoute.steps;
+ }
  const queue=[[s.x,s.y,null]],seen=new Set([s.x+','+s.y]);
  let best,score=Infinity;
  for(const node of queue){
@@ -301,6 +375,6 @@ function routeSteps(){
  }
  const steps=[];
  for(let n=best;n?.[2];n=n[2])steps.push([n[0],n[1]]);
- lastRoute={key,steps:steps.reverse()};
+ lastRoute={key,zone:s.region,x:target.x,y:target.y,steps:steps.reverse()};
  return steps;
 }

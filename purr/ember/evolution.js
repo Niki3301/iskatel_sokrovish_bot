@@ -2,35 +2,67 @@
 // hero <- monsters_a, groups a/b/c/d <- hero/monsters_c/monsters_d/monsters_b.
 const hdImages=new Map(),hdSounds=Object.create(null);
 const classicArt=new URLSearchParams(location.search).get('classic')==='1';
+// Only mark a sheet ready after decode. Back off failed URLs instead of keeping a
+// permanently empty slot or retrying from every draw call.
+const textureJobs=new Map();
+function requestSheet(id,ready){
+ if(textureJobs.has(id))return;
+ let attempt=0;
+ function load(){
+  const image=new Image();
+  textureJobs.set(id,image);
+  if(!id.startsWith('hd_'))art.set(id,image);
+  image.decoding='async';
+  if(id.startsWith('hd_motion_')||id.startsWith('mid_'))image.fetchPriority='low';
+  const timer=setTimeout(failed,12000);
+  function failed(){
+   clearTimeout(timer);
+   image.onload=image.onerror=null;
+   if(art.get(id)===image)art.delete(id);
+   if(attempt++<3){
+    setTimeout(load,[350,1400,4500][attempt-1]);
+   }else{
+    setTimeout(()=>{textureJobs.delete(id);dirty=true},30000);
+   }
+  }
+  image.onerror=failed;
+  image.onload=()=>{
+   clearTimeout(timer);
+   if(!image.naturalWidth)return failed();
+   ready(image);textureJobs.delete(id);dirty=true;
+  };
+  image.src='ember/'+id+'.webp'+(attempt?'?retry='+attempt:'');
+ }
+ load();
+}
 function hdAsset(key){
  if(key!=='coast'&&key!=='forms'&&(classicArt||quality==='low'))return null;
  if(!hdImages.has(key)){
+  if(key==='sounds'){
    hdImages.set(key,null);
    const tag=document.createElement('script');
-   tag.src='ember/hd_'+key+'.js';
-   tag.onload=tag.onerror=()=>tag.remove();
+   tag.src='ember/hd_sounds.js';
+   tag.onload=()=>tag.remove();
+   tag.onerror=()=>{tag.remove();setTimeout(()=>hdImages.delete(key),4000)};
    document.head.appendChild(tag);
+  }else requestSheet('hd_'+key,img=>registerHD(key,img));
  }
  return hdImages.get(key);
 }
-function registerHD(key,url){
- const img=new Image();
- img.onload=()=>{
-   let source=img;
-   if(key==='hero'){
-     // Suppress translucent cream matte once, never during the animation loop.
-     source=document.createElement('canvas');
-     source.width=img.width;source.height=img.height;
-     const ctx=source.getContext('2d');
-     ctx.drawImage(img,0,0);
-     const pixels=ctx.getImageData(0,0,img.width,img.height),d=pixels.data;
-     for(let i=3;i<d.length;i+=4)d[i]=(d[i]-221)*11;
-     ctx.putImageData(pixels,0,0);
-     hdAsset('ui');
-   }
-   hdImages.set(key,source);dirty=true;
- };
- img.src=url;
+function registerHD(key,img){
+ let source=img;
+ if(key==='hero'){
+  source=document.createElement('canvas');
+  source.width=img.width;source.height=img.height;
+  const ctx=source.getContext('2d');
+  ctx.drawImage(img,0,0);
+  const pixels=ctx.getImageData(0,0,img.width,img.height),d=pixels.data;
+  for(let i=3;i<d.length;i+=4)d[i]=(d[i]-221)*11;
+  ctx.putImageData(pixels,0,0);
+  source.addEventListener('contextrestored',()=>{if(hdImages.get(key)===source){hdImages.delete(key);dirty=true}});
+ }
+ if(key==='coast')paper56=null;
+ hdImages.set(key,source);dirty=true;
 }
 function hdFrame(ctx,key,row,col,x,y,size,anchor=.93){
  const src=hdAsset(key);if(!src)return false;

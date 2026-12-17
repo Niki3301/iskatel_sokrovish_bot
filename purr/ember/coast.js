@@ -1,10 +1,15 @@
 // The server exports the same terrain it uses for continuous and grid navigation.
 const cell56=(x,y,z=s.region)=>shores56[z]?.[y+52]?.[x+52]??'~';
 let focus56=null,props56=[],zone56='',miniKey56='',paper56=null,atlas56Ready=false,found56=-1;
+function overview56(){
+ if(mapEdge()!==52||zoomed)return false;
+ return camera.k*c.clientWidth/c.width<.32||(c.width/camera.k/sw+3)*(c.height/camera.k/sh+3)>48;
+}
 function sea56(){
  const frost=['ice','ascended'].includes(s.region),ash=['ash','under'].includes(s.region);
  const left=camera.x-c.width/(camera.k*2),top=camera.y-c.height/(camera.k*2);
  const w=c.width/camera.k,h=c.height/camera.k;
+ if(zoomed&&(Math.abs(camera.x-450)+w/2)/50+(Math.abs(camera.y-285)+h/2)/26<20)return;
  const tint=g.createLinearGradient(0,top,0,top+h);
  tint.addColorStop(0,ash?'#1f131e':frost?'#254568':'#102938');
  tint.addColorStop(.52,ash?'#943829':frost?'#78b4d8':'#317f80');
@@ -20,6 +25,7 @@ function sea56(){
 }
 const chunks56=new Map(),sw=400,sh=260;
 function setupCoast56(){
+ $('mini56').oncontextrestored=()=>{miniKey56='';dirty=true};
  const lens=$('lens56');
  const align=()=>{
   const tools=$('tools'),mini=$('compass56');
@@ -67,7 +73,7 @@ function chart56(){
  const on=mapEdge()===52&&s.embers.lane===null&&!s.echo&&!s.moon&&!$('play').hidden;
  $('compass56').hidden=!on;$('lens56').hidden=!on||zoomed;
  if(!on)return;
- if(zone56!==s.region){zone56=s.region;focus56=null;found56=-1;chunks56.clear();paper56=null}
+ if(zone56!==s.region){zone56=s.region;focus56=null;found56=-1;clearTiles();paper56=null}
  if(!zoomed){
   camera=focus56?{...focus56,k:focus56.k*c.width/c.clientWidth}:{x:450,y:285,k:Math.min(c.width/4080,c.height/2400)};
  }
@@ -150,7 +156,8 @@ function bake56(u,v){
  p.save();p.clip(land);
  // Reuse a continuous patch of the region's painted ground; avoid a surface the size of the whole continent.
  p.save();p.translate(ox+1+(u%2?sw:0),oy+1+(v%2?sh:0));p.scale(u%2?-1:1,v%2?-1:1);
- p.drawImage(terrain,1130,325,487,255,-1,-1,sw+2,sh+2);p.restore();
+ const ratio=terrainScale/1.25;
+ p.drawImage(terrain,1130*ratio,325*ratio,487*ratio,255*ratio,-1,-1,sw+2,sh+2);p.restore();
  p.fillStyle='#77684640';p.fillRect(ox,oy,sw+2,sh+2);
  p.fillStyle='#433f53ab';p.fill(stone);
  p.strokeStyle='#73522b50';p.lineWidth=8;p.stroke(road);
@@ -183,11 +190,12 @@ function coast56(){
  props56=[];
  if(mapEdge()!==52)return;
  const width=c.width/2/camera.k,height=c.height/2/camera.k;
- const low=camera.k*c.clientWidth/c.width<.32||(2*width/sw+3)*(2*height/sh+3)>53;
+ const low=overview56();
  if(low){
   if(!atlas56Ready&&hdAsset("coast")){paper56=null;atlas56Ready=true}
   if(!paper56){
    const img=paper56=document.createElement('canvas');img.width=1500;img.height=800;
+   img.oncontextrestored=()=>{paper56=null;dirty=true};
    const p=img.getContext('2d');p.translate(750,400);p.scale(.28,.28);p.translate(-450,-285);
    const places=[];
    const shades=['#689255','#316344','#a69559','#817b69','#7b4732','#b7d5e5','#317f73','#453d66','#987849','#4b3766','#978055','#6865a3'];
@@ -209,7 +217,7 @@ function coast56(){
    }
   }
   g.drawImage(paper56,450-750/.28,285-400/.28,1500/.28,800/.28);
-  drawVisible(terrain,-670,-355,1.25);
+  drawVisible(terrain,-670,-355,terrainScale);
  }else{
   const cache=chunks56;
   if((Math.abs(camera.x-450)+width+150)/50+(Math.abs(camera.y-285)+height+190)/26<21)return;
@@ -218,7 +226,14 @@ function coast56(){
     if((Math.abs((i+.5)*sw-450)+sw/2)/50+(Math.abs((j+.5)*sh-285)+sh/2)/26<21)continue;
     const key=i+':'+j;
     let tile=cache.get(key);
-    if(!tile){tile=bake56(i,j);if(cache.size>=54)cache.delete(cache.keys().next().value)}
+    if(!tile){
+     tile=bake56(i,j);
+     tile.img.oncontextrestored=()=>{if(cache.get(key)===tile){cache.delete(key);disposeGround();dirty=true}};
+     const limit=Math.max(quality==='low'?14:24, (Math.ceil((width*2+270)/sw)+1)*(Math.ceil((height*2+290)/sh)+1));
+     while(cache.size>=limit){
+      const oldest=cache.keys().next().value;cache.get(oldest).img.width=0;cache.delete(oldest);
+     }
+    }
     cache.delete(key);cache.set(key,tile);
     const x=i*sw,y=j*sh;
     g.drawImage(tile.img,1,1,sw,sh,x,y,sw+.45,sh+.45);props56.push(...tile.props);

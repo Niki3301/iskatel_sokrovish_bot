@@ -6,6 +6,7 @@ function petParts([id,,color,type]){
  const ink='#291a39',milk='#fff2d6';
  function layer(paint){
    const el=document.createElement('canvas');el.width=el.height=192;
+   el.oncontextrestored=()=>{petLayers.delete(id);dirty=true};
    const c=el.getContext('2d');c.scale(4,4);c.translate(24,24);c.lineJoin=c.lineCap='round';
    const shape=(d,f,w=0,line=ink)=>{
      const p=typeof d==='string'?new Path2D(d):d;
