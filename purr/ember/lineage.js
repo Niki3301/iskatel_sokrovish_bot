@@ -9,41 +9,13 @@ let branch55=null,lastPortrait55=-1;
 function usingForm(){
  return s?.archive?.growth?.active>=0&&!wearsNight()&&!activePalette()&&!!hdAsset('forms');
 }
-function formSprite(ctx,size,slot,id){
- if(id===undefined){
-  if(!usingForm())return false;
-  id=s.archive.growth.active;
- }
- if(id<0)return false;
- const src=hdAsset('forms');if(!src)return false;
- const step=!reduced&&slot>=4&&slot<12;
- const pace=[18,14,22,17,21,16,15,20,16,19,16,21,17,18,19][id];
- const phase=reduced?0:clock*(step?pace:3.6)*.001+id;
- const breath=Math.sin(phase),stride=step?Math.cos(phase)*.045:0;
- ctx.save();
- ctx.scale(size,size);
- ctx.fillStyle=glows55[id];ctx.globalAlpha*=.25;
- ctx.beginPath();ctx.ellipse(0,-.045,.39+.03*breath,.071,0,0,2*Math.PI);ctx.fill();
- ctx.restore();
- ctx.save();ctx.scale(size,size);
- ctx.translate(0,-.94-(step?.034*Math.abs(breath):.013*breath));
- const x=id%5*230,y=Math.floor(id/5)*230,hip=.77+(step?.034*Math.abs(breath):.013*breath);
- ctx.drawImage(src,x,y,230,177,-.5,0,1,hip);
- for(let j=0;j<2;j++){
-  ctx.save();ctx.translate(-.5+.5*j,hip-.003);
-  ctx.transform(1,0,(j?1:-1)*stride*4,1,0,0);
-  ctx.drawImage(src,x+115*j,y+177,115,53,0,0,.5,.23-Math.max(0,(j?1:-1)*stride));
-  ctx.restore();
- }
- ctx.restore();return true;
-}
 function paintGrowth(){
  const canvas=$('growthArt');
  if(!canvas||!$('archive').open||clock-lastPortrait55<45)return;
  lastPortrait55=clock;
  const ctx=canvas.getContext('2d'),id=+canvas.dataset.form;
  ctx.clearRect(0,0,256,256);ctx.save();ctx.translate(128,223);
- if(!formSprite(ctx,225,0,id))hdCat(ctx,205,0,false)||sheet('hero')&&sprite(ctx,'hero',0,0,0,205);
+ if(!formSprite(ctx,194,0,id,preview57(canvas)))hdCat(ctx,205,0,false)||sheet('hero')&&sprite(ctx,'hero',0,0,0,205);
  ctx.restore();
 }
 function growthCard(root,id){
@@ -75,6 +47,7 @@ function growthUI(root){
  if(available)regionButton(col,a.active===i?'Снять облик':'Надеть',()=>sendBell('skin',{id:a.active===i?-1:i}),'amber');
  else info(col,'Предпросмотр','small');
  if(wearsNight()||activePalette())info(root,'Выбранный в магазине костюм скрывает облик на карте.','small');
+ motionMenu57(root);
  const pair=pairs55.findIndex(([l,r],n)=>i===l||i===r||i===10+n),[l,r,title]=pairs55[pair];
  if(i<10){
   const [,hint,,name,condition]=branches55[i],ready=a.scores[i]>=3;

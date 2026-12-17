@@ -10,3 +10,5 @@
 #pages .talents55 button:first-child,#pages .talents55 button:last-child{grid-column:span 2}
 #pages .talents55 button:disabled{opacity:.68}
 #pages .talents55 .learned55:disabled{background:#154744;border-color:#76dec1;opacity:1;color:#9cffe0}
+#pages label[for="preview57"]{display:block;color:#edd09f;font-size:13px;margin:6px 0 3px}
+#preview57{display:block;width:100%;padding:8px;color:#dcfcf8;border:1px solid #599792;border-radius:10px;background:#102433}

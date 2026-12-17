@@ -232,12 +232,18 @@ function actionFX(size){
  }
  g.restore();
 }
-function regalia(size,slot,g){
+function regalia(size,slot,g,pose){
  const stage=evolution(s).stage;
  const colors=activePalette()||({warden:['#198b80','#b4ffe8'],fang:['#a22b39','#ffcf71'],balance:['#5940ae','#b2edff']})[s.nature]||['#246094','#ffe096'];
  const [base,trim]=colors;
  g.save();g.scale(size/60,size/60);
- if(slot>=12)g.translate(2,3);
+ const evolved=pose&&usingForm();
+ if(slot>=12&&!evolved)g.translate(2,3);
+ if(evolved){
+  const [mode,t]=pose;
+  const offset={fallen:9,guard:7,run:-3,dodge:-4,hurt:-1}[mode]??0;
+  g.translate(0,offset);
+ }
  const patch=(path,fill,stroke=trim,w=1.2)=>{let p=new Path2D(path);g.fillStyle=fill;g.strokeStyle=stroke;g.lineWidth=w;g.fill(p);g.stroke(p)};
  if(activePalette()&&!reduced&&quality!=='low'){
    for(let i=0;i<8;i++){
@@ -290,6 +296,7 @@ function regalia(size,slot,g){
    ellipseOn(g,11,-17,4.4,4.9,seam);jewel(11,-17,3.15);
  }
  if(s.weapon||s.equipped_loot.weapon){
+   if(evolved)paw57(g,s.archive.growth.active,...pose);
    patch('M6 -11 Q10 -10 14 -13 L17 -7 L9 -5Z',silk,trim,.82);
    const ivory=ramp(10,-8,12,-1,'#558092','#ecffff','#9ad9fa','#335885');
    for(let i=2;i>=0;i--){g.save();g.translate(i*2.3,-i*1.25);patch('M10 -6 L12 -8 Q18 -7 20 -1 Q15 -4 11 -3Z',ivory,shade,.62);g.restore()}

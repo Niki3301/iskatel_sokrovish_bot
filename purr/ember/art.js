@@ -122,7 +122,8 @@ function sceneArt(o,x,y,v){
    bossHalo(size,alert);bossSign53(slot,size,alert);
    if(!reduced){const breath=Math.sin(clock*.003+slot);g.rotate(alert?-.13*Math.sin(Math.PI*hit/450):.023*breath);g.scale(1-.018*breath,1+.04*breath)}
  }
- const painted=id==='hero'?(o.player&&formSprite(g,size,slot)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
+ const pose57=o.player&&usingForm()?action57(slot):null;
+ const painted=id==='hero'?(o.player&&formSprite(g,size,slot,undefined,pose57)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
    o.npc&&!o.remote?villager53(o,x,y,slot,size):
    id==='monsters'&&hdBeast(slot,size,false,hitTarget===o.enemy&&hit>=0&&hit<450?Math.sin(hit*Math.PI/450):0);
  if(!painted){
@@ -133,7 +134,7 @@ function sceneArt(o,x,y,v){
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}
-   regalia(size,slot,g);actionFX(size);
+   regalia(size,slot,g,pose57);actionFX(size);
    if(wearsNight()){ellipse(10,-36,3.8,3.8,'#ffec99');ellipse(11.5,-37,3,3,'#263554')}
  }
  g.restore();mark(o,x,y);return true;
