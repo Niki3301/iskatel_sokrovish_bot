@@ -1,5 +1,5 @@
 import siege,frontier,ranges,continent,wayfarers
-import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths
+import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths, witness, instinct
 import wild, billing, night, terrain
 import exchange, caravan
 import moon
@@ -87,6 +87,7 @@ def migrate(s):
     if s['daily']['day']!=int(time.time()//86400):
         s['daily']={'day':int(time.time()//86400),'kills':0,'claimed':False}
     siege.init(s)
+    witness.init(s)
     frontier.init(s)
     continent.reveal(s)
     return hearth.init(hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))))
@@ -119,10 +120,12 @@ def act(s,a,conn=None):
     elif k=='order':deeds.deliver(s,a)
     elif k=='deed':deeds.claim(s,a)
     elif k=='depth_event':depths.decide(s,a)
+    elif k=='depth_guardian':depths.fight_guardian(s,a,bonuses.get('weapon',0))
     elif k=='depth':depths.move(s,a)
     elif k=='journey':wayfarers.visit(s,a)
     elif k=='reinforce':siege.reinforce(s,a)
     elif k=='village':hearth.run(s,a)
+    elif k=='witness':witness.act(s,a)
     elif k in ('hunt_start','hunt_stop','hunt_reward','hunt_pick'):
         paths=wild.pursuit(s['region'],(x,y)) if k in ('hunt_start','hunt_pick') and not wild.safe(s['region'],x,y) else None
         hunt.command(s,a,paths)
@@ -502,6 +505,7 @@ def act(s,a,conn=None):
             item=dict(id=secrets.token_hex(8),slot=slot,name=secrets.choice({'weapon':WEAPONS,'armor':ARMORS,'accessory':ACCESSORIES}[slot]),set=theme,rarity=('Обычный','Необычный','Редкий','Эпический','Легендарный','Мифический')[rank],bonus=1+rank*2+secrets.randbelow(3),value=5+rank*5)
             s['loot'].append(item);s['events'].append('Добыча: '+item['name']+' · '+item['rarity'])
     wild.track(s,k,old)
+    witness.observe(s,old)
     fireflies.progress(s,k,resolved)
     paths=None
     if s['hunts']['run'] and not wild.safe(s['region'],s['x'],s['y']):
@@ -521,7 +525,7 @@ YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
     result=signed_state(t,state)
     now=time.time()
-    return dict(result,server_now=now,journey=wayfarers.view(state,now),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
+    return dict(result,server_now=now,instinct=instinct.view(state,now),witness=witness.view(state),journey=wayfarers.view(state,now),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -625,7 +629,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.58.1','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.60.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:

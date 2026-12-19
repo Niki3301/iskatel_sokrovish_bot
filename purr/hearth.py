@@ -22,6 +22,13 @@ BUILDINGS={'farm':('Сад','Запасы каждые 15 минут, до 8 ч�
            'lab':('Травная лавка','Варка зелий из местных материалов'),
            'house':('Дом','Приглашение жителей и бонус к урожаю')}
 SPOTS=((-3,2),(4,-4),(3,4),(-2,-4))
+CARE_WAIT=15*60
+
+def companion(v):
+    care=v.get('care',{})
+    pet,play=care.get('pet',0),care.get('play',0)
+    habit='scout' if play>=3 and play>pet else 'home' if pet>=3 and pet>=play else ''
+    return dict(ready=care.get('next',0),habit=habit)
 
 def init(s):
     s.setdefault('village',dict(rev=0,supplies=4,levels={},choices={},friends=[],bond=0,
@@ -47,7 +54,7 @@ def view(s):
     delivered=[(TALES[realm.ZONES.index(zone)][0],letters.MAIL[realm.ZONES.index(zone)][3 if dest=='home' else 4])
                for zone,dest in v['letters'].items() if dest!='carry']
     return dict(delivered=delivered,mail=letters.view(s),bonded=bonded(s),form=form(s),memories=memories,guests=guests,spot=site(z),tale=TALES[i],host=n['name'],trust=s['ties'].get(str(n['id']),0),
-                material=realm.WORLD['materials'][i],plans=BUILDINGS,now=now,harvest=yield_now(v,now))
+                material=realm.WORLD['materials'][i],plans=BUILDINGS,now=now,harvest=yield_now(v,now),companion=companion(v))
 
 def run(s,a):
     v=s['village'];z=s['region'];k=a.get('op');levels=v['levels'];now=int(time.time())
@@ -120,7 +127,8 @@ def run(s,a):
         s['craft']+=1
     elif k=='send':
         if v['trip'] or not levels.get('nest') or not bonded(s):raise ValueError()
-        v['trip']=dict(zone=z,end=now+300,amount=levels['nest']+form(s))
+        extra=int(companion(v)['habit']=='scout')
+        v['trip']=dict(zone=z,end=now+300,amount=levels['nest']+form(s)+extra)
         report='Пушок отправился за материалами на пять минут.'
     elif k=='collect':
         trip=v['trip']
@@ -133,6 +141,18 @@ def run(s,a):
         if not bonded(s) or v['trip']:raise ValueError()
         realm.spend(s['stock'],'fish',1);v['bond']+=4
         report='Пушок довольно жужжит. Дружба +4.'
+    elif k in ('pet','play'):
+        care=v.get('care',{})
+        if not bonded(s) or v['trip'] or now<care.get('next',0):raise ValueError()
+        if k=='play':realm.spend(s,'energy',3)
+        care[k]=min(99,care.get(k,0)+1)
+        care['next']=now+CARE_WAIT
+        v['care']=care
+        v['bond']+=2
+        name='Догнал огонёк' if k=='play' else 'Пригрелся у лапы'
+        if companion(v)['habit']=='home':s['hp']=min(100,s['hp']+4)
+        report='Пушок: '+name.lower()+' · дружба +2.'
+        place='Пушок'
     else:raise ValueError()
     v['rev']+=1;v['report']=report
     realm.note(s,'village',place,report,dict(op=k,region=z),revision=v['rev'],choice=v['choices'].get(z))

@@ -4,11 +4,11 @@ const eyes53=[[37,77,109],[297,332,102],null,[809,844,105],[1064,1101,105],[1318
  [34,73,609],[291,327,604],[543,585,607],[800,837,611],[1055,1093,609],[1314,1349,612],
  [41,81,864],[290,330,864],[544,580,867],[799,837,863],[1065,1102,864],[1310,1350,869]];
 let spokenAt53=-5000;
-function resident53(ctx,id,size,close=false,talking=false,portrait=false){
+function resident53(ctx,id,size,close=false,talking=false,portrait=false,mood=0,spoken=spokenAt53){
  const src=hdAsset('cast');if(!src)return false;
  const still=reduced||(!portrait&&!zoomed&&quality!=='high');
  const t=still?0:clock/1000,phase=t*2.7+id*4.6;
- const speech=talking&&!still&&clock-spokenAt53<1320;
+ const speech=talking&&!still&&clock-spoken<1320;
  const sway=still?0:Math.sin(phase),breath=sway*3-(close?4:0)-(speech?Math.abs(Math.sin(t*14))*6:0);
  const sx=id%6*192,sy=Math.floor(id/6)*192;
  ctx.save();ctx.scale(size/256,size/256);ctx.translate(-128,-248);
@@ -25,6 +25,14 @@ function resident53(ctx,id,size,close=false,talking=false,portrait=false){
  const eyes=eyes53[id],blink=(t+id*1.394)%(3.3+id%4*.43);
  if(eyes&&!still){
    const y=eyes[2]%256+breath;
+   if(mood&&!still){
+     const browLift=mood>0?-4:3;
+     ctx.strokeStyle='#513229';ctx.lineWidth=2.8;ctx.lineCap='round';
+     eyes.slice(0,2).forEach((col,j)=>{
+       const x=col%256;ctx.beginPath();ctx.moveTo(x-7,y-14-browLift*(j?1:-1));
+       ctx.quadraticCurveTo(x,y-18-browLift,x+8,y-14);ctx.stroke();
+     });
+   }
    for(let j=0;j<2;j++){
      const x=eyes[j]%256;
      if(blink<.14){
@@ -47,22 +55,30 @@ function villager53(o,x,y,slot,size){
  g.translate(offset,-step*Math.abs(Math.sin(clock*.012+id))*2);
  if(px>x+4)g.scale(-1,1);
  if(!reduced&&near)g.rotate(-.034*Math.sin(clock/335+id));
- const ok=resident53(g,id,size,near,talk);
+ const trust=s.ties?.[String(id)]||0;
+ const mood=near?(trust>=2?1:trust<0?-1:0):0;
+ const ok=resident53(g,id,size,near,talk,false,mood);
  g.restore();return ok;
 }
 let lastFace53=-1000;
-function dialogue53(){
- const panel=$('dialogue');
- if(panel.hidden||clock-lastFace53<65||!hdAsset('cast'))return;
- const el=panel.querySelector('.portrait,.villager');if(!el)return;
+function paintFace53(el,actor,mood=0,spoken=spokenAt53){
  let face=el.querySelector('canvas');
  if(!face){
    face=document.createElement('canvas');face.width=face.height=128;
-   el.appendChild(face);el.classList.add('speaking53');
+   face.setAttribute('aria-hidden','true');el.appendChild(face);el.classList.add('speaking53');
+   face.dataset.started=String(clock);
  }else if(reduced)return;
- lastFace53=clock;
  const ctx=face.getContext('2d');ctx.clearRect(0,0,128,128);
- ctx.save();ctx.translate(88,190);resident53(ctx,+panel.dataset.actor,202,true,true,true);ctx.restore();
+ ctx.save();ctx.translate(88,190);resident53(ctx,actor,202,true,true,true,mood,spoken??Number(face.dataset.started));ctx.restore();
+}
+function dialogue53(){
+ if(clock-lastFace53<65)return;
+ const pane=$('dialogue'),chapter=$('huntBook').open?$('huntBody').querySelector('[data-witness-face]'):null;
+ const portraitInWorld=pane.hidden?null:pane.querySelector('.portrait,.villager');
+ if((!portraitInWorld&&!chapter)||!hdAsset('cast'))return;
+ lastFace53=clock;
+ if(chapter)paintFace53(chapter,0,Number(chapter.dataset.witnessFace),null);
+ else paintFace53(portraitInWorld,Number(pane.dataset.actor));
 }
 // Median paw baseline per row, shared by base frames and motion subframes.
 const pawLine=[.97,.90,.88,.93,.92,.93,.88,.94,.91,.90,.93,.91,.86,.93,.89,.93];

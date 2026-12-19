@@ -61,3 +61,15 @@
 .beast54 .bestiary{width:36px}
 #tools #huntOpen.scouting{border-color:#6dffcb;box-shadow:0 0 11px #52efc6}
 #huntOpen[data-chain]:not([data-chain=""]):after{content:attr(data-chain);position:absolute;display:block;right:75%;top:-3px;background:#4f2119;color:#ffdc91;width:auto;height:auto;padding:2px 6px;border:1px solid #ffc469;border-radius:9px;font-size:12px}
+
+#huntBook #fieldNav button{min-height:44px}
+#huntBody .witnessChapter{border-color:#b49962;padding:clamp(12px,4vw,20px);color:#f3e7d2}
+.witnessChapter h3{margin:0 0 4px;color:#ffe1a3;font-size:clamp(19px,5vw,25px)}
+.witnessChapter progress{width:100%;height:8px;display:block;margin:8px 0 14px;accent-color:#ffc877}
+.witnessChapter p{max-width:51ch;margin:0 0 10px;line-height:1.55}
+#huntBody .witnessChapter button{min-height:44px;text-align:left;white-space:normal}
+.witnessChapter [role=status]:empty{display:none}
+
+.witnessChapter .portrait{float:none;margin:0 0 10px;width:70px;height:70px;overflow:hidden}
+.witnessChapter .speaking53{background:radial-gradient(circle at 50% 45%,#ad7443,#352838 78%)}
+.witnessChapter .speaking53 canvas{width:100%;height:100%}

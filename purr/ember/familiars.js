@@ -73,15 +73,15 @@ function petParts([id,,color,type]){
  const result={wing,body,face:head(false),smile:head(true)};
  petLayers.set(id,result);return result;
 }
-function drawFamiliar(ctx,item,t){
+function drawFamiliar(ctx,item,t,rest=0){
  const a=petParts(item),happy=!reduced&&performance.now()<petJoy;
- const flap=Math.sin(t*(item[3]==='bee'?3:1.6)),tilt=Math.sin(t*.43);
+ const flap=Math.sin(t*(item[3]==='bee'?3:1.6))*(1-rest*.92),tilt=Math.sin(t*.43)*(1-rest*.63);
  const draw=part=>ctx.drawImage(part,-24,-24,48,48);
  ctx.save();ctx.translate(0,happy?-3*Math.abs(flap):tilt*1.6);
  for(let d of [-1,1]){
    ctx.save();ctx.scale(d,1);ctx.rotate(flap*.36);draw(a.wing);ctx.restore();
  }
- draw(a.body);ctx.rotate(tilt*(happy?.32:.13));draw(happy||t%31>29.9?a.smile:a.face);
+ draw(a.body);ctx.rotate(tilt*(happy?.32:.13));draw(rest>.86||happy||t%31>29.9?a.smile:a.face);
  if(item===fluff&&s.camp?.form>=2){
    dotCrown(ctx,s.camp.form);
  }
@@ -106,4 +106,12 @@ function dotCrown(c,stage){
  c.fillStyle=stage===3?'#ffc54f':'#88f6d2';c.strokeStyle='#6e3a35';c.lineWidth=.85;
  const p=new Path2D(stage===3?'M-6 -12L-7 -19L-3 -16L0 -22L3 -16L7 -19L6 -12Z':'M0 -12Q-10 -12 -8 -19Q-2 -18 0 -12Q3 -20 9 -18Q8 -12 0 -12');
  c.fill(p);c.stroke(p);
+}
+
+let petIdle60=0;
+function restPet60(item){
+ if(item!==fluff||reduced||!s.hp||clock<petJoy||walk||driving||target||s.hunts?.run||s.watch?.raid||!closeTo(0,0)){
+   petIdle60=clock;return 0;
+ }
+ return Math.max(0,Math.min(1,(clock-petIdle60-4000)/900));
 }

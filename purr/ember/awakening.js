@@ -178,6 +178,14 @@ function bind58(){
 // Draw the hero's timing cues in world coordinates, independent of the HUD.
 function combatFX58(){
  const age=impact?clock-impact.at:10000;
+ if(s.instinct?.left&&s.instinct.until>now58()){
+   const aura=s.instinct.aura,t=reduced?0:clock*.005;
+   g.save();g.strokeStyle=aura;g.lineWidth=2;
+   g.beginPath();g.ellipse(0,0,29,11,0,0,Math.PI*2);g.stroke();
+   if(!reduced&&quality!=='low') for(let i=0;i<5;i++)ellipse(Math.sin(i*1.25+t)*28,-(i*9+t*8)%40,2,2,aura);
+   g.restore();
+ }
+
  const slow=s?.slow_until?s.slow_until-now58():0;
  if(slow>0||hold58?.job){
    const f=slow>0?Math.min(1,slow*2):hold58.ready?Math.min(1,Math.max(0,(clock-hold58.ready)/510)):0;

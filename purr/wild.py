@@ -1,11 +1,11 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time,ranges,lineage,awakening,wayfarers
-import resonance,siege,frontier,letters,realm,night,terrain,hunt
+import resonance,siege,frontier,letters,realm,night,terrain,hunt,instinct
 from functools import lru_cache
 
 SPAWNS=((-5,-2),(4,-1),(4,6),(-4,6),(1,-6),(6,2),(-2,6),(-3,-6))
 DIRECTIONS=((1,0),(-1,0),(0,1),(0,-1))
-ACTIONS={'prowl','wild_windup','wild_charge','wild_finish','wild_auto','wild_strike','wild_assist','wild_sweep','wild_dodge','wild_block','wild_spare','sunrise','contract'}
+ACTIONS={'prowl','wild_instinct','wild_windup','wild_charge','wild_finish','wild_auto','wild_strike','wild_assist','wild_sweep','wild_dodge','wild_block','wild_spare','sunrise','contract'}
 TASKS={'roads':(12,14),'resolve':(2,20),'guard':(1,12)}
 def distance(s,m):return abs(m['x']-s['x'])+abs(m['y']-s['y'])
 def safe(z,x,y):
@@ -206,7 +206,7 @@ def advance(s,now):
                     dmg=max(2,dmg+run['wave']//4-3*run['buffs'].get('shell',0)-s['bell']['stats']['guard']//4)
                 m.update(mode='lunge',strike=0)
                 dmg=ranges.incoming(s,m,dmg)
-                dmg=awakening.impact(s,m,dmg,now)
+                dmg=instinct.defend(s,m,awakening.impact(s,m,dmg,now),now)
                 if letters.rescue(s,dmg,now):
                     m.update(mode='roam',stun=now+3)
                     pulse(s,m,'rescue',0)
@@ -279,6 +279,10 @@ def run(s,a,bonuses):
     m=next((p for p in s['pack'] if p['id']==a.get('foe')),None)
     if (not m or not s['hp'] or not m['hp'] or distance(s,m)>1 or m['turn']!=a.get('turn')
         or (safe(s['region'],s['x'],s['y']) and not (night.active(s) and m.get('opener'))) or s['echo'] or s['embers']['lane'] is not None):raise ValueError()
+    if k=='wild_instinct':
+        instinct.start(s,m,now)
+        return
+    manual=k not in ('wild_assist','wild_auto')
     if k=='wild_windup':
         realm.tick(s,'windup',.3)
         s['windup']=dict(foe=m['id'],turn=m['turn'],at=now)
@@ -355,6 +359,7 @@ def run(s,a,bonuses):
     damage=ranges.chain(s,m,damage,now)
     if k=='wild_assist' and not m.get('shade'):
         damage=min(damage,m['hp']-m['max']//2)
+    damage=instinct.attack(s,m,k,damage,now,manual)
     s['wild_hit']['damage']=damage
     damage=hunt.strike(s,m,damage)
     damage=resonance.strike(s,m,damage,now)

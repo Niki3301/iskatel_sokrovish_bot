@@ -15,6 +15,23 @@ function sea56(){
  tint.addColorStop(.52,ash?'#943829':frost?'#78b4d8':'#317f80');
  tint.addColorStop(1,ash?'#281420':'#0a1c30');
  g.fillStyle=tint;g.fillRect(left,top,w,h);
+ // Draw reflected sky only onto the sea layer, before opaque land tiles.
+ if(quality!=='low'){
+   const {night,dusk,strength}=worldLook60(s.region,now58());
+   const [sunX]=iso(0,0);
+   const beam=g.createLinearGradient(sunX-155,0,sunX+155,0);
+   const color=dusk>.35?'#ffd19d':night>.56?'#a1beff':'#c3ffff';
+   beam.addColorStop(0,color+'00');beam.addColorStop(.5,color+'80');beam.addColorStop(1,color+'00');
+   g.save();g.fillStyle=beam;g.globalCompositeOperation='screen';
+   const n=quality==='high'?18:10;
+   for(let i=0;i<n;i++){
+     const p=(i+.5)/n;
+     g.globalAlpha=(.1+p*.2)*(1-.6*strength);
+     g.fillRect(sunX-155+Math.sin(i*3+(reduced?0:clock*.0015))*11,top+p*h,310,.9+p*2.7);
+   }
+   g.restore();
+ }
+
  if(zoomed&&Math.max(Math.abs(s.x),Math.abs(s.y))<34)return;
  g.save();g.lineWidth=.85/camera.k;g.strokeStyle='#a1f4ef40';g.beginPath();
  for(let i=0;i<320;i++){

@@ -7,6 +7,29 @@ import hearth
 DIRECTIONS=((1,0),(0,1),(-1,0),(0,-1))
 TITLES=('Заросшая шахта','Подземная река','Зал забытых имён')
 SIDES=('на восток','на юг','на запад','на север')
+GUARDIANS=('Шахтный страж','Речной змей','Хранитель имён')
+# name, strike, mitigation, recovery per turn, heal, counter bonus and aura.
+INSTINCT={
+    'claw':('Ярость хищника',5,0,0,0,0,'#ff8159'),
+    'renew':('Второе дыхание',0,2,0,3,0,'#80e3aa'),
+    'shadow':('Тихий шаг',1,5,0,0,0,'#bd8cff'),
+    'mystic':('Лунный прилив',0,0,4,0,0,'#8dcfff'),
+    'tracker':('Чутьё следопыта',1,0,0,0,4,'#ffce87'),
+    'alchemy':('Живой настой',0,0,1,3,0,'#c7e37c'),
+    'artisan':('Закалённая лапа',3,2,0,0,0,'#f1ab80'),
+    'beast':('Зов зверя',2,0,2,0,0,'#f0bd69'),
+    'lord':('Стойка стража',0,7,0,0,1,'#93b7ff'),
+    'anomaly':('Эхо двойника',2,0,0,0,3,'#e28ef6'),
+}
+
+def instinct_form(s):
+    return next((key for key in reversed(s['skills']) if key in INSTINCT),
+                {'fang':'claw','warden':'lord','balance':'anomaly'}.get(s.get('nature'),'beast'))
+
+def at_entrance(s,z):
+    return (z in s['village']['choices'] and realm.near(s,*hearth.site(z)) and s['hp']>0
+            and not s['hunts']['run'] and not s['echo'] and not s['bell']['battle']
+            and s['embers']['lane'] is None and not s.get('moon'))
 
 @lru_cache(maxsize=36)
 def layout(z,level):
@@ -28,45 +51,123 @@ def layout(z,level):
     objects={cells.pop():k for k in ['chest']*7+['rock']*9+['trap']*(4+level*3)+['spring']*4+['echo']*3+['event']*4}
     return road,objects
 
+OBJECTIVES=(
+    ('Подними ворот шахты',('winch',)),
+    ('Пройди к речному шлюзу',('sluice',)),
+    ('Верни два имени на печать',('rune','rune')),
+)
+OBJECT_NAMES=dict(winch='ворот',sluice='шлюз',rune='печать')
+
+
+@lru_cache(maxsize=36)
+def landmarks(z,level):
+    """Reuse the original connected map. Put the objectives off the direct route when possible."""
+    road,items=layout(z,level)
+    def distances(start):
+        steps={start:0}
+        queue=[start]
+        for x,y in queue:
+            for dx,dy in DIRECTIONS:
+                p=x+dx,y+dy
+                if p in road and p not in steps:
+                    queue.append(p);steps[p]=steps[x,y]+1
+        return steps
+    start,end=distances((1,1)),distances((15,15))
+    free=road-set(items)-{(1,1),(15,15),(2,1),(1,2),(14,15),(15,14)}
+    def key(p):
+        return (min(12,start[p]+end[p]-start[15,15]),-abs(start[p]-end[p]),p)
+    targets={}
+    for kind in OBJECTIVES[level][1]:
+        candidates={p for p in free if all(abs(p[0]-x)+abs(p[1]-y)>=6 for x,y in targets)}
+        p=max(candidates or free,key=key)
+        targets[p]=kind
+        free.remove(p)
+    if level==1:
+        # The flooded cells cost energy, but never block the return path.
+        u,w=next(iter(targets))
+        for p in sorted(free,key=lambda p:(abs(p[0]-u)+abs(p[1]-w),p))[:6]:
+            targets[p]='rapid'
+    return targets
+
+
+def route_objective(d,z,level):
+    if not d.get('route'):return None
+    marks=landmarks(z,level)
+    remaining=[(x,y,kind) for (x,y),kind in marks.items()
+               if kind!='rapid' and y*17+x not in d.get('used',())]
+    need=len(OBJECTIVES[level][1])
+    return dict(text=OBJECTIVES[level][0],done=need-len(remaining),total=need,
+                targets=[(x,y,OBJECT_NAMES[kind]) for x,y,kind in remaining])
+
+
+def pattern(g,level):
+    if not g.get('variant') or level==0:return 'strike' if g['turn']%2 else 'open'
+    if level==1:return ('open','current','open','lunge')[g['turn']%4]
+    return ('open','mirror','open','strike')[g['turn']%4]
+
 def view(s):
     z=s['region']
     d=s['village'].get('maps',{}).get(z,{})
     level=d.get('level',0)
     if level>=3:return dict(level=3)
     road,items=layout(z,level)
+    marks=landmarks(z,level) if d.get('route') else {}
     x,y=d.get('pos',[1,1])
+    goal=route_objective(d,z,level)
     radius=3+int('tracker' in s['skills'])
     tiles=[]
     for j in range(y-radius,y+radius+1):
         for i in range(x-radius,x+radius+1):
             p=(i,j)
-            kind='wall' if p not in road else 'exit' if p==(15,15) else 'floor' if j*17+i in d.get('used',[]) else items.get(p,'floor')
+            kind='wall' if p not in road else 'exit' if p==(15,15) else 'floor' if j*17+i in d.get('used',[]) else marks.get(p,items.get(p,'floor'))
             tiles.append([i,j,kind])
-    return dict(event=describe(d['pending']) if 'pending' in d else None,level=level,title=TITLES[level],pos=[x,y],radius=radius,tiles=tiles,
+    fight=d.get('guardian')
+    guardian=None
+    if fight:
+        active=fight.get('instinct',{})
+        name,_,_,_,_,_,aura=INSTINCT[active.get('key') or instinct_form(s)]
+        move=pattern(fight,level)
+        guardian=dict(name=GUARDIANS[level],hp=fight['hp'],max=22+8*level,warning=move!='open',move=move,
+                      instinct=dict(name=name,aura=aura,charge=s.get('depth_focus',0),turns=active.get('left',0)))
+    return dict(event=describe(d['pending']) if 'pending' in d else None,guardian=guardian,level=level,title=TITLES[level],pos=[x,y],radius=radius,tiles=tiles,
                 revision=d.get('revision',0),report=d.get('report','Найди лестницу в юго-восточном углу.'),
-                count=len(d.get('used',[])))
+                count=len(d.get('used',[])),goal=goal)
 
 def move(s,a):
     v=s['village'];z=s['region'];direction=a.get('direction')
-    if (z!=a.get('zone') or z not in v['choices'] or not realm.near(s,*hearth.site(z)) or not s['hp']
-        or s['hunts']['run'] or s['echo'] or s['bell']['battle'] or s['embers']['lane'] is not None
+    if (z!=a.get('zone') or not at_entrance(s,z)
         or type(direction)!=int or not 0<=direction<4):raise ValueError()
-    d=v.setdefault('maps',{}).setdefault(z,dict(level=0,pos=[1,1],revision=0,used=[]))
+    d=v.setdefault('maps',{}).setdefault(z,dict(level=0,pos=[1,1],revision=0,used=[],route=1))
     level=d['level']
-    if 'pending' in d or level>=3 or d['revision']!=a.get('revision'):raise ValueError()
+    if 'pending' in d or 'guardian' in d or level>=3 or d['revision']!=a.get('revision'):raise ValueError()
     road,items=layout(z,level)
     x,y=d['pos'];dx,dy=DIRECTIONS[direction];u,w=x+dx,y+dy
     if (u,w) not in road:raise ValueError()
+    marks=landmarks(z,level) if d.get('route') else {}
+    code=w*17+u;kind=marks.get((u,w),items.get((u,w))) if code not in d['used'] else None
+    if (kind=='rock' and s['energy']<3) or (kind=='winch' and s['energy']<4):raise ValueError()
     realm.tick(s,'depth',.18)
-    code=w*17+u;kind=items.get((u,w)) if code not in d['used'] else None
     d['revision']+=1
     d['report']='Тропа ведёт '+SIDES[direction]+'.'
     if kind:
-        if kind=='event':
+        if kind=='winch':
+            realm.spend(s,'energy',4)
+            v['supplies']+=2
+            d['report']='Ворот поднят · −4 энергии, +2 припаса.'
+        elif kind=='sluice':
+            d['report']='Шлюз открыт. Течение на этом этаже стихло.'
+        elif kind=='rune':
+            s['bell']['dust']+=2
+            d['report']='Имя вернулось на печать · +2 пыли.'
+        elif kind=='rapid':
+            goal=route_objective(d,z,level)
+            if goal['done']<goal['total']:
+                s['energy']=max(0,s['energy']-3)
+                d['report']='Течение мешает идти · потеряно до 3 энергии.'
+        elif kind=='event':
             d['pending']=random.SystemRandom().randrange(50)
             d['report']='Ты нашёл скрытый проход.'
         elif kind=='rock':
-            if s['energy']<3:raise ValueError()
             realm.spend(s,'energy',3);v['supplies']+=1
             d['report']='Завал разобран · −3 энергии, +1 припас.'
         elif kind=='chest':
@@ -83,13 +184,80 @@ def move(s,a):
         else:
             v['bond']+=1;s['bell']['dust']+=4
             d['report']='В стене мерцает эхо. Дружба +1, пыль +4.'
-        d['used'].append(code)
+        if kind!='rapid':d['used'].append(code)
     d['pos']=[u,w]
     if (u,w)==(15,15):
-        d.update(level=level+1,pos=[1,1],used=[],report='Следующая лестница на юго-востоке.')
+        goal=route_objective(d,z,level)
+        if goal and goal['done']<goal['total']:
+            d['report']='Лестница закрыта. Сначала выполни цель этажа.'
+            return
+        d['guardian']=dict(hp=22+8*level,turn=0,variant=2,retreat=[x,y])
+        d['report']=GUARDIANS[level]+' преградил путь к лестнице.'
+
+def fight_guardian(s,a,weapon=0):
+    v=s['village'];z=s['region'];d=v.get('maps',{}).get(z,{})
+    g=d.get('guardian');op=a.get('op');level=d.get('level',3)
+    if (not g or not 0<=level<3 or d.get('pos')!=[15,15] or not at_entrance(s,z)
+        or a.get('zone')!=z or type(a.get('revision'))!=int or a['revision']!=d['revision']
+        or op not in ('strike','guard','retreat','instinct','dodge')):raise ValueError()
+    move=pattern(g,level)
+    if op=='dodge' and move!='current':raise ValueError()
+    if op=='strike' and s['energy']<4:raise ValueError()
+    if op=='instinct' and (s.get('depth_focus',0)!=100 or 'instinct' in g):raise ValueError()
+    # Turn-based replies are serialized and tied to the current revision.
+    # The movement rate limit must not swallow the first tap on arrival.
+    d['revision']+=1
+    if op=='instinct':
+        key=instinct_form(s)
+        s['depth_focus']=0
+        g['instinct']=dict(key=key,left=3)
+        d['report']=INSTINCT[key][0]+' · действует три хода.'
+        return
+    if op=='retreat':
+        d.update(pos=g['retreat'],report='Ты отошёл от лестницы. Страж снова на посту.')
+        del d['guardian'];return
+    warning=move!='open'
+    power=mitigation=energy=heal=counter=0
+    active=g.get('instinct')
+    if active:
+        _,power,mitigation,energy,heal,counter,_=INSTINCT[active['key']]
+        active['left']-=1
+        if not active['left']:del g['instinct']
+    riposte=5+counter
+    if op=='strike':
+        s['energy']-=4
+        damage=min(14,7+s.get('power',0)//10+max(0,weapon)//4)+power
+        if move=='mirror':damage//=2
+        g['hp']=max(0,g['hp']-damage)
+    elif op=='dodge':
+        riposte=8+counter
+        s['energy']=min(100,s['energy']+4)
+        g['hp']=max(0,g['hp']-riposte)
+    else:
+        if move=='current':riposte=max(3,riposte-2)
+        elif move=='mirror':riposte+=3
+        s['energy']=min(100,s['energy']+(2 if move=='current' else 6))
+        if warning:g['hp']=max(0,g['hp']-riposte)
+    s['energy']=min(100,s['energy']+energy)
+    s['hp']=min(100,s['hp']+heal)
+    if not active and (op=='strike' or warning):s['depth_focus']=min(100,s.get('depth_focus',0)+25)
+    if not g['hp']:
+        del d['guardian']
+        d.update(level=level+1,pos=[1,1],used=[],route=1,report='Страж побеждён. Следующая лестница на юго-востоке.')
         s['xp']+=30;s['essence']+=2;v['supplies']+=6
         realm.learn(s,'scout')
-        realm.note(s,'depth',z,TITLES[level]+' · +30 опыта, +2 эссенции, +6 припасов',dict(level=level),xp=30)
+        realm.note(s,'depth',z,GUARDIANS[level]+' побеждён · +30 опыта, +2 эссенции, +6 припасов',dict(level=level),xp=30)
+        return
+    if warning and op=='strike':
+        s['hp']=max(1,s['hp']-(9+4*level+(3 if move=='current' else 0)-mitigation))
+        if s['hp']==1:
+            del d['guardian']
+            d.update(pos=[1,1],report='Страж вытеснил тебя ко входу. Подлечись перед новой попыткой.')
+            return
+        d['report']='Страж ударил в ответ. Следи за замахом.'
+    elif op=='dodge':d['report']=f'Ты ушёл от течения и ответил: {riposte} урона.'
+    else:d['report']=f'Удар отражён. Контратака нанесла {riposte} урона.' if warning else 'Страж готовит новый приём.'
+    g['turn']+=1
 
 # A landmark determines the reward. A separate obstacle determines cost and choices.
 LANDMARKS=(
@@ -115,8 +283,7 @@ def describe(code):
 def decide(s,a):
     z=s['region'];v=s['village'];d=v.get('maps',{}).get(z)
     if (not d or 'pending' not in d or z!=a.get('zone') or a.get('revision')!=d['revision']
-        or not s['hp'] or s['hunts']['run'] or s['echo'] or s['embers']['lane'] is not None
-        or not realm.near(s,*hearth.site(z)) or type(a.get('accept'))!=bool):raise ValueError()
+        or not at_entrance(s,z) or type(a.get('accept'))!=bool):raise ValueError()
     code=d['pending'];place,key,n=LANDMARKS[code//5];_,cost,m=OBSTACLES[code%5]
     if a['accept']:
         if cost=='hp' and s['hp']<=m:raise ValueError()

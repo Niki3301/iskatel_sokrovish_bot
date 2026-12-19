@@ -378,7 +378,9 @@ function packPanel(){
  $('combat_dodge').disabled=!warn||s.energy<9;
  $('combat_sweep').disabled=s.energy<18||performance.now()<sweepReady;
  pad.classList.toggle('incoming',warn);combatClock58();
- const key=[m.id,m.mode,m.hp,m.turn,m.strike].join('/');
+ const f=s.instinct;
+ const eligible=f?.enabled&&!m.opener&&!m.shade;
+ const key=[m.id,m.mode,m.hp,m.turn,m.strike,eligible&&f.charge,eligible&&f.left].join('/');
  if(panel.dataset.key===key&&!m.opener)return;
  panel.dataset.key=key;
  const pattern={...patterns58,howl:'Вой · зовёт стаю',ram:'Таран · блок!',rip:'Рывок · уворот!',despair:'Последний бросок',bite:'Готовит удар'};
@@ -394,6 +396,11 @@ function packPanel(){
    panel.replaceChildren();
    info(panel,m.name+' · '+m.hp+'/'+m.max,'strong');
    info(panel,(m.curse?m.curse+' · слабость '+elements[m.weak]+' · ':'')+hint,'small');
+   if(eligible&&(f.charge||f.left)){
+     if(f.left)info(panel,f.name+' · '+f.left+' хода','small');
+     else if(f.charge===100)regionButton(panel,'Пробудить инстинкт',()=>wildAction(nearestWild(),'instinct'),'instinctReady');
+     else info(panel,'Инстинкт · '+f.charge+'%','small');
+   }
  }
  if(warn){$('play').scrollTop=0;concert?.accent('alert')}
 }

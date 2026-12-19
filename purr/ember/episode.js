@@ -92,6 +92,7 @@ function streakNotice(text){
  clearTimeout(streakTimer);streakTimer=setTimeout(()=>{note.hidden=true},1650);
 }
 function onResult(a,old,v){
+ spell60(a,old,v);
  if(['rescue','guide','satchel','scent'].includes(a.kind)){
    streakNotice(({rescue:'Дымок теперь с тобой',scent:'След ведёт к кабану',guide:'Сумка найдена!',satchel:'Лиска вернула тебе старый плащ'})[a.kind]);
    [330,392,494].forEach((f,i)=>tone(f,f*1.1,.19,.075,'sine',i*.09));

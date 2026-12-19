@@ -123,23 +123,93 @@ class Village(unittest.TestCase):
             s['village']['choices'][z]=0
             for level in range(3):
                 road,items=depths.layout(z,level)
-                q=[(1,1)];routes={(1,1):[]}
-                for p in q:
-                    for i,(dx,dy) in enumerate(depths.DIRECTIONS):
-                        dest=(p[0]+dx,p[1]+dy)
-                        if dest in road and dest not in routes:
-                            routes[dest]=routes[p]+[i];q.append(dest)
-                self.assertEqual(road,set(routes))
-                for i in routes[15,15]:
-                    a=dict(kind='depth',zone=z,direction=i,revision=depths.view(s)['revision'])
-                    s['timers'].clear();s['energy']=100
-                    server.act(s,a)
-                    with self.assertRaises(ValueError):server.act(s,a)
-                    if depths.view(s).get('event'):
-                        a=dict(kind='depth_event',zone=z,revision=depths.view(s)['revision'],accept=False)
+                def paths(origin):
+                    q=[origin];routes={origin:[]}
+                    for x,y in q:
+                        for i,(dx,dy) in enumerate(depths.DIRECTIONS):
+                            dest=x+dx,y+dy
+                            if dest in road and dest not in routes:
+                                routes[dest]=routes[x,y]+[i];q.append(dest)
+                    return routes
+                current=(1,1)
+                self.assertEqual(road,set(paths(current)))
+                goals=[p for p,kind in depths.landmarks(z,level).items() if kind!='rapid']
+                for target in [*goals,(15,15)]:
+                    for i in paths(current)[target]:
+                        a=dict(kind='depth',zone=z,direction=i,revision=depths.view(s)['revision'])
+                        s['timers'].clear();s['energy']=100
                         server.act(s,a)
                         with self.assertRaises(ValueError):server.act(s,a)
+                        if depths.view(s).get('event'):
+                            a=dict(kind='depth_event',zone=z,revision=depths.view(s)['revision'],accept=False)
+                            server.act(s,a)
+                            with self.assertRaises(ValueError):server.act(s,a)
+                    current=target
+                self.assertEqual(depths.view(s)['guardian']['name'],depths.GUARDIANS[level])
+                for _ in range(14):
+                    view=depths.view(s)
+                    if view['level']!=level:break
+                    a=dict(kind='depth_guardian',zone=z,revision=view['revision'],op='guard' if view['guardian']['warning'] else 'strike')
+                    s['timers'].clear()
+                    server.act(s,a)
+                    with self.assertRaises(ValueError):server.act(s,a)
                 self.assertEqual(depths.view(s)['level'],level+1)
+
+    def test_depth_guardian_reloads_and_retreats_without_reward(self):
+        import depths
+        s=self.s
+        x,y=hearth.site('cradle');s.update(x=x,y=y)
+        v=s['village'];v['choices']['cradle']=0
+        road,_=depths.layout('cradle',0)
+        i,previous=next((i,[15-dx,15-dy]) for i,(dx,dy) in enumerate(depths.DIRECTIONS) if (15-dx,15-dy) in road)
+        v['maps']={'cradle':dict(level=0,pos=previous,revision=0,used=[])}
+        server.act(s,dict(kind='depth',zone='cradle',revision=0,direction=i))
+        s=server.migrate(json.loads(json.dumps(s)))
+        self.assertEqual(depths.view(s)['guardian']['hp'],22)
+        xp=s['xp'];s['timers'].clear()
+        server.act(s,dict(kind='depth_guardian',zone='cradle',revision=1,op='retreat'))
+        self.assertEqual(depths.view(s)['pos'],previous)
+        self.assertIsNone(depths.view(s)['guardian'])
+        self.assertEqual(s['xp'],xp)
+
+    def test_companion_habit_and_cooldown(self):
+        s=self.s;v=s['village'];v['choices']['cradle']=0;v['levels']['nest']=1
+        with patch('hearth.time.time') as clock:
+            for i in range(3):
+                clock.return_value=1_800_000_000+i*hearth.CARE_WAIT
+                self.do('play')
+                with self.assertRaises(ValueError):self.do('pet')
+            self.assertEqual((v['bond'],s['energy']),(6,91))
+            self.assertEqual(hearth.companion(v)['habit'],'scout')
+            self.do('send')
+            self.assertEqual(v['trip']['amount'],3)
+            clock.return_value+=hearth.CARE_WAIT
+            with self.assertRaises(ValueError):self.do('pet')
+            self.s=server.migrate(json.loads(json.dumps(s)))
+            self.assertEqual(hearth.companion(self.s['village'])['habit'],'scout')
+
+    def test_depth_instinct_is_server_owned_and_expires(self):
+        import depths
+        s=self.s;x,y=hearth.site('cradle');s.update(x=x,y=y,skills=['lord'],depth_focus=75)
+        self.assertEqual(set(depths.INSTINCT),set(realm.SKILLS))
+        v=s['village'];v['choices']['cradle']=0
+        v['maps']={'cradle':dict(level=2,pos=[15,15],revision=0,used=[],guardian=dict(hp=38,turn=0,retreat=[14,15]))}
+        def action(op):
+            s['timers'].clear()
+            return dict(kind='depth_guardian',op=op,zone='cradle',revision=depths.view(s)['revision'])
+        with self.assertRaises(ValueError):server.act(s,dict(action('instinct'),charge=100))
+        server.act(s,action('strike'))
+        self.assertEqual(depths.view(s)['guardian']['instinct']['charge'],100)
+        server.act(s,dict(action('instinct'),skill='claw'))
+        self.assertEqual(depths.view(s)['guardian']['instinct']['name'],'Стойка стража')
+        s=server.migrate(json.loads(json.dumps(s)))
+        self.assertEqual(depths.view(s)['guardian']['instinct']['turns'],3)
+        with self.assertRaises(ValueError):server.act(s,action('instinct'))
+        server.act(s,action('strike'))
+        self.assertEqual(s['hp'],90)
+        server.act(s,action('guard'));server.act(s,action('guard'))
+        self.assertEqual(depths.view(s)['guardian']['instinct']['turns'],0)
+        self.assertEqual(s['depth_focus'],0)
 
     def test_server_probe(self):
         from smoke import start

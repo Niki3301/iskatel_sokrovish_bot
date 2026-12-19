@@ -63,6 +63,19 @@ class RoadTests(unittest.TestCase):
         self.visit('inn','meal')
         self.assertEqual((self.s['hp'],self.s['energy'],self.s['coins']),(65,70,20))
 
+    def test_restore_without_supplies_does_not_change_hamlet(self):
+        s=self.s
+        s['village']['supplies']=3
+        self.assertRaises(ValueError,self.visit,'hamlet','restore')
+        self.assertNotIn(s['region'],s['village'].get('rebuilt',[]))
+        self.assertNotIn('hamlet',wayfarers.view(s,self.now)['done'])
+        self.assertEqual(s['village']['supplies'],3)
+        s['village']['supplies']=4
+        self.visit('hamlet','restore')
+        self.assertEqual(s['village']['rebuilt'].count(s['region']),1)
+        self.assertEqual(s['village']['supplies'],0)
+        self.assertIn('hamlet',wayfarers.view(s,self.now)['done'])
+
     def test_invalid_requests(self):
         s=self.s
         self.assertRaises(ValueError,server.act,s,dict(kind='journey',site='crate',op='smash',cycle=self.now//360,region='cradle'))

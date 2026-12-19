@@ -92,7 +92,6 @@ def visit(s,a):
     elif key=='hamlet':
         if op=='restore':
             stock,trust,xp=-4,3,30;text='В заброшенных домах снова зажглись окна'
-            supplies.setdefault('rebuilt',[]).append(z)
         else:coins,dust=20,5;text='Под досками пустой мельницы спрятан кошель'
     elif key=='inn':
         if s['hp']>=100 and s['energy']>=100:raise ValueError()
@@ -100,6 +99,7 @@ def visit(s,a):
     elif key=='smith':
         stock,dust=-3,8;text='Кузнец переплавил старые застёжки'
     if s['coins']+coins<0 or supplies['supplies']+stock<0:raise ValueError()
+    if key=='hamlet' and op=='restore':supplies.setdefault('rebuilt',[]).append(z)
     if key=='inn':
         s['hp']=min(100,s['hp']+35);s['energy']=min(100,s['energy']+30)
     s['coins']+=coins;supplies['supplies']+=stock;bell['dust']+=dust

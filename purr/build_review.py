@@ -1,0 +1,32 @@
+"""Package the complete local game without any user's saves or secrets."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from build import ASSETS, ATLAS, LEGACY
+
+ROOT=Path(__file__).resolve().parent
+
+
+def build_review(output):
+    paths=({p.name for p in ROOT.glob('*.py') if not p.name.startswith('test_')
+            and not p.name.endswith('_test.py')
+            and p.name not in {'bench_render.py','build_review.py','compile_pack.py','smoke.py','platforms.py'}}
+           | {'index.html','ui.css','pack.js','ui.js','engine.js','client.js','practice.js','README.md','ember/README.md'}
+           | set(LEGACY) | (set(ASSETS)-set(ATLAS)))
+    paths.update('promo/'+n for n in ('cover.png','icon.png','description.txt','combat.jpg','world.jpg','defense.jpg','dialogue.jpg','moon.jpg'))
+    with ZipFile(output,'w',ZIP_DEFLATED) as z:
+        for path in sorted(paths):z.write(ROOT/path,path)
+        z.writestr('ЗАПУСК.txt','''Распакуй папку. Нужен Python 3.10 или новее. Дополнительные пакеты не нужны.
+Запусти review.py в Python (на компьютере: python review.py, на Android: открыть review.py в Pydroid и нажать ▶).
+Открой http://127.0.0.1:8000/ на том же устройстве. Игра доступна, пока работает Python.
+Для остановки нажми Ctrl+C или останови скрипт. Прогресс хранится отдельно в review-save.db.
+Это тестовый локальный сервер, не публичный мир. Платежи выключены; сохранения с боевого сервера не подключаются.
+''')
+    with ZipFile(output) as z:
+        assert z.testzip() is None
+        assert z.namelist()==sorted(paths)+['ЗАПУСК.txt']
+
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser()
+    p.add_argument('output',type=Path)
+    build_review(p.parse_args().output)

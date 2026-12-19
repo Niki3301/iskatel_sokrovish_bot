@@ -44,6 +44,7 @@ function lightChoice(key){
  return item&&unlocked(item)?item:null;
 }
 function wearLight(item){
+ if(item===fluff)petIdle60=clock;
  lightTrial=null;
  if(unlocked(item)){
    const key=slotFor(item);
@@ -52,7 +53,7 @@ function wearLight(item){
  }else{lightTrial=item;trialEnd=performance.now()+12000}
  $('boutique').close();dirty=true;
 }
-function lightIcon(ctx,item,t){
+function lightIcon(ctx,item,t,rest=0){
  const [, ,color,kind]=item;
  const oval=(x,y,w,h,fill,rot=0)=>{
    ctx.fillStyle=fill;ctx.beginPath();ctx.ellipse(x,y,w,h,rot,0,Math.PI*2);ctx.fill();
@@ -69,7 +70,7 @@ function lightIcon(ctx,item,t){
    }
    return;
  }
- drawFamiliar(ctx,item,t);
+ drawFamiliar(ctx,item,t,rest);
 }
 function fireflyArt(x,y,dir){
  if(clock>=trialEnd)lightTrial=null;
@@ -101,12 +102,13 @@ function fireflyArt(x,y,dir){
    g.globalAlpha=1;
  }
  if(pet){
-   const u=x-dir*37,v=y-48;
+   const rest=restPet60(pet);
+   const u=x-dir*37,v=y-48+36*rest;
    if(!petFollow||reduced||clock-petFollow.at>200||Math.hypot(u-petFollow.x,v-petFollow.y)>120)petFollow={x:u,y:v,at:clock};
    const f=1-Math.exp(-(clock-petFollow.at)/112);
    petFollow.x+=(u-petFollow.x)*f;petFollow.y+=(v-petFollow.y)*f;petFollow.at=clock;
-   g.translate(petFollow.x,petFollow.y+Math.sin(t)*3);
-   lightIcon(g,pet,t*2);
+   g.translate(petFollow.x,petFollow.y+Math.sin(t)*3*(1-rest));
+   lightIcon(g,pet,t*2,rest);
  }
  g.restore();
 }

@@ -18,3 +18,5 @@
  #combatPad #state58:not(:empty){bottom:80px}
  #combatPad #timing58{bottom:68px}
 }
+
+#danger .instinctReady{margin-top:5px;min-height:44px;padding:4px 8px;white-space:normal;color:#fff4bb;background:#553d58;border-color:#ffc884}

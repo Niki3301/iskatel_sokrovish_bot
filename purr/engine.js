@@ -319,24 +319,74 @@ function setupEngine(){
  document.addEventListener('contextmenu',e=>{if(!e.target.closest?.('input,textarea'))e.preventDefault()});
  document.addEventListener('dragstart',e=>e.preventDefault());
 }
+// Four-minute fronts rotate by region; transition at weather boundaries instead
+// of flashing. Presentation follows server time, not the device's timezone.
+const fronts60={cradle:'rain',forest:'rain',valley:'mist',city:'rain',ash:'ash',ice:'snow',
+ ruins:'mist',under:'ash',exile:'mist',forbidden:'ash',ancient:'mist',ascended:'snow'};
+function worldLook60(zone,seconds){
+ const index=Math.max(0,zones.indexOf(zone));
+ const turn=((seconds+index*41)%540+540)%540;
+ const soft=value=>{const x=Math.max(0,Math.min(1,value));return x*x*(3-2*x)};
+ const strength=soft((turn-155)/25)*soft((385-turn)/30);
+ const phase=seconds/1440*Math.PI*2;
+ const night=(1+Math.cos(phase))*.5;
+ return {kind:fronts60[zone]??'mist',strength,night,dusk:Math.abs(Math.sin(phase))**8};
+}
+function lamp60(x,y,r,kind,power){
+ if(power<.015||Math.abs(x-camera.x)>c.width/(2*camera.k)+r||Math.abs(y-camera.y)>c.height/(2*camera.k)+r)return;
+ const colors={ember:['#ffda88b8','#ff962848','#db681600'],moon:['#9cc8ffb0','#749bff3a','#285dff00'],
+              fire:['#ff6c62c0','#f454254a','#f1251600'],ice:['#b8ffffcb','#52b2e948','#498dff00'],storm:['#e8c1ffc0','#a265ee55','#693ffd00']};
+ const [hot,mid,cold]=colors[kind];
+ const img=haloSheet('lamp60-'+kind,[[0,hot],[.34,mid],[1,cold]]);
+ g.globalAlpha=power;g.drawImage(img,x-r,y-r,2*r,2*r);g.globalAlpha=1;
+}
 function weather(){
- const minutes=(now58()/60)%24;
- const night=(1+Math.cos(minutes*Math.PI/12))*.5;
- g.fillStyle='rgba(20,27,83,'+(.18*night)+')';
- g.fillRect(camera.x-c.width/(2*camera.k),camera.y-c.height/(2*camera.k),c.width/camera.k,c.height/camera.k);
- const rainy=['forest','valley','cradle','city'].includes(s.region)&&Math.floor(Date.now()/180000)%3===1;
- glade(night,rainy);valleyMist(night,rainy);
- if(quality==='low'||reduced)return;
- if(rainy){
-   g.beginPath();g.strokeStyle='#cbe9ff7a';g.lineWidth=.85;
-   for(let i=0;i<60;i++){
-     let x=camera.x-460+(i*67+clock*.065)%920,y=camera.y-300+(i*89+clock*.29)%600;g.moveTo(x,y);g.lineTo(x-3,y-10);
+ const {kind,strength,night,dusk}=worldLook60(s.region,now58());
+ const left=camera.x-c.width/(2*camera.k),top=camera.y-c.height/(2*camera.k);
+ const width=c.width/camera.k,height=c.height/camera.k;
+ g.save();
+ g.fillStyle='rgba(16,26,70,'+(.055+.23*night+.06*strength)+')';g.fillRect(left,top,width,height);
+ if(dusk>.05){g.fillStyle='rgba(255,154,99,'+(.13*dusk*(1-.65*strength))+')';g.fillRect(left,top,width,height)}
+ glade(night,kind==='rain'&&strength>.18);valleyMist(night,kind==='mist'&&strength>.24);
+ const t=reduced?0:clock;
+ g.globalCompositeOperation='screen';
+ const [x,y]=iso(0,0);
+ lamp60(x,y-12,96+Math.sin(t*.013)*4,['ice','ascended','ruins'].includes(s.region)?'moon':'ember',.34+.42*night);
+ if(s.camp?.bonded&&lightChoice('pet')===fluff&&petFollow&&quality!=='low'&&clock-petFollow.at<120)
+   lamp60(petFollow.x,petFollow.y,37,'ember',.16+.2*night);
+ const age=magic60?clock-magic60.at:Infinity;
+ if(age>=0&&age<620){
+   const fx=Math.max(0,1-age/620),r=30+36*(reduced?0:1-fx);
+   lamp60(magic60.x,magic60.y-17,r,magic60.element,.8*fx);
+   if(!reduced){
+     g.globalAlpha=fx*.7;g.strokeStyle={fire:'#ff9c6a',ice:'#a6f9ff',storm:'#ddacff'}[magic60.element];
+     g.lineWidth=1.6;g.beginPath();g.ellipse(magic60.x,magic60.y-3,r*.72,r*.28,0,0,Math.PI*2);g.stroke();
+   }
+ }
+ g.restore();
+ if(quality==='low'||reduced||strength<.02||kind==='mist')return;
+ g.save();g.globalAlpha=strength*.75;
+ const n=quality==='high'?65:32;
+ if(kind==='rain'){
+   g.strokeStyle='#cbe9ffb2';g.lineWidth=.85;g.beginPath();
+   for(let i=0;i<n;i++){
+     const x=left-10+((i*.618+t*.00015)%1)*(width+22),y=top-13+((i*.419+t*.00074)%1)*(height+22);
+     g.moveTo(x,y);g.lineTo(x-3,y-10);
    }
    g.stroke();
+ }else for(let i=0;i<n/2;i++){
+   const x=left+((i*.618+t*.000026)%1)*width,y=top+((i*.419+t*(kind==='snow'?.00011:.000051))%1)*height;
+   ellipse(x+Math.sin(i+t*.0015)*6,kind==='snow'?y:2*top+height-y,1+i%3*.25,1.35,kind==='snow'?'#f4fcff':'#ffb25b');
  }
- if(s.region==='ash'||s.region==='under'){
-   for(let i=0;i<25;i++)ellipse((i*153+clock*.01)%900,540-(i*79+clock*.04)%520,1.3,1.7,'#ffb25bcc');
- }
+ g.restore();
+}
+let magic60=null;
+function spell60(a,old,v){
+ const element=v.element;
+ if(old.region!==v.region)magic60=null;
+ if(!['fire','ice','storm'].includes(element)||!['attack','challenge','rune','wild_charge','wild_sweep'].includes(a.kind))return;
+ const foe=v.pack.find(m=>m.id===a.foe),[x,y]=iso(foe?.x??v.x,foe?.y??v.y);
+ magic60={x,y,element,at:performance.now()};dirty=true;
 }
 
 const wallMaps=new Map();
