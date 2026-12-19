@@ -48,7 +48,7 @@ async function request(path,options={}){
   if(practice)return practiceMove(JSON.parse(options.body));
   const headers={...options.headers};
   if(isYa)headers['X-Purr-Slot']=slot;
-  const r=await fetch(gameURL+path,{...options,headers,credentials:isYa?'omit':'same-origin',signal:AbortSignal.timeout(isYa&&!started?12000:90000)});
+  const r=await fetch(gameURL+path,{...options,headers,credentials:isYa?'omit':'same-origin',signal:AbortSignal.timeout(path==='/world'?8000:isYa&&!started?12000:90000)});
   if(r.status===401&&started)lost();
   return r;
 }
@@ -65,19 +65,22 @@ async function boot(){
       const img=art.get(id)||textureJobs.get(id);
       return Promise.race([img?.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);
     });
-    await loadRealm();
-    try{await platformInit()}catch(err){
-      if(!isYa)throw err;
+    const session=async()=>{
+      await platformInit();
+      let checkpoint=null;
+      try{checkpoint=JSON.parse(storage?.getItem(saveName)||'null')}catch{}
+      const r=await request('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkpoint})});
+      return {r,checkpoint,payload:r.ok?await r.json():null};
+    };
+    // World geometry and the saved character are independent downloads.
+    // Wait for both before the first render (and before the practice fallback).
+    const [world,player]=await Promise.allSettled([loadRealm(),session()]);
+    if(world.status==='rejected')throw world.reason;
+    if(player.status==='rejected'){
+      if(!isYa)throw player.reason;
       await Promise.all(visuals);startPractice();return;
     }
-    let checkpoint=null;
-    try{checkpoint=JSON.parse(storage?.getItem(saveName)||'null')}catch{}
-    let r;
-    try{r=await request('/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checkpoint})})}
-    catch(err){
-      if(!isYa)throw err;
-      await Promise.all(visuals);startPractice();return;
-    }
+    const {r,checkpoint,payload}=player.value;
     if(isYa&&!r.ok&&!(checkpoint&&r.status===400)){await Promise.all(visuals);startPractice();return}
     if(!r.ok){
       if(checkpoint&&r.status===400){
@@ -90,7 +93,7 @@ async function boot(){
       throw Error();
     }
     await Promise.all(visuals);
-    s=remember(await r.json());render();drawEndgame();$('msg').textContent='';
+    s=remember(payload);render();drawEndgame();$('msg').textContent='';
     started=true;
     if(!isYa)window.Telegram?.WebApp?.ready();
     ysdk?.features?.LoadingAPI?.ready();
@@ -145,6 +148,7 @@ function routePanel(){
   const [name,x,y,key,max,id]=goal(),panel=$('route'),ev=evolution(s);
   const close=Math.abs(x-s.x)+Math.abs(y-s.y)<=1;
   panel.replaceChildren();
+  partyRouteShortcut68(panel);
   const speaker=cast.findIndex(n=>n.zone===s.region&&n.x===x&&n.y===y);
   const boss=key&&realm.bosses.find(b=>b.key===key);
   const pic=boss?tile(boss.id,true):speaker>=0?portrait(speaker):icon(key?'boss'+id:'cat'+(ev.path||1)+'-'+(ev.stage+1),52);
@@ -202,15 +206,19 @@ function changeZoom(){
   $('zoom').innerHTML=glyph(zoomed?'out':'in');
   dirty=true;
 }
+const phoneGPU64=matchMedia('(pointer:coarse)');
 function paint(){
   const [x,y]=iso(visual.x,visual.y);
-  if(!c.clientHeight)return;
-  const budget=quality==='high'?3200000:quality==='low'?420000:950000;
-  const scale=Math.min(quality==='low'?1:2,window.devicePixelRatio||1,Math.sqrt(budget/(c.clientWidth*c.clientHeight)));
-  const w=Math.round(c.clientWidth*scale),h=Math.round(c.clientHeight*scale);
+  const viewW=c.clientWidth,viewH=c.clientHeight;
+  if(!viewW||!viewH)return;
+  // Auto trades some device-pixel supersampling for headroom on touch phones.
+  // High is still selectable and keeps the original detail and pixel budget.
+  const budget=quality==='high'?3200000:quality==='low'?380000:phoneGPU64.matches?640000:950000;
+  const scale=Math.min(quality==='low'?1:2,window.devicePixelRatio||1,Math.sqrt(budget/(viewW*viewH)));
+  const w=Math.round(viewW*scale),h=Math.round(viewH*scale);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const fit=Math.min(w/900,h/600);
-  camera=followLens(zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,c.clientWidth/280,c.clientHeight/475))*scale))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
+  camera=followLens(zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,viewW/280,viewH/475))*scale))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
   chart56();
   if(mapEdge()<=21){g.fillStyle='#153943';g.fillRect(0,0,w,h)}
   g.save();

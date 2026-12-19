@@ -8,14 +8,18 @@ function disposeGround(){
 function groundPass(){
  // Keep a single screen-sized copy only after the camera settles. Never freeze
  // the ocean, character layers, lighting, or interactive atlas labels.
- const canHold=mapEdge()===52&&zoomed&&quality!=='low'&&!driving&&!walk&&!target&&
+ const width=c.width/(2*camera.k),height=c.height/(2*camera.k);
+ const coastInView=(Math.abs(camera.x-450)+width+150)/50+(Math.abs(camera.y-285)+height+190)/26>=21;
+ // The inland path already draws one clipped terrain image. A screen copy
+ // costs memory and forces a flush with no composition left to save there.
+ const canHold=coastInView&&mapEdge()===52&&zoomed&&quality!=='low'&&!driving&&!walk&&!target&&
   Math.max(Math.abs(s.x),Math.abs(s.y))<34&&c.width*c.height<=1600000;
  const key=canHold?[s.region,c.width,c.height,camera.x,camera.y,camera.k,s.x,s.y,quality,!!hdImages.get('coast')].join(':'):'';
  const steady=key&&key===groundKey&&terrainRegion===s.region;
  if(steady&&groundCache?.ready){
   g.save();g.resetTransform();g.drawImage(groundCache,0,0);g.restore();return;
  }
- if(groundCache)groundCache.ready=false;
+ if(groundCache){if(!canHold)disposeGround();else groundCache.ready=false;}
  landscape();renderTiles();coast56();groundKey=key;
  if(!steady)return;
  if(!groundCache){
@@ -158,7 +162,7 @@ function foreground(o,a,b,actors){
  g.restore();
 }
 function renderTiles(){
- const scale=quality==='high'?1.25:quality==='low'?.75:1;
+ const scale=quality==='high'?1.25:quality==='low'?.625:phoneGPU64.matches?.875:1;
  if(!terrain||terrainScale!==scale){
    if(!terrain){
     terrain=document.createElement('canvas');
@@ -172,7 +176,7 @@ function renderTiles(){
    const ctx=terrain.getContext('2d');
    ctx.setTransform(scale,0,0,scale,670*scale,355*scale);
    ctx.clearRect(-670,-355,2240,1280);
-   clearTiles();makeTiles(ctx);terrain581(ctx);enrich(ctx);borderArt(ctx);terrainRegion=s.region;
+   clearTiles();makeTiles(ctx);terrain581(ctx);enrich(ctx);borderArt(ctx);landmark61(ctx,s.region);if(s.region==='cradle')raidGround63(ctx);terrainRegion=s.region;
  }
  if(!overview56())drawVisible(terrain,-670,-355,scale);
 }
@@ -305,7 +309,8 @@ function setupEngine(){
      e.preventDefault();
      if(!e.repeat&&!busy&&!walk&&performance.now()-attackAt>300){
        const foe=points.find(p=>p.o.wolf&&!p.o.dying&&Math.abs(p.o.x-s.x)+Math.abs(p.o.y-s.y)<=1);
-       if(foe)act(foe.o.optional?{kind:'challenge'}:foe.o.enemy==='raid'?{kind:'raid_attack'}:{kind:'attack',target:foe.o.enemy});
+       if(foe?.o.enemy==='raid')openRaid63();
+       else if(foe)act(foe.o.optional?{kind:'challenge'}:{kind:'attack',target:foe.o.enemy});
      }
      return;
    }
@@ -345,8 +350,15 @@ function weather(){
  const left=camera.x-c.width/(2*camera.k),top=camera.y-c.height/(2*camera.k);
  const width=c.width/camera.k,height=c.height/camera.k;
  g.save();
- g.fillStyle='rgba(16,26,70,'+(.055+.23*night+.06*strength)+')';g.fillRect(left,top,width,height);
- if(dusk>.05){g.fillStyle='rgba(255,154,99,'+(.13*dusk*(1-.65*strength))+')';g.fillRect(left,top,width,height)}
+ // These full-screen color passes covered the same rectangular pixels.
+ // Pre-compose their source-over colors to preserve dusk while writing once.
+ const shade=.055+.23*night+.06*strength;
+ const tint=classicArt?0:22/255, glow=dusk>.05?.13*dusk*(1-.65*strength):0;
+ const base=shade*(1-tint)*(1-glow),mid=tint*(1-glow),alpha=base+mid+glow;
+ const accent=tint?Number('0x'+palette61(s.region)[6].slice(1)):0;
+ const color=(x,y,z)=>Math.round((x*base+y*mid+z*glow)/alpha);
+ g.fillStyle='rgba('+color(16,accent>>16,255)+','+color(26,accent>>8&255,154)+','+color(70,accent&255,99)+','+alpha+')';
+ g.fillRect(left,top,width,height);
  glade(night,kind==='rain'&&strength>.18);valleyMist(night,kind==='mist'&&strength>.24);
  const t=reduced?0:clock;
  g.globalCompositeOperation='screen';

@@ -62,6 +62,13 @@ function journeyBook581(root,v){
  const key=selected581;
  if(!w.places[key]){
    info(box,'Выбери место. Кот сам найдёт дорогу. Новые встречи появляются каждые 6 минут.','p');
+   const landmark=site61(v.region);
+   if(landmark){
+     const dist=Math.abs(v.x-landmark.x)+Math.abs(v.y-landmark.y);
+     const route=regionButton(box,landmark.name+' · '+(dist<=1?'рядом':dist+' кл.'),()=>trailTo(landmark.x,landmark.y),'road581');
+     route.dataset.landmark=v.region;
+     route.setAttribute('aria-label','Ориентир: '+landmark.name+' · проложить путь');
+   }
    const grid=info(box,'','div');grid.className='grid581';
    for(const [id,[name,atlas,num]] of Object.entries(sites581)){
      const xy=w.places[id];if(!xy)continue;

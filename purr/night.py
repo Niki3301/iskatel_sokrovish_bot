@@ -41,10 +41,13 @@ def prepare(s,m,now):
     elif m['beat']%2==0:m['pattern']='rip'
     if m.get('trait') in ('ram','howl','rip'):m['pattern']=m['trait']
     m.update(mode='warn',strike=now+1.65-level*.11+(.3 if m['pattern']=='ram' else 0))
+    awakening.telegraph(s,m,now)
 
 def hurt(s,m,base,armor):
     pattern=m.get('pattern')
-    if pattern=='howl':
+    if pattern=='howl' and m.get('tell'):
+        awakening.signal(s,m)
+    elif pattern=='howl':
         for ally in s['pack']:
             if ally is not m and ally['hp'] and ally.get('species',-5)//5==m.get('species',-5)//5:ally['called']=3
     if pattern=='rip':armor//=2

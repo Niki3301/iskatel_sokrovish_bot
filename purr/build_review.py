@@ -9,8 +9,8 @@ ROOT=Path(__file__).resolve().parent
 def build_review(output):
     paths=({p.name for p in ROOT.glob('*.py') if not p.name.startswith('test_')
             and not p.name.endswith('_test.py')
-            and p.name not in {'bench_render.py','build_review.py','compile_pack.py','smoke.py','platforms.py'}}
-           | {'index.html','ui.css','pack.js','ui.js','engine.js','client.js','practice.js','README.md','ember/README.md'}
+            and p.name not in {'bench_render.py','build_review.py','compile_pack.py','smoke.py','platforms.py','performance_mobile.py'}}
+           | {'index.html','ui.css','pack.js','ui.js','engine.js','client.js','practice.js','README.md','PROVERKA-070.md','ember/README.md'}
            | set(LEGACY) | (set(ASSETS)-set(ATLAS)))
     paths.update('promo/'+n for n in ('cover.png','icon.png','description.txt','combat.jpg','world.jpg','defense.jpg','dialogue.jpg','moon.jpg'))
     with ZipFile(output,'w',ZIP_DEFLATED) as z:

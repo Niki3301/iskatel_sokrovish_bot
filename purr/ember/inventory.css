@@ -1,0 +1,15 @@
+#lootPanel .lootFilters62{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+#pack .lootFilters62 button,#pack .lootCard62 button,#shop>button{min-height:44px;margin:0;white-space:normal;overflow-wrap:anywhere}
+#lootPanel .lootFilters62 [aria-pressed="true"]{background:#ffdf91;color:#30220d;box-shadow:inset 0 0 0 2px #c2892b}
+#pack .lootCard62{border:1px solid #8e775755;border-inline-start:3px solid #778878;border-radius:10px;padding:8px;margin:6px 0;overflow-wrap:anywhere}
+#pack .lootCard62[data-rarity="1"]{border-inline-start-color:#469360}
+#pack .lootCard62[data-rarity="2"]{border-inline-start-color:#427fbe}
+#pack .lootCard62[data-rarity="3"]{border-inline-start-color:#9853cf}
+#pack .lootCard62[data-rarity="4"]{border-inline-start-color:#c28731}
+#pack .lootCard62[data-rarity="5"]{border-inline-start-color:#d14972}
+#pack .lootCard62 :is(strong,small),#pack .lootOverview62{display:block}
+#pack .lootHeader62{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+#pack .lootActive62{font-weight:bold}
+#pack .lootCompare62{border-top:1px solid #8e775755;padding-top:7px;margin-top:7px}
+#pack .lootCompare62 button{margin:5px 5px 0 0}
+#shop h3{margin:10px 0 3px}

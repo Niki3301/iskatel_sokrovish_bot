@@ -106,7 +106,8 @@ function setupUI(){
  $('challenges').append(endgame);
  endgame.open=true;
  nick.setAttribute('aria-label',nick.placeholder);$('editName').append(nick,rename);
- $('team').append(duelPanel,partyPanel,raidPanel);
+ $('team').append(duelPanel,raidPanel);
+ $('team').querySelector('h2').after(partyPanel);
  $('pack').append(marketPanel);
  chatInput.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send.click()};
  new ResizeObserver(()=>{dirty=true}).observe(c);
@@ -231,7 +232,7 @@ function selectPoint(u,v){
    if(Math.abs(x-s.x)+Math.abs(y-s.y)<=1){
      target=null;tab('play');
      if(found.o.wolf&&!found.o.dying&&s.hp&&performance.now()-attackAt>300){
-       if(found.o.optional)act({kind:'challenge'});else if(found.o.enemy==='raid')act({kind:'raid_attack'});
+       if(found.o.optional)act({kind:'challenge'});else if(found.o.enemy==='raid')openRaid63();
        else act({kind:'attack',target:found.o.enemy});
      }
      return true;
@@ -261,13 +262,13 @@ function routeState(){
  btn.textContent=!s.hp?'Возродиться':target?'Стоп':'Идти';
 }
 function localRaid(){
- const active=raidState&&s.region==='cradle'&&Math.abs(s.x-6)+Math.abs(s.y-5)<=1;
  const b=$('raidAction');
- b.hidden=!(active&&(!nearestWild()||packSafe(s))&&s.hp&&!s.echo&&s.embers.lane===null);
+ b.hidden=!nearRaid63()||(!packSafe(s)&&!!nearestWild());
  if(!b.hidden){
-   b.disabled=!raidState.hp;
-   b.querySelector('strong').textContent=raidState.hp?'Удар':'Победа';
+   b.onclick=openRaid63;
+   b.querySelector('strong').textContent=raidState.hp?'Круг зверя':'Победа';
    b.querySelector('small').textContent=raidState.hp+' HP';
-   b.setAttribute('aria-label',raidState.hp?'Атаковать общего босса · '+raidState.hp+' HP':'Общий босс повержен');
+   b.setAttribute('aria-label','Открыть Круг Древнего зверя');
  }
+ renderRaid63();
 }

@@ -68,10 +68,11 @@ class Night(unittest.TestCase):
     def test_danger(self):
         s=self.s
         m,boar,hound=s['pack'][:3]
+        m.update(x=hound['x']-1,y=hound['y'])
         night.prepare(s,boar,10)
         night.prepare(s,hound,10)
         self.assertGreater(night.hurt(s,boar,10,0),night.hurt(s,hound,10,0))
-        self.assertEqual(m['called'],3)
+        self.assertEqual(m['called'],4)
         s['pursuit']=9
         self.assertGreater(night.threat(s),0)
         server.act(s,dict(kind='rest'))

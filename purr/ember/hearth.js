@@ -99,6 +99,9 @@ function paintVillage(root,v){
    if(v.witness?.open)regionButton(box,v.witness.title,()=>fieldMenu('Сюжет'),'huntGold');
    title(c.tale[0]);tip(c.host+' · доверие '+c.trust+' · находки '+Object.keys(d.choices).length+'/12');
    const choice=d.choices[z];
+   const trophy=c.recipes?.find(r=>r.key==='field');
+   if(trophy?.state==='missing')tip('Первая разгаданная тайна даст трофей «'+trophy.trophy+'».');
+   else if(trophy?.state==='held')tip(trophy.trophy+' уже в сумке трофеев. Рецепт есть в «Дом → Кузница».');
    if(choice===undefined){
      p(c.tale[1]);
      if(!closeTo(...c.spot)){
@@ -194,6 +197,20 @@ function paintVillage(root,v){
    const row=info(root,'','section'),lvl=L[key]||0,cost=3*(lvl+1);
    info(row,name+' · '+lvl+'/3','strong');info(row,text,'p');
    if(lvl<3)doIt((lvl?'Улучшить':'Построить')+' · '+cost+' прип.', 'build',{building:key},d.supplies<cost,row);
+   if(key==='forge'&&c.recipes){
+     info(row,c.forge_set,'h3');
+     info(row,'2 предмета: +4 к атаке · 3 предмета: ещё +5 к защите. Трофеи не занимают место в сумке.','small');
+     for(const recipe of c.recipes){
+       const entry=info(row,'','div');
+       const stat=recipe.slot==='armor'?'к защите':recipe.slot==='weapon'?'к атаке':'к урону';
+       info(entry,recipe.name+' · +'+recipe.bonus+' '+stat,'strong');
+       info(entry,recipe.trophy+' · '+(recipe.state==='used'?'рецепт выполнен':recipe.state==='held'?'в наличии':recipe.source),'p');
+       if(recipe.state!=='used')doIt('Создать: '+recipe.name,'craft_trophy',{recipe:recipe.key},
+         !lvl||recipe.state!=='held'||v.loot.length>=100,entry);
+     }
+     if(v.loot.length>=100)info(row,'Освободи место в сумке. Трофеи не пропадут.','small');
+     if(!lvl)info(row,'Построй кузницу, чтобы использовать трофеи.','small');
+   }
    if(key==='forge'&&lvl){
      for(const i of v.loot){
        const n=(i.temper||0)+1;
@@ -285,6 +302,7 @@ function cavern(root,v){
  const [walls,cold,warm,edge]=palettes[scene.level];
  const goal=scene.goal, drained=scene.level===1&&goal&&goal.done===goal.total;
  info(root,scene.title+' · '+(scene.level+1)+'/3','strong');
+ if(scene.hint)info(root,scene.hint,'small');
  if(goal){
    info(root,goal.text+' · '+goal.done+'/'+goal.total,'strong');
    const dist=(n,pos,up,down)=>n===pos?'':(n>pos?up:down)+Math.abs(n-pos);
@@ -408,7 +426,7 @@ function witnessPage(root,v){
    return;
  }
  for(const line of w.lines)info(box,line,'p');
- if(w.step===4)return;
+ if(w.step===4){witnessSequel66(root,w);return;}
  if(!w.zone){info(box,'Продолжение главы ждёт в Зелёной колыбели.','small');return}
  if(!w.calm){info(box,'Заверши текущий бой или испытание, чтобы продолжить.','small');return}
  const label=['Поговорить с Лиской','Осмотреть корни','Поднять бубенчик','Вернуться к костру'][w.step];
@@ -424,4 +442,77 @@ function witnessPage(root,v){
    regionButton(box,'Повесить у костра · +2 доверия Лиски',()=>reply('share'),'huntGold');
    regionButton(box,'Оставить себе · +1 эссенция',()=>reply('keep'),'huntGold');
  }else regionButton(box,label,()=>reply(),'huntGold');
+}
+
+function witnessSequel66(root,w){
+ const q=w.sequel;if(!q)return;
+ const box=info(root,'','section');box.className='homestead witnessChapter';
+ info(box,q.title,'h3');
+ info(box,q.step===3?'Глава 2 завершена':'Глава 2 · '+q.step+'/3','small');
+ info(box,q.step===3?q.lines.at(-1):q.intro,'p');
+ if(q.step===3)return;
+ if(q.step===2)info(box,q.lines[0],'p');
+ if(!w.zone){info(box,'Продолжение ждёт в Зелёной колыбели.','small');return}
+ if(!w.calm){info(box,'Заверши текущий бой или испытание.','small');return}
+ const note=info(box,'','small');note.setAttribute('role','status');
+ async function send(op){
+   if(await act({kind:'witness',op,rev:q.rev})){
+     if(op==='second_scout'||op==='second_cache')petJoy=performance.now()+1200;
+     sample('memory_fragment');drawHuntBook();
+   }else note.textContent='Не удалось продолжить. Проверь, что ты у нужного места.';
+ }
+ if(q.scout)regionButton(box,closeTo(0,0)?'Попросить Пушка разведать тропу · 3 энергии':'К Пушку у костра',
+   ()=>closeTo(0,0)?send('second_scout'):trailTo(0,0));
+ if(q.cache){
+   info(box,q.guidance,'small');
+   regionButton(box,closeTo(...q.cache)?'Открыть тайник Пушка':'К тайнику Пушка',
+      ()=>closeTo(...q.cache)?send('second_cache'):trailTo(...q.cache));
+ }
+ regionButton(box,closeTo(...q.point)?q.label:'К месту · '+q.label,
+   ()=>closeTo(...q.point)?send(q.op):trailTo(...q.point),'huntGold');
+}
+function storyJournal66(v){
+ const box=$('storyJournal66'),w=v.witness;
+ if(!box)return;
+ box.hidden=!w;box.replaceChildren();if(!w)return;
+ box.className='homestead';
+ const q=w.sequel;
+ info(box,q?.title||w.title,'strong');
+ const summary=!w.open?'Найди камень памяти, раскрой тайну Колыбели или поговори с Лиской после поражения.':
+    q?.step===3?q.lines.at(-1):
+    !w.zone?'Вернись в Зелёную колыбель.':
+    q?.step===1?'Следующий шаг: '+q.label.toLowerCase()+' · '+q.place+(q.cache?' (Пушок отметил тайник).':'.'):
+    q?'Следующий шаг: '+q.label.toLowerCase()+'.':
+    ['Лиска ждёт у костра.','Осмотри корни яблони.','Найди бубенчик под камнем.','Вернись к костру и реши, кому доверить бубенчик.'][w.step];
+ info(box,summary,'small');
+ if(q?.step!==3)regionButton(box,'Открыть главу',()=>fieldMenu('Сюжет'));
+}
+function witnessPins66(){
+ const w=s.witness,q=w?.sequel;
+ if(!q||!w.zone||!w.calm||!zoomed||q.step===0)return;
+ const positions=q.step===3?[[q.world,q.branch==='share'?'Фонарь Лиски':'Личная метка',q.branch==='share'?'#ffcd76':'#acdcff']]:
+   (q.step===1?[[q.point,q.place,'#ffde8a'],...(q.cache?[[q.cache,'Тайник Пушка','#a3e6af']]:[])]:[]);
+ for(const [[x,y],label,color] of positions){
+   const [u,v]=iso(x,y),wide=c.width/(2*camera.k),tall=c.height/(2*camera.k);
+   if(Math.abs(u-camera.x)>wide+20||Math.abs(v-camera.y)>tall+25)continue;
+   if(q.step===3){
+     if(q.branch==='share'){
+       const glow=haloSheet('witness66-lantern',[[0,'#ffecabb8'],[.46,'#ffbf6040'],[1,'#ffbf6000']]);
+       const r=quality==='low'?20:27;
+       g.drawImage(glow,u-r,v-19-r,2*r,2*r);
+       g.fillStyle='#644633';g.fillRect(u-2,v-20,4,22);
+       g.fillStyle='#ffdc8c';g.fillRect(u-5,v-23,10,9);
+       g.fillStyle='#4b392f';g.fillRect(u-7,v-26,14,3);
+     }else{
+       ellipseOn(g,u,v-4,9,5,'#546a87');
+       ellipseOn(g,u,v-7,5,3,'#9cc7de');
+     }
+   }else ellipseOn(g,u,v,13,6,color+'70');
+   g.save();g.fillStyle=color;g.strokeStyle='#20272d';g.lineWidth=1.5;
+   g.beginPath();g.moveTo(u,v-19);g.lineTo(u+7,v-11);g.lineTo(u,v-3);g.lineTo(u-7,v-11);g.closePath();g.fill();g.stroke();
+   if(closeTo(x,y)){
+     g.font='bold 11px system-ui';g.textAlign='center';g.strokeText(label,u,v-23);g.fillText(label,u,v-23);
+   }
+   g.restore();
+ }
 }

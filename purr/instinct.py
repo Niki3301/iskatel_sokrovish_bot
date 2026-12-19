@@ -28,6 +28,20 @@ def attack(s,m,kind,damage,now,manual):
         _,power,_,energy,heal,counter,_=INSTINCT[action['key']]
         if damage>0 and kind!='wild_finish':damage+=counter if kind=='wild_block' else power
         s['hp']=min(100,s['hp']+heal)
+        # Branches now reward different decisions, not only different stats.
+        hit=s['wild_hit']
+        key=action['key']
+        if key in ('lord','renew') and kind=='wild_block' and (hit.get('read') or hit.get('perfect')):
+            energy+=6
+            hit['instinct_move']='ward'
+        elif key in ('shadow','anomaly') and kind=='wild_dodge' and (hit.get('read') or hit.get('perfect')):
+            s['counter']=dict(foe=m['id'],until=now+5)
+            s['wild_at']=max(now+2.2,s['wild_at'])
+            hit['instinct_move']='echo'
+        elif key in ('claw','beast') and kind=='wild_charge' and damage>0:
+            s['flurry']['count']=max(2,s['flurry']['count'])
+            energy+=5
+            hit['instinct_move']='pounce'
         s['energy']=min(100,s['energy']+energy)
         action['left']-=1
         if not action['left']:s.pop('field_instinct',None)

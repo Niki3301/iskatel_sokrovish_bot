@@ -37,17 +37,46 @@ function concealed58(m){
  return !m.opener&&!s.watch?.raid?.ids.includes(m.id)&&distanceTo(m)>2&&
   (m.mode==='mist'||([3,6].includes(m.breed)&&!m.revealed&&!m.elite));
 }
+function tell65(m){
+ const row={
+   ram:['Таран','уйди с линии'],rip:['Выпад','увернись'],phase:['Прыжок из тумана','увернись'],
+   venom:['Ядовитый укус','увернись'],web:['Паутина','поставь блок'],crush:['Тяжёлый удар','поставь блок'],
+   drain:['Кража энергии','поставь блок'],burn:['Огненный плевок','поставь блок'],
+   howl:['Вой стаи','сбей ударом'],alarm:['Тревога','сбей ударом'],ambush:['Выпад из засады','увернись']
+ }[m.pattern];
+ return row?row.join(' · '):'Готовит удар';
+}
+const instinctHints65={
+ 'Ярость хищника':'Заряженный удар сразу разгоняет серию',
+ 'Зов зверя':'Заряженный удар сразу разгоняет серию',
+ 'Стойка стража':'Удачный блок возвращает энергию',
+ 'Второе дыхание':'Удачный блок возвращает энергию',
+ 'Тихий шаг':'Удачный уворот даёт больше времени на контрудар',
+ 'Эхо двойника':'Удачный уворот даёт больше времени на контрудар'
+};
 function warning58(m,x,y,px,py){
  const color=colors58[m.pattern]||'#ff765d';
  g.save();g.strokeStyle=color;g.lineWidth=1.6;
- const width=m.pattern==='ram'?12:7,angle=Math.atan2(py-y,px-x);
+ const response=m.tell?.counter;
+ const now=now58(),fake=(m.tell?.fake||0)>now;
+ const width=response==='dodge'||m.pattern==='ram'?12:7,angle=Math.atan2(py-y,px-x);
+ if(fake)g.setLineDash([4,3]);
  const u=width*Math.sin(angle),v=-width*Math.cos(angle)*.64;
- g.fillStyle=color+'38';g.beginPath();g.moveTo(x-u,y-v);g.lineTo(x+u,y+v);
- g.lineTo(px+u,py+v);g.lineTo(px-u,py-v);g.closePath();g.fill();g.stroke();
- g.beginPath();g.ellipse(px,py,27,13,0,0,7);g.fill();g.stroke();
- const remaining=m.strike-now58();
+ g.fillStyle=color+'38';g.beginPath();
+ if(response==='interrupt'){
+   const r=31+Math.max(0,Math.min(m.tell.duration,m.tell.duration-(m.strike-now)))*6;
+   g.ellipse(x,y,r,r*.49,0,0,7);
+ }else if(response==='block'){
+   g.moveTo(px,py-17);g.lineTo(px+23,py-3);g.lineTo(px,py+13);g.lineTo(px-23,py-3);g.closePath();
+ }else{
+   g.moveTo(x-u,y-v);g.lineTo(x+u,y+v);g.lineTo(px+u,py+v);g.lineTo(px-u,py-v);g.closePath();
+ }
+ g.fill();g.stroke();
+ g.beginPath();g.ellipse(px,py,27,13,0,0,7);g.stroke();
+ g.setLineDash([]);
+ const remaining=m.strike-now;
  g.lineWidth=3;g.strokeStyle=remaining<=.42?'#92ffe0':color;
- g.beginPath();g.ellipse(x,y,25,11,0,-Math.PI/2,Math.PI*(2*Math.max(0,Math.min(1,remaining/1.65))-.5));g.stroke();
+ g.beginPath();g.ellipse(x,y,25,11,0,-Math.PI/2,Math.PI*(2*Math.max(0,Math.min(1,remaining/(m.tell?.duration||1.65)))-.5));g.stroke();
  g.restore();
 }
 function pose58(m,phase,wave,rush){
@@ -116,8 +145,10 @@ function combatClock58(){
  const web=s.web_until>time;
  $('combat_dodge').disabled=!warning||s.energy<(web?15:9);
  const meter=$('timing58');
- meter.hidden=!warning;meter.style.setProperty('--time',Math.max(0,Math.min(1,delta/1.65))*100+'%');
+ meter.hidden=!warning;meter.style.setProperty('--time',Math.max(0,Math.min(1,delta/(m.tell?.duration||1.65)))*100+'%');
  const statuses=[];
+ if(warning&&m.tell?.fake)statuses.push(m.tell.fake>time?'Обманный замах · жди':'Теперь выпад · уворот');
+ if(warning&&m.tell?.counter==='interrupt'&&delta<=.4)statuses.push('Вой поздно сбивать · защищайся');
  if(s.slow_until>time)statuses.push('Замедление');
  if(s.venom?.expires>time&&s.venom.ticks)statuses.push('Яд ×'+s.venom.ticks);
  if(web)statuses.push('Паутина · 15');

@@ -1,0 +1,10 @@
+#raidBook63{width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 26px);padding:14px;border:1px solid #a68a54;background:#171e2b;color:#f8ebce;border-radius:14px;overflow:auto;text-align:left}
+#raidBook63::backdrop{background:#071019a6}
+#raidBook63 header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#raidBook63 h2{margin:0;color:#ffdd96;font-size:1.2rem}
+#raidBook63 strong,#raidBook63 small,#raidBook63 progress{display:block;margin:6px 0}
+#raidBook63 progress{width:100%;accent-color:#e4b85e}
+#raidBook63 button{min-height:44px;margin:2px 6px 4px 0}
+.raidSeal63{margin:7px auto;width:64px;height:46px;display:grid;place-items:center;border:3px double #b99961;border-radius:50%;font-size:30px;color:#ffdd96}
+.raidSeal63.warn{color:#ffd4bb;border-color:#ea814f;background:#633629}
+#raidNotice63{min-height:1em;margin:4px 0}

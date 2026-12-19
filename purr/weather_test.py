@@ -22,6 +22,8 @@ def run():
                 conn.execute('UPDATE players SET state=?',(json.dumps(s),))
             page.reload();page.wait_for_function("()=>s?.stock?.cradle===3&&started")
             assert page.evaluate('''()=>{
+              const looks=zones.map(palette61);
+              if(new Set(looks.map(x=>x[3])).size!==12||new Set(looks.map(x=>x[2])).size!==12)return false;
               const n=worldLook60('cradle',0), day=worldLook60('cradle',720), mild=worldLook60('cradle',167), rain=worldLook60('cradle',230);
               return n.night>day.night&&mild.strength>0&&mild.strength<rain.strength&&rain.strength===1&&
                 worldLook60('ice',230).kind==='snow'&&worldLook60('ash',230).kind==='ash'&&worldLook60('ruins',230).kind==='mist';

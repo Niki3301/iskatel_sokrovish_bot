@@ -23,12 +23,35 @@ def signal(s,m):
         if ally is not m and 'breed' in ally and ally['hp'] and dist(m,ally)<=6 and not ally.get('opener'):
             ally['called']=max(ally.get('called',0),4)
 
+# Ordinary patrol encounters only; older saved windups and special modes
+# keep their original response until the server prepares a fresh attack.
+COUNTERS65={
+    'ram':'dodge','rip':'dodge','phase':'dodge','venom':'dodge',
+    'web':'block','crush':'block','drain':'block','burn':'block',
+    'howl':'interrupt','alarm':'interrupt','ambush':'dodge',
+}
+def telegraph(s,m,now):
+    m.pop('tell',None)
+    pattern=m['pattern']
+    if (pattern not in COUNTERS65 or m.get('breed') is None or m.get('opener')
+            or m.get('shade') or m.get('elite') or s['hunts']['run'] or s['watch']['raid']):
+        return
+    feint=pattern=='ambush' and m['turn']%2==0
+    if feint:m['strike']+=.63
+    m['tell']=dict(counter=COUNTERS65[pattern],fake=round(now+.8,3) if feint else 0,
+                   duration=m['strike']-now)
+
+def retreating(m):
+    return m['beat']<=m.get('withdraw_until',-1)
+
 def plan(s,m,d,shield,raid):
     """Return a movement order and optional goal. Attack checks take priority."""
     b=m.get('breed')
     if b is None or raid or m.get('opener'):return None,None
     if not shield and d<=4:
-        if b in (7,11) or m.get('elite') or b==0 and d<=3:signal(s,m)
+        if m.get('elite') or b==0 and d<=3:signal(s,m)
+        # A caller now needs to finish the howl, rather than silently ringing
+        # the alarm from the edge of the screen.
         if b in (3,6) and not m.get('revealed'):
             if d>2:return 'hide',None
             m.update(revealed=True,called=4)

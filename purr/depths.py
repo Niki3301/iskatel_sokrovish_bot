@@ -1,5 +1,6 @@
 """Three connected survey maps per region. Never send unopened caches to clients."""
 from functools import lru_cache
+import forgepath
 import random
 import realm
 import hearth
@@ -57,6 +58,56 @@ OBJECTIVES=(
     ('Верни два имени на печать',('rune','rune')),
 )
 OBJECT_NAMES=dict(winch='ворот',sluice='шлюз',rune='печать')
+# Layout 2: authored routes in the legacy coordinate space so the guardian,
+# viewport and serialization retain their original contract.
+ROUTES=(
+    # Mine: the blocked gallery is short; a dry crawlway circles around it.
+    (((1,1),(1,5),(12,5),(12,11),(15,11),(15,15)),
+     ((3,5),(3,2),(9,2),(9,5)),((6,5),(6,9),(12,9)),
+     ((6,9),(3,9),(3,12)),((12,11),(9,11),(9,14))),
+    # River: follow the dry banks to the sluice, or ford the fast water.
+    (((1,1),(5,1),(5,12),(15,12),(15,15)),
+     ((5,3),(13,3),(13,12)),((5,7),(13,7)),
+     ((9,3),(9,7)),((5,10),(2,10),(2,14)),((10,12),(10,15))),
+    # Hall: two separated wings feed the south gallery, with cross-passages.
+    (((1,1),(8,1),(8,13),(15,13),(15,15)),
+     ((8,4),(2,4),(2,10),(8,10)),((8,4),(14,4),(14,10),(8,10)),
+     ((2,7),(5,7),(5,10)),((14,7),(11,7),(11,4)),
+     ((8,13),(6,13),(6,15))),
+)
+FIXTURES=(
+    {(6,5):'rock',(7,5):'rock',(12,5):'winch',(9,2):'chest',(3,12):'spring',(9,14):'event'},
+    {(13,3):'sluice',(13,4):'rapid',(13,6):'rapid',**{(x,7):'rapid' for x in range(6,13)},
+     (2,14):'spring',(10,15):'chest',(9,3):'event'},
+    {(2,7):'rune',(14,7):'rune',(6,15):'chest',(5,7):'echo',(11,7):'echo',(8,8):'spring'},
+)
+ROUTE_HINTS=(
+    'Короткая галерея через завалы тратит энергию. Северный обход длиннее, но свободен.',
+    'По берегу можно идти без потерь. Открой шлюз, чтобы остановить течение на переправе.',
+    'Имена спрятаны в разных крыльях. Верни оба: одно само по себе лестницу не откроет.',
+)
+
+@lru_cache(maxsize=36)
+def authored_layout(z,level):
+    road=set()
+    for path in ROUTES[level]:
+        for (x,y),(u,v) in zip(path,path[1:]):
+            road.update((a,b) for a in range(min(x,u),max(x,u)+1) for b in range(min(y,v),max(y,v)+1))
+    fixtures=FIXTURES[level]
+    marks={p:k for p,k in fixtures.items() if k in OBJECT_NAMES or k=='rapid'}
+    items={p:k for p,k in fixtures.items() if p not in marks}
+    # Region-specific caches do not obstruct authored routes or overwrite landmarks.
+    rng=random.Random('gallery-63-'+z+str(level))
+    sites=sorted(road-set(fixtures)-{(1,1),(15,15),(2,1),(1,2),(15,14)})
+    for p,k in zip(rng.sample(sites,5),('chest','chest','echo','trap','trap')):
+        items[p]=k
+    return road,items,marks
+
+def scene_layout(d,z,level):
+    if d.get('geometry')==2:return authored_layout(z,level)
+    road,items=layout(z,level)
+    return road,items,landmarks(z,level) if d.get('route') else {}
+
 
 
 @lru_cache(maxsize=36)
@@ -92,7 +143,7 @@ def landmarks(z,level):
 
 def route_objective(d,z,level):
     if not d.get('route'):return None
-    marks=landmarks(z,level)
+    _,_,marks=scene_layout(d,z,level)
     remaining=[(x,y,kind) for (x,y),kind in marks.items()
                if kind!='rapid' and y*17+x not in d.get('used',())]
     need=len(OBJECTIVES[level][1])
@@ -107,11 +158,10 @@ def pattern(g,level):
 
 def view(s):
     z=s['region']
-    d=s['village'].get('maps',{}).get(z,{})
+    d=s['village'].get('maps',{}).get(z,{'geometry':2,'route':1})
     level=d.get('level',0)
     if level>=3:return dict(level=3)
-    road,items=layout(z,level)
-    marks=landmarks(z,level) if d.get('route') else {}
+    road,items,marks=scene_layout(d,z,level)
     x,y=d.get('pos',[1,1])
     goal=route_objective(d,z,level)
     radius=3+int('tracker' in s['skills'])
@@ -131,19 +181,18 @@ def view(s):
                       instinct=dict(name=name,aura=aura,charge=s.get('depth_focus',0),turns=active.get('left',0)))
     return dict(event=describe(d['pending']) if 'pending' in d else None,guardian=guardian,level=level,title=TITLES[level],pos=[x,y],radius=radius,tiles=tiles,
                 revision=d.get('revision',0),report=d.get('report','Найди лестницу в юго-восточном углу.'),
-                count=len(d.get('used',[])),goal=goal)
+                count=len(d.get('used',[])),goal=goal,hint=ROUTE_HINTS[level] if d.get('geometry')==2 else None)
 
 def move(s,a):
     v=s['village'];z=s['region'];direction=a.get('direction')
     if (z!=a.get('zone') or not at_entrance(s,z)
         or type(direction)!=int or not 0<=direction<4):raise ValueError()
-    d=v.setdefault('maps',{}).setdefault(z,dict(level=0,pos=[1,1],revision=0,used=[],route=1))
+    d=v.setdefault('maps',{}).setdefault(z,dict(level=0,pos=[1,1],revision=0,used=[],route=1,geometry=2))
     level=d['level']
     if 'pending' in d or 'guardian' in d or level>=3 or d['revision']!=a.get('revision'):raise ValueError()
-    road,items=layout(z,level)
+    road,items,marks=scene_layout(d,z,level)
     x,y=d['pos'];dx,dy=DIRECTIONS[direction];u,w=x+dx,y+dy
     if (u,w) not in road:raise ValueError()
-    marks=landmarks(z,level) if d.get('route') else {}
     code=w*17+u;kind=marks.get((u,w),items.get((u,w))) if code not in d['used'] else None
     if (kind=='rock' and s['energy']<3) or (kind=='winch' and s['energy']<4):raise ValueError()
     realm.tick(s,'depth',.18)
@@ -245,8 +294,10 @@ def fight_guardian(s,a,weapon=0):
         del d['guardian']
         d.update(level=level+1,pos=[1,1],used=[],route=1,report='Страж побеждён. Следующая лестница на юго-востоке.')
         s['xp']+=30;s['essence']+=2;v['supplies']+=6
+        trophy=forgepath.claim(s,'depth')
+        d['report']+=trophy
         realm.learn(s,'scout')
-        realm.note(s,'depth',z,GUARDIANS[level]+' побеждён · +30 опыта, +2 эссенции, +6 припасов',dict(level=level),xp=30)
+        realm.note(s,'depth',z,GUARDIANS[level]+' побеждён · +30 опыта, +2 эссенции, +6 припасов'+trophy,dict(level=level),xp=30)
         return
     if warning and op=='strike':
         s['hp']=max(1,s['hp']-(9+4*level+(3 if move=='current' else 0)-mitigation))

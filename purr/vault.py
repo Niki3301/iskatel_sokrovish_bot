@@ -4,7 +4,8 @@ from contextlib import closing
 from pathlib import Path
 import server, storage
 
-TABLES=('players','market','standings','region_supply','history','swaps','caravan','receipts','watches','banners')
+REQUIRED=('players','market','standings','region_supply','history','swaps','caravan','receipts')
+TABLES=REQUIRED+('watches','banners','fellowships','fellowship_members','fellowship_invites')
 
 def source(path):
     return sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)
@@ -13,7 +14,7 @@ def validate(db):
     if db.execute('PRAGMA integrity_check').fetchall()!=[('ok',)]:
         raise ValueError('Database integrity check failed')
     names={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if not set(TABLES[:-2])<=names or names-set(TABLES)-{'item_types','sqlite_sequence'}:
+    if not set(REQUIRED)<=names or names-set(TABLES)-{'item_types','sqlite_sequence'}:
         raise ValueError('Unexpected world schema')
     return names
 

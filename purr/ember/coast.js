@@ -142,6 +142,7 @@ function coastProp56(o,x,y){
 function bake56(u,v){
  const img=document.createElement('canvas');img.width=sw+2;img.height=sh+2;
  const p=img.getContext('2d'),land=new Path2D(),stream=new Path2D(),road=new Path2D(),stone=new Path2D();
+ const [stain,rock,path,waterHigh,waterLow,gravel,accent,flora]=palette61(s.region);
  const props=[],bridges=[],decor=[],banks=[];
  const ox=u*sw-1,oy=v*sh-1;
  p.translate(-ox,-oy);
@@ -168,36 +169,36 @@ function bake56(u,v){
   }
  }
  p.lineJoin='round';
- p.strokeStyle='#91ddd9aa';p.lineWidth=11;p.stroke(land);
- p.strokeStyle='#76664c';p.lineWidth=6;p.stroke(land);
+ p.strokeStyle=waterHigh+'aa';p.lineWidth=11;p.stroke(land);
+ p.strokeStyle=rock;p.lineWidth=6;p.stroke(land);
  p.save();p.clip(land);
  // Reuse a continuous patch of the region's painted ground; avoid a surface the size of the whole continent.
  p.save();p.translate(ox+1+(u%2?sw:0),oy+1+(v%2?sh:0));p.scale(u%2?-1:1,v%2?-1:1);
  const ratio=terrainScale/1.25;
  p.drawImage(terrain,1130*ratio,325*ratio,487*ratio,255*ratio,-1,-1,sw+2,sh+2);p.restore();
- p.fillStyle='#77684640';p.fillRect(ox,oy,sw+2,sh+2);
- p.fillStyle='#433f53ab';p.fill(stone);
- p.strokeStyle='#73522b50';p.lineWidth=8;p.stroke(road);
- p.fillStyle='#ddba7eb8';p.fill(road);
+ p.fillStyle=stain+'58';p.fillRect(ox,oy,sw+2,sh+2);
+ p.fillStyle=rock+'bc';p.fill(stone);
+ p.strokeStyle=rock+'68';p.lineWidth=8;p.stroke(road);
+ p.fillStyle=path+'c4';p.fill(road);
  p.save();p.clip(road);
  for(let i=0;i<460;i++){
    const x=ox+i*83%sw,y=oy+i*151%sh;
-   ellipseOn(p,x,y,2+i%4,1+i%2,i%3?'#78492938':'#fff0c270');
+   ellipseOn(p,x,y,2+i%4,1+i%2,i%3?rock+'52':gravel+'91');
  }
  p.restore();
  for(const [a,b,n] of decor){
   // n is divisible by three here. Use the quotient to vary foliage.
   const variant=n/3;
   if(variant%5===0&&understory(p,a,b,Math.floor(variant/5),18+n%6))continue;
-  sprite(p,'scenery',12+variant%3,a,b,12+n%14);
+  sprite(p,'scenery',flora[variant%3],a,b,12+n%14);
  }
  p.restore();
- p.strokeStyle='#395448';p.lineWidth=7;p.stroke(stream);
- p.strokeStyle='#95ebda';p.lineWidth=3;p.stroke(stream);
+ p.strokeStyle=waterLow;p.lineWidth=7;p.stroke(stream);
+ p.strokeStyle=accent+'8c';p.lineWidth=3;p.stroke(stream);
  const water=p.createLinearGradient(0,oy,0,oy+sh);
- water.addColorStop(0,'#2e9595');water.addColorStop(1,'#247e89');
+ water.addColorStop(0,waterHigh);water.addColorStop(1,waterLow);
  p.fillStyle=water;p.fill(stream);
- p.save();p.clip(stream);p.fillStyle='#9aeaee88';
+ p.save();p.clip(stream);p.fillStyle=gravel+'75';
  for(let i=0;i<190;i++)p.fillRect(ox+i*61%sw,oy+i*117%sh,10+i%6,1);
  p.restore();
  for(const [a,b,n] of banks){

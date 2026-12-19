@@ -45,7 +45,7 @@ function touchSetup(){
  c.addEventListener('pointermove',e=>{
    if(pending?.id!==e.pointerId||Math.hypot(e.clientX-pending.x,e.clientY-pending.y)<8)return;
    const box=stick.getBoundingClientRect(),r=box.width/2;
-   const x=Math.max(r, pending.x),y=Math.min(box.y+r,Math.max(c.getBoundingClientRect().top+r,pending.y));
+   const x=Math.max(box.x+r, pending.x),y=Math.min(box.y+r,Math.max(c.getBoundingClientRect().top+r,pending.y));
    pending=null;releaseKeys();target=null;routeState();
    stick.style.translate=(x-box.x-r)+'px '+(y-box.y-r)+'px';
    stickOrigin={x,y,r:r*.62};stickPointer=e.pointerId;
@@ -60,7 +60,8 @@ function touchSetup(){
  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
    if(e.pointerId===stickPointer)releaseStick();
  };
- addEventListener('resize',releaseStick);
+ // A tap begun before a rotation cannot become a walk on the rotated map.
+ addEventListener('resize',()=>{pending=null;releaseStick();dirty=true});
  $('raidAction').onclick=()=>{releaseKeys();act({kind:'raid_attack'})};
  const panes=[...document.querySelectorAll('#heroTabs button')];
  for(const button of panes)button.onclick=()=>{

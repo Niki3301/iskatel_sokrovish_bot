@@ -1,7 +1,7 @@
 """Settlement and field memories, resolved inside the player transaction."""
 
 import time
-import realm, letters
+import realm, letters, forgepath
 
 TALES=(
  ('Сад без весны','В дупле спит семечко последней яблони. Лиска просила оставить его для голодной зимы.','У костра уже всходит первый росток.','Дети будут делить последнее яблоко.'),
@@ -34,6 +34,7 @@ def init(s):
     s.setdefault('village',dict(rev=0,supplies=4,levels={},choices={},friends=[],bond=0,
         field=0,trip=None,report='Четыре связки припасов уцелели после пожара.'))
     letters.init(s['village'])
+    forgepath.migrate(s)
     return s
 
 def site(z):
@@ -54,7 +55,7 @@ def view(s):
     delivered=[(TALES[realm.ZONES.index(zone)][0],letters.MAIL[realm.ZONES.index(zone)][3 if dest=='home' else 4])
                for zone,dest in v['letters'].items() if dest!='carry']
     return dict(delivered=delivered,mail=letters.view(s),bonded=bonded(s),form=form(s),memories=memories,guests=guests,spot=site(z),tale=TALES[i],host=n['name'],trust=s['ties'].get(str(n['id']),0),
-                material=realm.WORLD['materials'][i],plans=BUILDINGS,now=now,harvest=yield_now(v,now),companion=companion(v))
+                material=realm.WORLD['materials'][i],plans=BUILDINGS,recipes=forgepath.view(s),forge_set=forgepath.SET,now=now,harvest=yield_now(v,now),companion=companion(v))
 
 def run(s,a):
     v=s['village'];z=s['region'];k=a.get('op');levels=v['levels'];now=int(time.time())
@@ -75,7 +76,7 @@ def run(s,a):
         s['xp']+=18
         place=name
         realm.learn(s,'leave' if choice else 'help')
-        report=TALES[realm.ZONES.index(z)][2+choice]
+        report=TALES[realm.ZONES.index(z)][2+choice]+forgepath.claim(s,'field')
     elif k in ('read','deliver'):
         if k=='deliver' and a.get('dest')=='home' and levels.get('farm') and letters.garden(v)<3:
             accrued=yield_now(v,now)
@@ -116,6 +117,8 @@ def run(s,a):
         s['inventory'].extend(['Зелье восстановления']*levels['lab'])
         report='Зелье восстановления ×'+str(levels['lab'])
         s['craft']+=1
+    elif k=='craft_trophy':
+        report=forgepath.craft(s,a.get('recipe'))
     elif k=='temper':
         item=next((i for i in s['loot'] if i['id']==a.get('item')),None)
         if not item or item.get('temper',0)>=levels.get('forge',0):raise ValueError()

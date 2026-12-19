@@ -1,4 +1,5 @@
 import siege,frontier,ranges,continent,wayfarers
+import forgepath, fellowship
 import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths, witness, instinct
 import wild, billing, night, terrain
 import exchange, caravan
@@ -25,7 +26,6 @@ lock=Lock()
 hits={}
 presence={}
 chat=[]
-parties={}
 duels={}
 duel_invites={}
 def duel_view(t):
@@ -34,17 +34,14 @@ def duel_view(t):
         for k in d['hp']:duels.pop(k,None)
         d=None
     return dict(active=dict(hp=d['hp'][t],enemy_hp=d['hp'][next(k for k in d['hp'] if k!=t)]) if d else None,invites=[dict(id=presence[k][1]['id'],name=presence[k][1]['name']) for k,e in duel_invites.get(t,{}).items() if k in presence and e>time.time()])
-invites={}
-def party_view(t):
-    leader=next((k for k,v in parties.items() if t in v),None)
-    members=parties.get(leader,[])
-    return dict(leader=leader==t,members=[presence[k][1] for k in members if k in presence],size=len(members),invites=[dict(id=presence[k][1]['id'],name=presence[k][1]['name']) for k,expiry in invites.get(t,{}).items() if k in presence and expiry>time.time()])
 RAID_HP=500
-raid=dict(hp=RAID_HP,round=1,ready=0,contributors={})
+raid=dict(hp=RAID_HP,round=1,ready=0,contributors={},turn=0)
+def raid_warning(turn):
+    return turn%3==2
 def raid_view():
     if raid['hp']==0 and time.time()>=raid['ready']:
-        raid.update(hp=RAID_HP,round=raid['round']+1,ready=0,contributors={})
-    return dict(hp=raid['hp'],max_hp=RAID_HP,round=raid['round'],participants=len(raid['contributors']),ready=raid['ready'])
+        raid.update(hp=RAID_HP,round=raid['round']+1,ready=0,contributors={},turn=0)
+    return dict(turn=raid['turn'],warning=raid_warning(raid['turn']),hp=raid['hp'],max_hp=RAID_HP,round=raid['round'],participants=len(raid['contributors']),ready=raid['ready'])
 def public_player(t,s):
     return dict(id=s['public_id'],name=s['name'],form=cycles.lineage.active(s),x=s['x']+s.get('sx',0)/1000,y=s['y']+s.get('sy',0)/1000,region=s['region'],level=1+s['xp']//30,hp=s['hp'])
 def touch(t,s):
@@ -53,6 +50,10 @@ def touch(t,s):
         for key in list(presence):
             if now-presence[key][0]>20:del presence[key]
         presence[t]=(now,public_player(t,s))
+def active_players():
+    with lock:
+        now=time.monotonic()
+        return {key:p for key,(stamp,p) in presence.items() if now-stamp<=20}
 def db():
     return storage.database(DB)
 def fresh():
@@ -172,7 +173,7 @@ def act(s,a,conn=None):
         s['daily']['claimed']=True;s['coins']+=50;s['essence']+=3
     elif k=='salvage':
         item=next((i for i in s['loot'] if i['id']==a.get('id')),None)
-        if not item or item['id'] in s['equipped_loot'].values():raise ValueError()
+        if not item or item.get('crafted') or item['id'] in s['equipped_loot'].values():raise ValueError()
         s['loot'].remove(item);s['essence']+=max(1,item['bonus']//2)
     elif k=='ascend':
         if not s['ascended_reward'] or s['essence']<20*(s['ascension']+1) or s['ascension']>=5 or abs(x)+abs(y)>1:raise ValueError()
@@ -241,7 +242,7 @@ def act(s,a,conn=None):
         s['equipped_loot'][item['slot']]=item['id']
     elif k=='sell_loot' and s['region']=='city' and abs(x-2)+abs(y-1)<=1:
         item=next((i for i in s['loot'] if i['id']==a.get('id')),None)
-        if not item or item['id'] in s['equipped_loot'].values():raise ValueError()
+        if not item or item.get('crafted') or item['id'] in s['equipped_loot'].values():raise ValueError()
         s['loot'].remove(item);s['coins']+=item['value']
     elif k in ('rescue','scent','guide','satchel'):
         realm.trail(s,k)
@@ -629,7 +630,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.60.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.70.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -637,9 +638,10 @@ class Handler(BaseHTTPRequestHandler):
             if not r:return self.reply({'error':'Unauthorized'},401)
             s=migrate(json.loads(r[0]));touch(t,s)
             with lock:
-                result=dict(server_time=time.time(),duel=duel_view(t),party=party_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
+                result=dict(server_time=time.time(),duel=duel_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
             with db() as c:
                 c.execute('BEGIN IMMEDIATE')
+                result['party']=fellowship.view(c,t,s,active_players(),time.time())
                 result['watch']=watchfire.status(c,s)
                 result['banners']=banners.standings(c,s)
                 row=c.execute('SELECT balance FROM region_supply WHERE zone=?',(s['region'],)).fetchone()
@@ -710,7 +712,7 @@ class Handler(BaseHTTPRequestHandler):
                     if s['region']!='city':raise ValueError()
                     if kind=='market_list':
                         item=next((i for i in s['loot'] if i['id']==a.get('id')),None);price=a.get('price')
-                        if not item or item['id'] in s['equipped_loot'].values() or type(price)!=int or not 1<=price<=100000 or c.execute('SELECT COUNT(*) FROM market WHERE seller=?',(t,)).fetchone()[0]>=10:raise ValueError()
+                        if not item or item.get('crafted') or item['id'] in s['equipped_loot'].values() or type(price)!=int or not 1<=price<=100000 or c.execute('SELECT COUNT(*) FROM market WHERE seller=?',(t,)).fetchone()[0]>=10:raise ValueError()
                         s['loot'].remove(item);c.execute('INSERT INTO market VALUES (?,?,?,?)',(item['id'],t,json.dumps(item),price))
                     else:
                         row=c.execute('SELECT seller,item,price FROM market WHERE id=?',(a.get('id'),)).fetchone()
@@ -757,37 +759,35 @@ class Handler(BaseHTTPRequestHandler):
                                 c.execute('INSERT INTO standings VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,name=excluded.name',(o['public_id'],o['name'],o['rating']))
                                 c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(o),other))
                                 duels.pop(t,None);duels.pop(other,None)
-                elif a.get('kind') in ('party_invite','party_accept','party_decline','party_leave'):
-                    s=migrate(json.loads(r[0]));kind=a['kind']
-                    with lock:
-                        leader=next((k for k,v in parties.items() if t in v),None)
-                        target=next((k for k,(_,p) in presence.items() if p['id']==a.get('id')),None)
-                        if kind=='party_leave':
-                            if leader is not None:
-                                members=parties.pop(leader);members.remove(t)
-                                if len(members)>1:parties[members[0]]=members
-                        elif kind=='party_invite':
-                            if not target or target==t or presence[target][1]['region']!=s['region'] or (leader is not None and leader!=t) or len(parties.get(t,[t]))>=5 or any(target in v for v in parties.values()):raise ValueError()
-                            invites.setdefault(target,{})[t]=time.time()+60
-                        elif kind=='party_decline':
-                            invites.get(t,{}).pop(target,None)
-                        else:
-                            if not target or leader is not None or invites.get(t,{}).get(target,0)<time.time() or any(target in v and k!=target for k,v in parties.items()) or len(parties.get(target,[target]))>=5:raise ValueError()
-                            parties.setdefault(target,[target]).append(t);invites.pop(t,None)
-                elif a.get('kind')=='raid_attack':
+                elif a.get('kind') in fellowship.ACTIONS:
                     s=migrate(json.loads(r[0]))
-                    if s['region']!='cradle' or abs(s['x']-6)+abs(s['y']-5)>1 or s['hp']<=0:raise ValueError()
+                    fellowship.action(c,t,s,a,active_players(),time.time(),migrate,realm.note)
+                elif a.get('kind') in ('raid_attack','raid_guard'):
+                    s=migrate(json.loads(r[0]))
+                    if (s['region']!='cradle' or not realm.near(s,6,5) or s['hp']<=0 or s['echo'] or s.get('moon')
+                        or s['hunts']['run'] or s['bell']['battle'] or s['embers']['lane'] is not None):raise ValueError()
                     with lock:
                         raid_view()
                         now=time.time()
-                        if raid['hp']<=0 or now-s.get('raid_at',0)<2:raise ValueError()
+                        if raid['hp']<=0:raise ValueError('Зверь уже повержен.')
+                        if now-s.get('raid_at',0)<2:raise ValueError('Пауза между ударами: 2 секунды.')
+                        warned=raid_warning(raid['turn'])
+                        guarded=a['kind']=='raid_guard'
+                        if (a.get('round')!=raid['round'] or a.get('turn')!=raid['turn']
+                            or guarded and not warned):
+                            raise ValueError('Ход уже изменился. Посмотри, что делает зверь.')
                         s['raid_at']=now
                         damage=min(raid['hp'],15+min(25,s['xp']//30)+2*s['weapon_upgrade'])
                         if s.get('element')==realm.ENEMIES['raid']['weak']:damage=min(raid['hp'],damage+7)
+                        if guarded:
+                            damage=min(raid['hp'],max(9,damage*2//3))
                         s['raid_hit']=damage
                         raid['hp']-=damage
+                        raid['turn']+=1
                         raid['contributors'][t]=raid['contributors'].get(t,0)+damage
-                        s['hp']=max(0,s['hp']-(12 if raid['hp']<=RAID_HP//2 else 8))
+                        if raid['hp']:
+                            loss=3 if guarded else (25 if warned else 10) if raid['hp']<=RAID_HP//2 else (19 if warned else 6)
+                            s['hp']=max(0,s['hp']-loss)
                         if raid['hp']==0:
                             for key,amount in raid['contributors'].items():
                                 if key==t:other=s
@@ -796,7 +796,7 @@ class Handler(BaseHTTPRequestHandler):
                                     if not row:continue
                                     other=migrate(json.loads(row[0]))
                                 other['xp']+=max(5,amount//2);other['coins']+=max(1,amount//5)
-                                other['events'].append('Совместная охота завершена. Вклад: '+str(amount))
+                                other['events'].append('Совместная охота завершена. Вклад: '+str(amount)+forgepath.claim(other,'raid'))
                                 if key!=t:c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(other),key))
                             raid['ready']=now+90
                 elif a.get('kind')=='chat':
@@ -835,7 +835,7 @@ class Handler(BaseHTTPRequestHandler):
             response=checkpoint(t,s)
             if path=='/receipt':response['consumed']=consumed
             self.reply(response)
-        except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith('Портал') else 'Действие недоступно'},400)
+        except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith(('Группа:','Портал','Ход уже изменился.','Пауза между ударами:','Зверь уже повержен.')) else 'Действие недоступно'},400)
 def start_database():
     if not storage.URL:return
     # The original Render service has a no-op build command. Use a private, ephemeral

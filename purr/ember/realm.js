@@ -164,6 +164,7 @@ function refreshTimer(b){
 }
 setInterval(()=>{if(!document.hidden&&!paused)document.querySelectorAll('[data-until]').forEach(refreshTimer)},1000);
 function fillRecord(){
+ if(!$('journal').hidden)storyJournal66(s);
  const book=$('moonBook');book.replaceChildren();
  info(book,'Пройдено '+Object.keys(s.moons||{}).length+' из 12. Отдохни у костра в любом регионе, чтобы войти в сон.');
  for(const [i,z] of zones.entries()){
@@ -200,7 +201,7 @@ function drawStandings(){
 let exchangeKey='';
 function exchangeUI(swap,players){
  const el=$('exchange');
- const items=s.loot.filter(x=>!Object.values(s.equipped_loot).includes(x.id));
+ const items=s.loot.filter(x=>!x.crafted&&!Object.values(s.equipped_loot).includes(x.id));
  const key=JSON.stringify([swap,items,players.map(x=>[x.id,x.name]),s.region]);
  if(exchangeKey===key)return;
  exchangeKey=key;

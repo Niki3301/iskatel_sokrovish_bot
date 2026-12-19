@@ -15,7 +15,7 @@ def view(c,t):
 
 def owned(s,id):
     item=next((x for x in s['loot'] if x['id']==id),None)
-    if not item or id in s['equipped_loot'].values():raise ValueError()
+    if not item or item.get('crafted') or id in s['equipped_loot'].values():raise ValueError()
     return item
 
 def apply(c,t,s,a,partner=None):

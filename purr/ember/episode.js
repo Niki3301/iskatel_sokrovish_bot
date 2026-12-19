@@ -25,7 +25,12 @@ function dialogue(){
  if(i<0||!s.hp||s.embers.lane!==null){
    el.hidden=true;talkKey='';spoken='';return;
  }
- const person=cast[i],lines=person.lines(s);
+ const person=cast[i],sequel=s.witness?.sequel;
+ const lines=person.lines(s);
+ if(i===0&&sequel?.step===3)lines.unshift([
+   sequel.branch==='share'?'Фонарь всё ещё горит. Сегодня у брода ночует целый караван.':
+   'Кто-то просил показать твою метку. Я сказала, что это не моя история.', 'Что ещё?'
+ ]);
  const standing=s.renown[s.region]||0;
  if(standing<=-3)lines.push(['У костра шепчутся о твоих проделках. За тропой следи вдвое внимательнее. Звери чуют вражду.','Я всё понял']);
  if(standing>=3)lines.push(['Ты своих в беде не бросаешь. За охоту на здешнюю стаю жители доплатят ещё три монеты.','Спасибо']);

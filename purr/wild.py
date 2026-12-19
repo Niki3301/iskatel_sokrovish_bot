@@ -192,7 +192,10 @@ def advance(s,now):
                  and m['hp']*4<=m['max'] and d<=3 and not m.get('retreated') and not m['strike'])
         if fleeing:
             m['retreated']=True
-            awakening.signal(s,m)
+            if m.get('breed') in (2,3,6,9,11) and not s['hunts']['run'] and not raid:
+                m['withdraw_until']=m['beat']+2
+            else:awakening.signal(s,m)
+        fleeing=fleeing or (not raiding and not opening and awakening.retreating(m))
         if not fleeing and (not shield or opening) and d<=1 and not attacker and m.get('stun',0)<=now:
             attacker=m
             if not m['strike'] or now-m['strike']>4:
@@ -315,15 +318,29 @@ def run(s,a,bonuses):
     elif k not in ('wild_strike','wild_assist','wild_charge'):
         if m['mode']!='warn' or now>m['strike']+.6:raise ValueError()
         dodge=k=='wild_dodge'
+        tell=m.get('tell') or {}
+        correct=tell.get('counter')==('dodge' if dodge else 'block')
+        fake=tell.get('fake',0)
         perfect=-.12<=m['strike']-now<=.42
         realm.spend(s,'energy',(15 if s.get('web_until',0)>now else 9) if dodge else 5)
+        if fake and now<fake:
+            pulse(s,m,'baited',0)
+            return
         d['guard']+=1
         damage=0 if dodge else 6+('renew' in s['skills'])*4
         m.update(mode='stun',stun=now+(3 if dodge else 1.6),strike=0)
         if dodge:s['riposte_until']=now+3
-        elif m.get('pattern')=='ram':damage+=6
+        elif m.get('pattern')=='ram' and not tell:damage+=6
+        if correct:
+            if dodge:
+                m['stun']+=.6
+                s['counter']=dict(foe=m['id'],until=now+3)
+            else:
+                damage+=5
+                s['energy']=min(100,s['energy']+3)
         realm.learn(s,'guard')
         pulse(s,m,'dodge' if dodge else 'block',damage)
+        if correct:s['wild_hit']['read']=tell['counter']
         if perfect:
             s['wild_hit']['perfect']=True
             s['counter']=dict(foe=m['id'],until=now+3)
@@ -355,6 +372,10 @@ def run(s,a,bonuses):
             hit.update(combo=s['flurry']['count'],counter=countered,charged=k=='wild_charge')
             if k=='wild_charge' or hit['combo']==5:
                 awakening.break_guard(s,m,now,safe)
+    if (manual and k in ('wild_strike','wild_charge') and damage>0 and m['mode']=='warn'
+            and (m.get('tell') or {}).get('counter')=='interrupt' and m['strike']-now>.4):
+        awakening.break_guard(s,m,now,safe,False)
+        s['wild_hit']['read']='interrupt'
     damage=lineage.combat(s,m,k,damage,now)
     damage=ranges.chain(s,m,damage,now)
     if k=='wild_assist' and not m.get('shade'):

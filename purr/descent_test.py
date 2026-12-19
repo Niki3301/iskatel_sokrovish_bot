@@ -15,6 +15,19 @@ def run():
             p.on('pageerror',lambda e: errors.append(str(e)))
             p.goto('http://127.0.0.1:'+str(http.server_port))
             p.wait_for_function('()=>s?.camp&&started')
+            # The first visit shows the authored route before the first move.
+            with server.db() as c:
+                s=json.loads(c.execute('SELECT state FROM players').fetchone()[0]);x,y=hearth.site('cradle')
+                s.update(x=x,y=y,hp=100,first_night='flee',wild_at=time.time()+180)
+                s['village']['choices']['cradle']=0
+                c.execute('UPDATE players SET state=?',(json.dumps(s),))
+            p.reload();p.wait_for_function('()=>s?.depth&&started')
+            p.tap('#huntOpen');p.locator('#fieldNav').get_by_role('button',name='Тайна',exact=True).tap()
+            p.get_by_text('Северный обход',exact=False).wait_for()
+            assert p.get_by_role('button',name='Восток',exact=True).is_disabled()
+            p.get_by_role('button',name='Юг',exact=True).tap()
+            p.wait_for_function('()=>s?.depth?.pos[1]===2')
+            p.tap('#huntClose')
             road,_=depths.layout('cradle',0)
             winch=next(iter(depths.landmarks('cradle',0)))
             winch_dir,winch_pos=next((i,[winch[0]-dx,winch[1]-dy]) for i,(dx,dy) in enumerate(depths.DIRECTIONS)

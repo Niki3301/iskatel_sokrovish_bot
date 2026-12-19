@@ -63,7 +63,10 @@ function wildChange(a,old,v){
      reaction={x,y,at:now,zone:v.region,protectedHit:true,text:'Пушок спас тебя!'};
      petJoy=now+1450;sample('heal');return;
    }
-   if(hit.perfect)streakNotice(k==='dodge'?'Идеальный уворот · ответь ударом':'Парирование · ответь ударом');
+   if(k==='baited'){streakNotice('Зверь обманул. Дождись выпада!');return}
+   if(hit.read==='interrupt')streakNotice('Крик сбит · стая не подошла');
+   if(hit.instinct_move)streakNotice({ward:'Стойка · вернулась энергия',echo:'Эхо · окно ответа дольше',pounce:'Рывок · серия ускорена'}[hit.instinct_move]);
+   else if(hit.perfect)streakNotice(k==='dodge'?'Идеальный уворот · ответь ударом':'Парирование · ответь ударом');
    if(k==='dodge'){dodgeAt=now;sample('dash')}
    if(k==='hit'&&m.breed!=null)concert?.call(m.opener?7:m.breed,Math.sign(m.x-m.y-v.x+v.y)*.47,true);
    else if(k==='hit'&&[8,9,11].includes(m.slot))sample(m.slot===9?'ram':'snarl',.09);
@@ -373,6 +376,7 @@ function packPanel(){
  if(pad.hidden){panel.dataset.key='';return}
  const warn=m.mode==='warn';
  $('combat_spare').hidden=!!m.shade||m.hp*2>m.max;
+ $('combat_spare').disabled=performance.now()<combatReady;
  $('combat_sweep').hidden=practice;
  $('combat_block').disabled=!warn||s.energy<5;
  $('combat_dodge').disabled=!warn||s.energy<9;
@@ -384,7 +388,7 @@ function packPanel(){
  if(panel.dataset.key===key&&!m.opener)return;
  panel.dataset.key=key;
  const pattern={...patterns58,howl:'Вой · зовёт стаю',ram:'Таран · блок!',rip:'Рывок · уворот!',despair:'Последний бросок',bite:'Готовит удар'};
- const hint=m.rage&&warn?'Ярость · блокируй таран!':warn?pattern[m.pattern]||'Готовит удар':m.mode==='stun'?'Оглушён · бей!':'Держи дистанцию';
+ const hint=m.rage&&warn?'Ярость · блокируй таран!':warn&&m.tell?tell65(m):warn?pattern[m.pattern]||'Готовит удар':m.mode==='stun'?'Оглушён · бей!':'Держи дистанцию';
  if(m.opener){
    const title=$('route').querySelector('strong');
    if(title){
@@ -400,6 +404,7 @@ function packPanel(){
      if(f.left)info(panel,f.name+' · '+f.left+' хода','small');
      else if(f.charge===100)regionButton(panel,'Пробудить инстинкт',()=>wildAction(nearestWild(),'instinct'),'instinctReady');
      else info(panel,'Инстинкт · '+f.charge+'%','small');
+     if(instinctHints65[f.name])info(panel,instinctHints65[f.name],'small');
    }
  }
  if(warn){$('play').scrollTop=0;concert?.accent('alert')}
@@ -407,6 +412,7 @@ function packPanel(){
 setInterval(()=>{
  if(!s||$('combatPad').hidden||document.hidden||paused)return;
  const left=Math.max(0,Math.ceil((sweepReady-performance.now())/1000)),btn=$('combat_sweep');
+ $('combat_spare').disabled=performance.now()<combatReady;
  if(!practice){
    btn.disabled=!!left||s.energy<18;
    btn.lastChild.textContent=left?left+' с':'Вихрь';
@@ -482,6 +488,7 @@ function drawVault(){
    coffer(row,base,trim,ownedCases.has(id));
    const body=info(row,'','div');info(body,title,'strong');info(body,desc,'small');
    const owned=ownedCases.has(id),product=caseCatalog.find(p=>p.id===id);
+   info(body,owned?(selected===id?'Куплен · надет':'Куплен'):(product?'Цена: '+product.price:'Только примерка'),'small');
    regionButton(body,owned?(selected===id?'Снять':'Надеть'):'Примерить · 12 с',()=>caseLook(item,!owned));
    if(!owned&&product)regionButton(body,'Купить · '+product.price,()=>buyCase(item),'goldBtn');
  }

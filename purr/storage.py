@@ -22,6 +22,10 @@ schema=(
     'CREATE TABLE IF NOT EXISTS history (id TEXT PRIMARY KEY, actor TEXT NOT NULL, details TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS region_supply (zone TEXT PRIMARY KEY, balance INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS standings (id TEXT PRIMARY KEY, name TEXT NOT NULL, rating INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS fellowships (id TEXT PRIMARY KEY,run_id TEXT,step INTEGER NOT NULL,marks TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS fellowship_members (actor TEXT PRIMARY KEY,group_id TEXT NOT NULL,seat INTEGER NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS fellowship_roster ON fellowship_members(group_id,seat)',
+    'CREATE TABLE IF NOT EXISTS fellowship_invites (recipient TEXT,sender TEXT,expires DOUBLE PRECISION NOT NULL,PRIMARY KEY(recipient,sender))',
     'CREATE TABLE IF NOT EXISTS players (token TEXT PRIMARY KEY,state TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS market (id TEXT PRIMARY KEY,seller TEXT NOT NULL,item TEXT NOT NULL,price INTEGER NOT NULL)'
 )
@@ -68,12 +72,12 @@ def postgres_pool():
 def database(path):
     if not URL:
         with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
-            if conn.execute("PRAGMA user_version").fetchone()[0]<5:
+            if conn.execute("PRAGMA user_version").fetchone()[0]<6:
                 with init_lock,conn:
                     conn.execute('BEGIN IMMEDIATE')
                     for sql in schema:conn.execute(sql)
                     seed(conn)
-                    conn.execute("PRAGMA user_version=5")
+                    conn.execute("PRAGMA user_version=6")
             yield conn
         return
     with slots:

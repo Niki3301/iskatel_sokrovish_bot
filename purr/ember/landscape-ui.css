@@ -1,0 +1,38 @@
+/* Wide phone: protect the notches, reserve thumb zones, keep the map centered. */
+@media(max-height:520px) and (orientation:landscape) and (any-pointer:coarse){
+ :root{
+  --wide-left:max(9px,calc(env(safe-area-inset-left) + 6px));
+  --wide-right:max(9px,calc(env(safe-area-inset-right) + 6px));
+  --dock:calc(var(--ad) + max(9px, env(safe-area-inset-bottom)));
+  --pad:clamp(62px,23dvh,83px);
+ }
+ header{padding-inline:var(--wide-left) var(--wide-right);height:calc(var(--head) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+ nav{margin-left:var(--wide-left);max-height:calc(100% - var(--dock) - var(--pad) - 14px)}
+ #scene #stick{left:var(--wide-left)}
+ #scene #raidAction,#scene :is(#combatPad,#storyPad){right:var(--wide-right);bottom:var(--dock)}
+ #scene #tools,#scene:has(#dialogue:not([hidden])) #tools{right:var(--wide-right);max-height:calc(100% - var(--dock) - 70px)}
+ #scene:has(:is(#combatPad,#storyPad):not([hidden])) #tools{max-width:calc(100% - 2 * var(--rail))}
+ #play:not(.defending):not(:has(#melody:not([hidden]))){
+  left:50%;transform:translateX(-50%);width:min(360px,calc(100% - var(--wide-left) - var(--wide-right) - 112px));
+  max-height:clamp(46px,calc(100% - var(--dock) - 96px),135px);
+ }
+ /* Combat cards should not cover the center where the two fighters face off. */
+ body:has(#scene :is(#combatPad,#storyPad):not([hidden])) #play:not(.defending):not(:has(#melody:not([hidden]))){
+  left:calc(var(--wide-left) + var(--slot) + 8px);transform:none;
+  width:min(235px,calc(50vw - var(--wide-left) - var(--slot) - 23px));
+ }
+ #scene #shortcuts{
+  left:50%;right:auto;transform:translateX(-50%);width:min(280px,calc(100% - 2 * var(--pad) - var(--wide-left) - var(--wide-right) - 36px));
+  bottom:var(--dock);
+ }
+ #scene:has(#raidAction:not([hidden])) #shortcuts{max-width:44%}
+ #scene:has(#shortcuts) #msg{bottom:calc(var(--dock) + 57px)}
+ #scene #lens56{left:50%;transform:translateX(-50%);bottom:calc(var(--dock) + 56px)}
+ #scene #dialogue:not([hidden]){
+  left:50%;right:auto;transform:translateX(-50%);width:min(420px,calc(100% - 2 * var(--rail) - var(--wide-left) - var(--wide-right)));
+  bottom:calc(var(--dock) + 54px);max-height:min(120px,calc(100% - var(--dock) - 69px));
+ }
+ body.panel aside{left:calc(var(--wide-left) + var(--slot) + 8px);bottom:var(--dock);width:min(510px,calc(100% - var(--wide-left) - var(--slot) - var(--wide-right) - 14px))}
+ dialog:is(#huntBook,#archive,#boutique,#quickChat,#dream){max-height:calc(100dvh - var(--dock) - 6px);max-width:calc(100vw - var(--wide-left) - var(--wide-right))}
+ #scene :is(#combatPad,#storyPad) button{min-width:44px;min-height:44px}
+}

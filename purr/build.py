@@ -29,6 +29,10 @@ ASSETS['ember/badges.css']='text/css; charset=utf-8'
 ASSETS.update({'ember/lineage.js':'text/javascript; charset=utf-8','ember/hd_forms.js':'text/javascript; charset=utf-8','ember/lineage.css':'text/css; charset=utf-8'})
 ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('shores','coast','hd_coast')})
 ASSETS['ember/coast.css']='text/css; charset=utf-8'
+ASSETS['ember/landscape-ui.css']='text/css; charset=utf-8'
+ASSETS['ember/fellowship.js']='text/javascript; charset=utf-8'
+ASSETS.update({'ember/raid.css':'text/css; charset=utf-8','ember/raid.js':'text/javascript; charset=utf-8'})
+ASSETS.update({'ember/inventory.css':'text/css; charset=utf-8','ember/inventory.js':'text/javascript; charset=utf-8'})
 ASSETS['ember/understory.webp']='image/webp'
 ASSETS.update({'ember/poses.js':'text/javascript; charset=utf-8','ember/lynx57.webp':'image/webp','ember/bastion57.webp':'image/webp'})
 ASSETS.update({'ember/awakening.js':'text/javascript; charset=utf-8','ember/awakening.css':'text/css; charset=utf-8'})

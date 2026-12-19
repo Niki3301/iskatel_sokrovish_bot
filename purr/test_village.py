@@ -122,7 +122,7 @@ class Village(unittest.TestCase):
             s.update(region=z,x=x,y=y,hp=100)
             s['village']['choices'][z]=0
             for level in range(3):
-                road,items=depths.layout(z,level)
+                road,_,marks=depths.authored_layout(z,level)
                 def paths(origin):
                     q=[origin];routes={origin:[]}
                     for x,y in q:
@@ -133,7 +133,7 @@ class Village(unittest.TestCase):
                     return routes
                 current=(1,1)
                 self.assertEqual(road,set(paths(current)))
-                goals=[p for p,kind in depths.landmarks(z,level).items() if kind!='rapid']
+                goals=[p for p,kind in marks.items() if kind!='rapid']
                 for target in [*goals,(15,15)]:
                     for i in paths(current)[target]:
                         a=dict(kind='depth',zone=z,direction=i,revision=depths.view(s)['revision'])
