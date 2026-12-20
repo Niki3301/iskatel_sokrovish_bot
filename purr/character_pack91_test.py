@@ -23,7 +23,7 @@ def run(extract):
     proc=subprocess.Popen([sys.executable,'review.py','--port','0'],cwd=extract,env=env,stdout=subprocess.PIPE,text=True)
     try:
         url=proc.stdout.readline().split()[1]
-        assert json.load(urlopen(url+'healthz',timeout=8))['version']=='1.5.0-rc.1'
+        assert json.load(urlopen(url+'healthz',timeout=8))['version']=='1.6.0-preview.1'
         with sync_playwright() as pw:
             b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
             def phone(reduced='no-preference'):

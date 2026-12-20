@@ -34,7 +34,7 @@ def run(root):
             assert not page.locator('#world').count()
             assert page.request.post(url+'/state',data={}).status==403
             assert page.request.get(url+'/world').status==403
-            assert page.request.get(url+'/healthz').json()['version']=='1.5.0-rc.1'
+            assert page.request.get(url+'/healthz').json()['version']=='1.6.0-preview.1'
             confirm.tap()
             page.wait_for_function("()=>typeof started!=='undefined'&&started&&!!s")
             page.locator('#route button').first.tap()

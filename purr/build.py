@@ -33,6 +33,7 @@ ASSETS['ember/coast.css']='text/css; charset=utf-8'
 ASSETS['ember/landscape-ui.css']='text/css; charset=utf-8'
 ASSETS['ember/routes79.js']='text/javascript; charset=utf-8'
 ASSETS['ember/wilderness110.js']='text/javascript; charset=utf-8'
+ASSETS.update({'ember/wilderness160.js':'text/javascript; charset=utf-8','ember/slate160.webp':'image/webp','ember/cliffs160.webp':'image/webp','ember/wolf160.webp':'image/webp'})
 ASSETS['ember/arch110.js']='text/javascript; charset=utf-8'
 ASSETS['ember/ward120.js']='text/javascript; charset=utf-8'
 ASSETS.update({'ember/arch-weapon.js':'text/javascript; charset=utf-8'})
@@ -57,7 +58,7 @@ def character_pack_images(folder='ember/character-pack'):
         manifest=json.loads((ROOT/f'{folder}/manifest.json').read_text(encoding='utf-8'))
         if manifest.get('schema')!=1:return {}
         actors=manifest.get('actors',{})
-        files={actors[role]['file'] for role in ('hero','liska','trader') if role in actors}
+        files={actors[role]['file'] for role in ('hero','liska','trader','mars','grom','iva') if role in actors}
         return {f'{folder}/{name}':('image/png' if name.endswith('.png') else 'image/webp')
                 for name in files if re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,40}\.(png|webp)',name)
                 and (ROOT/folder/name).is_file()}
@@ -68,6 +69,7 @@ ASSETS.update(character_pack_images('ember/fitil-prototype'))
 ASSETS['ember/fitil-prototype/manifest.json']='application/json'
 ASSETS.update(character_pack_images('ember/fox-and-ember'))
 ASSETS['ember/fox-and-ember/manifest.json']='application/json'
+ASSETS['ember/fox-and-ember/mars-portrait160.webp']='image/webp'
 ASSETS['ember/understory.webp']='image/webp'
 ASSETS.update({'ember/poses.js':'text/javascript; charset=utf-8','ember/lynx57.webp':'image/webp','ember/bastion57.webp':'image/webp'})
 ASSETS.update({'ember/awakening.js':'text/javascript; charset=utf-8','ember/awakening.css':'text/css; charset=utf-8'})

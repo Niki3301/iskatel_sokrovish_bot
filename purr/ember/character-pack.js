@@ -2,7 +2,7 @@
 const characterPack=(()=>{
  const folders=new Map([['test','ember/character-pack/'],['vector','ember/fitil-prototype/'],['painted','ember/fox-and-ember/']]);
  const preference='purr.characters';
- const roles=['hero','liska','trader'];
+ const roles=['hero','liska','trader','mars','grom','iva'];
  // These windows are visual only. A pack cannot change server cooldowns or hit timings.
  const durations=Object.freeze({attack:320,hurt:170,dodge:320,guard:360});
  const inside=(age,limit)=>Number.isFinite(age)&&age>=0&&age<limit;
@@ -32,7 +32,7 @@ const characterPack=(()=>{
      const tracks={};
      for(const side of ['left','right']){
        tracks[side]={};
-       for(const mode of ['idle','walk','attack','guard','hurt','dodge']){
+       for(const mode of ['idle','walk','attack','guard','hurt','dodge','talk']){
          const track=a[side]?.[mode];
          if(track===undefined&&mode!=='idle'&&mode!=='walk')continue;
          if(!Array.isArray(track)||track.length<1||track.length>24||
@@ -52,7 +52,7 @@ const characterPack=(()=>{
    badge.hidden=!enabled;
    badge.textContent=chosen==='painted'?'Рисованный пак · тест':chosen==='vector'?'Векторный прототип':'Тестовые спрайты';
    $('testSpritesNotice').textContent=chosen==='classic'?'Используется исходный визуал.':
-     enabled?(chosen==='painted'?'Фитиль: ходьба, удар, блок и уворот. Лиска: стойка и ходьба.':chosen==='vector'?'Упрощённый прототип Фитиля. Остальные персонажи без изменений.':'Временный пак персонажей. Прогресс не меняется.'):
+     enabled?(chosen==='painted'?'Фитиль, Лиска, Марс, Гром и Ива. Новые NPC меняют позу в диалоге.':chosen==='vector'?'Упрощённый прототип Фитиля. Остальные персонажи без изменений.':'Временный пак персонажей. Прогресс не меняется.'):
      pack?.unavailable?'Пак не загрузился. Используется исходный визуал.':'Загружаются тестовые спрайты…';
    dirty=true;
  }

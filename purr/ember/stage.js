@@ -4,12 +4,13 @@ const eyes53=[[37,77,109],[297,332,102],null,[809,844,105],[1064,1101,105],[1318
  [34,73,609],[291,327,604],[543,585,607],[800,837,611],[1055,1093,609],[1314,1349,612],
  [41,81,864],[290,330,864],[544,580,867],[799,837,863],[1065,1102,864],[1310,1350,869]];
 let spokenAt53=-5000;
-function resident53(ctx,id,size,close=false,talking=false,portrait=false,mood=0,spoken=spokenAt53){
+function resident53(ctx,id,size,close=false,talking=false,portrait=false,mood=0,spoken=spokenAt53,proximity=Number(close),speechBlend=null){
  const src=hdAsset('cast');if(!src)return false;
  const still=reduced||(!portrait&&!zoomed&&quality!=='high');
  const t=still?0:clock/1000,phase=t*2.7+id*4.6;
  const speech=talking&&!still&&clock-spoken<1320;
- const sway=still?0:Math.sin(phase),breath=sway*3-(close?4:0)-(speech?Math.abs(Math.sin(t*14))*6:0);
+ const sway=still?0:Math.sin(phase),voice=speechBlend??Number(speech);
+ const breath=sway*2.35-proximity*3.1-voice*Math.abs(Math.sin(t*13))*4;
  const sx=id%6*192,sy=Math.floor(id/6)*192;
  ctx.save();ctx.scale(size/256,size/256);ctx.translate(-128,-248);
  // Disjoint bands with shared boundaries keep the cloak joined to the paws.
@@ -41,23 +42,28 @@ function resident53(ctx,id,size,close=false,talking=false,portrait=false,mood=0,
        ctx.strokeStyle='#321e28';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-(j?14:7),y);ctx.quadraticCurveTo(x,y+8,x+(j?14:7),y-1);ctx.stroke();
      }else if(close)ellipseOn(ctx,x-2,y-5,3.8,4,'#fffada');
    }
-   if(speech)ellipseOn(ctx,eyes[0]%256+11,y+22,5,2+Math.abs(Math.sin(t*18))*5,'#55242b');
+   if(voice>0&&eyes&&!still)ellipseOn(ctx,eyes[0]%256+11,y+22,4.4*voice,voice*(2+Math.abs(Math.sin(t*16))*4),'#55242b');
  }
  ctx.restore();return true;
 }
+const residentFacing160=new Map();
 function villager53(o,x,y,slot,size){
  const id=o.actor??slot,near=closeTo(o.x,o.y);
  const talk=!$('dialogue').hidden&&+$('dialogue').dataset.actor===id;
- const step=reduced||near?0:Math.max(0,Math.sin(clock*.00087+id*7));
- const offset=step*step*Math.sin(clock*.003+id)*7;
- const [px]=iso(visual.x,visual.y);
- g.save();
- g.translate(offset,-step*Math.abs(Math.sin(clock*.012+id))*2);
- if(px>x+4)g.scale(-1,1);
- if(!reduced&&near)g.rotate(-.034*Math.sin(clock/335+id));
+ const tx=visual.x-o.x,ty=visual.y-o.y,delta=(tx-ty)*25;
+ const proximity=easeMotion160((2.3-Math.hypot(tx,ty))/1.45);
+ const rhythm=clock*.00147+id*1.618,clear=reduced?0:1-proximity;
+ const dx=Math.sin(rhythm)*2.5*clear,dy=-Math.abs(Math.sin(rhythm*1.9))*.75*clear;
+ const key=s.region+'/'+id;
+ let facing=residentFacing160.get(key)??(delta>0?-1:1);
+ if(delta>18)facing=-1;else if(delta< -18)facing=1;
+ residentFacing160.set(key,facing);
+ const voice=!reduced&&talk?easeMotion160((clock-spokenAt53)/110)*easeMotion160((1320-(clock-spokenAt53))/220):0;
+ g.save();g.translate(dx,dy);g.scale(facing,1);
+ if(!reduced)g.rotate(-.021*Math.sin(rhythm*.89)*proximity);
  const trust=s.ties?.[String(id)]||0;
  const mood=near?(trust>=2?1:trust<0?-1:0):0;
- const ok=resident53(g,id,size,near,talk,false,mood);
+ const ok=resident53(g,id,size,near,talk,false,mood,spokenAt53,proximity,voice);
  g.restore();return ok;
 }
 let lastFace53=-1000;
@@ -67,7 +73,7 @@ function paintFace53(el,actor,mood=0,spoken=spokenAt53){
    face=document.createElement('canvas');face.width=face.height=128;
    face.setAttribute('aria-hidden','true');el.appendChild(face);el.classList.add('speaking53');
    face.dataset.started=String(clock);
- }else if(reduced)return;
+ }else if(face.width!==128){face.width=face.height=128;el.classList.add('speaking53')}else if(reduced)return;
  const ctx=face.getContext('2d');ctx.clearRect(0,0,128,128);
  ctx.save();ctx.translate(88,190);resident53(ctx,actor,202,true,true,true,mood,spoken??Number(face.dataset.started));ctx.restore();
 }
@@ -78,15 +84,16 @@ function dialogue53(){
  if((!portraitInWorld&&!chapter)||!hdAsset('cast'))return;
  lastFace53=clock;
  if(chapter)paintFace53(chapter,0,Number(chapter.dataset.witnessFace),null);
+ else if(pane.dataset.actor==='0'&&$('characterLook').value==='painted')exchange160(pane,portraitInWorld);
  else paintFace53(portraitInWorld,Number(pane.dataset.actor));
 }
 // Median paw baseline per row, shared by base frames and motion subframes.
 const pawLine=[.97,.90,.88,.93,.92,.93,.88,.94,.91,.90,.93,.91,.86,.93,.89,.93];
-function creature53(index,size,moving,attack,alert){
+function creature53(index,size,moving,attack,alert,phase=null){
  const key='abcd'[index>>2],row=index%4;
  const t=clock/1000+index*.389;
  const beat=reduced?0:attack>0?4+3*attack:alert?4+.42*Math.sin(t*12):
-   moving?(t*9.5)%8:1-Math.cos(t*(2+index%4*.31));
+   moving?(phase===null?(t*9.5)%8:phase*8):1-Math.cos(t*(2+index%4*.31));
  const step=Math.round(beat*4)%32,sub=step%4,col=step>>2;
  // Do not interleave HD subframes with fallback art on a slow connection.
  if(!hdAsset(key))return false;
@@ -181,4 +188,64 @@ function bossSign53(slot,size,alert){
    g.beginPath();g.moveTo(-4,0);g.lineTo(0,-4);g.lineTo(5,0);g.lineTo(0,4);g.closePath();g.fill();g.restore();
  }
  g.restore();
+}
+
+// Use the four painted expressions instead of covering them with the old cast thumbnail.
+const foxFace160=new Image(),catFace160=new Image();
+foxFace160.src='ember/liska-voice/portrait.webp';
+catFace160.src='ember/gilded.webp';
+function exchange160(pane,el){
+ if(!foxFace160.naturalWidth||!catFace160.naturalWidth)return;
+ el.classList.remove('speaking53');
+ let face=el.querySelector('canvas');
+ if(!face){
+   face=document.createElement('canvas');face.width=face.height=192;
+   face.setAttribute('aria-hidden','true');el.append(face);
+ }
+ if(face.width!==192)face.width=face.height=192;
+ const t=Math.max(0,clock-spokenAt53),still=reduced||document.documentElement.classList.contains('purr-motion-calm');
+ const mood=pane.dataset.liskaFace;
+ const start=mood==='warn'?1:mood==='warm'?2:0;
+ const syllable=still||t>1560?0:Math.pow(Math.sin(t*.015),4)*Math.sin(Math.PI*t/1560);
+ const ctx=face.getContext('2d');
+ ctx.clearRect(0,0,192,192);
+ function layer(i,opacity){
+   ctx.globalAlpha=opacity;
+   ctx.drawImage(foxFace160,i%2*224,(i>>1)*224,224,224,0,0,192,192);
+ }
+ layer(start,1);
+ if(syllable>0)layer(3,syllable*.84);
+ if(!still&&start===1&&t>1400)layer(0,.84*easeMotion160((t-1400)/620));
+ const avatar=$('avatar');
+ let icon=avatar.querySelector('.listener160');
+ if(!icon){
+   icon=document.createElement('canvas');icon.className='listener160';
+   icon.width=icon.height=192;icon.setAttribute('aria-hidden','true');avatar.append(icon);
+ }
+ const c=icon.getContext('2d');
+ c.clearRect(0,0,192,192);c.save();c.translate(96,96);
+ const attention=still?1:easeMotion160(t/380);
+ c.rotate(-.08*attention+(still?0:.032*Math.sin(t*.003)));
+ c.scale(1.09,1.09);c.translate(-96,-96);
+ c.drawImage(catFace160,192,384,192,192,0,0,192,192);
+ // Match the HUD medal's eye centers and muzzle in its native pixel space.
+ const blink=still?0:Math.max(0,1-Math.abs((t+2200)%3400-3100)/135);
+ c.lineCap='round';
+ if(mood!=='warm'){
+   const fur=c.createRadialGradient(122,112,5,122,112,23);
+   fur.addColorStop(0,'#ffdea2');fur.addColorStop(.68,'#ffe7b0');fur.addColorStop(1,'#ffe7b000');
+   c.fillStyle=fur;c.fillRect(100,102,46,34);
+   c.strokeStyle='#59241b';c.lineWidth=3;c.beginPath();c.moveTo(115,110);c.quadraticCurveTo(124,106,135,105);c.stroke();
+ }
+ for(const [x,y,r,d] of [[88,88,18,1],[142,76,13,-1]]){
+   c.save();c.translate(x,y);c.rotate(-.24);
+   if(blink>.1){
+     c.fillStyle='#ed9b42';c.beginPath();c.ellipse(0,-r*(1-blink),r+1,r*blink,0,0,7);c.fill();
+     c.strokeStyle='#522516';c.lineWidth=4;c.beginPath();c.moveTo(-r,0);c.quadraticCurveTo(0,9*blink,r,0);c.stroke();
+   }
+   c.strokeStyle='#883916';c.lineWidth=5;c.beginPath();
+   c.moveTo(-r*.8,-r-6+d*attention*4);c.quadraticCurveTo(0,-r-12,r*.8,-r-6-d*attention*4);c.stroke();
+   c.restore();
+ }
+ c.restore();
 }

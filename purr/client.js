@@ -220,7 +220,8 @@ function paint(){
   const fit=Math.min(w/900,h/600);
   const closeK=Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,viewW/280,viewH/475))*scale));
   const opening=wildernessView110(visual);
-  camera=followLens(zoomed?{x,y:y-12-opening*6,k:closeK*(1-opening*(viewW>viewH?.12:.16))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
+  const focus=hearthFocus160();
+  camera=followLens(zoomed?{x:x+focus*14,y:y-12-opening*6+focus*(viewW>viewH?16:4),k:closeK*(1+.27*focus)*(1-opening*(viewW>viewH?.12:.16))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
   chart56();
   if(mapEdge()<=21){g.fillStyle='#153943';g.fillRect(0,0,w,h)}
   g.save();
@@ -232,7 +233,16 @@ function paint(){
   }
   if(!reduced)drawEffect();
   if(quality!=='low')atmosphere();
-  weather();wildernessFrame110();wind();rainWeather76();
+  weather();wildernessFrame110();
+  if(focus){
+    // Cool the edges of the clearing. Keep the two faces in unobstructed light.
+    const shade=haloSheet('hearthDepth160',[[0,'#07172800'],[.31,'#07172800'],[.57,'#0716223b'],[1,'#041222a6']]);
+    g.save();g.globalAlpha=focus;
+    const rx=Math.max(151,w/camera.k*.83),ry=Math.max(126,h/camera.k*.87);
+    g.drawImage(shade,x+14-rx,y-26-ry,rx*2,ry*2);
+    g.restore();
+  }
+  wind();rainWeather76();
   counterEffect();previousLife();
   g.restore();
 }

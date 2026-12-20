@@ -61,7 +61,7 @@ def run():
                     assert p.evaluate("""()=>{
                       const box=id=>$(id).getBoundingClientRect();
                       const a=box('stick'),b=box('combat_strike'),ad=parseFloat(getComputedStyle(document.body).getPropertyValue('--ad'));
-                      return box('play').right<innerWidth/2&&window.rotateProbe===2&&a.left>=7&&b.right<=innerWidth-7&&a.right<b.left&&
+                      return box('play').left>innerWidth/2&&window.rotateProbe===2&&a.left>=7&&b.right<=innerWidth-7&&a.right<b.left&&
                         a.bottom<innerHeight-ad&&b.bottom<innerHeight-ad&&b.width>=44&&
                         $('combat_strike').contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
                     }"""), (size,platform)

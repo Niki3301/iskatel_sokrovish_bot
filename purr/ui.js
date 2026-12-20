@@ -199,12 +199,14 @@ function nameplates(){
  const city=cityLabelMode120();
  const labels=city?[...points].sort((a,b)=>cityLabelRank120(b.o,qx,qy)-cityLabelRank120(a.o,qx,qy)||distanceTo(a.o)-distanceTo(b.o)):
   opening?wildernessLabels110(points,qx,qy):points;
+ const meeting=fireside160();
  const minorBudget=c.clientWidth>c.clientHeight?4:3;
  let minorDrawn=0;
  for(const pt of labels){
    const {name,o,a,b}=pt;
    if(pt.iconOnly)continue;
    const quest=o.x===qx&&o.y===qy&&!o.remote;
+   if(meeting&&(name==='Лиска'||!quest&&!o.wild?.opener&&o.wild?.mode!=='warn'&&distanceTo(o)>2.5))continue;
    const cityRank=city?cityLabelRank120(o,qx,qy):0;
    if(city&&cityRank<0)continue;
    const minor=city?cityRank<4:opening&&wildernessLabelRank110(o,qx,qy)<3;

@@ -27,6 +27,14 @@ function wildernessLabels110(list,qx,qy){
 }
 function wildernessGround110(ctx){
  if(!['cradle','forest','valley'].includes(s.region))return;
+ if(openingGround160(ctx)){
+   if(s.region==='cradle'&&!practice){
+     // The new material is applied after meadow(); preserve the original creek silhouette.
+     ctx.save();ctx.translate(450,285);ctx.scale(landScale(),landScale());ctx.translate(-450,-285);
+     brook(ctx,seed160(92731));ctx.restore();archGround110(ctx);
+   }
+   return;
+ }
  const [x,y]=iso(0,0);
  ctx.save();ctx.translate(x,y);ctx.scale(1,.54);
  // Blue tree shadows recede into the woodland. The broken earthen track is painted

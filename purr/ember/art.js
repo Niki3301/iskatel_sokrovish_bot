@@ -51,7 +51,7 @@ function sceneArt(o,x,y,v){
  let halfway=false,slot=0,id='actors',size=55,dir=1,dy=0,dx=0;
  const age=clock-attackAt,hit=clock-enemyHurtAt,life=clock-hurtAt;
  if(o.player||o.remote){
-   id='hero';dir=o.player?v.dir:1;
+   id='hero';dir=o.player?v.dir:o.dir??1;
    size=o.player?58+evolution(s).stage*3+(s.bell?.forms||0)*3:53;
    if(o.player&&!reduced){
      if(age>=0&&age<320){
@@ -92,7 +92,11 @@ function sceneArt(o,x,y,v){
    slot=o.actor?5+(o.actor-5)%3:o.name==='Кузнец Гром'?3:o.sage?1:s.region==='city'?2:s.region==='exile'?4:0;
  }else return false;
  if(!sheet(id))return false;
- if(!reduced&&!o.player)dy+=Math.sin(clock*.003+o.x)*1.2;
+ if(o.remote&&!reduced&&o.gait?.phase<1){
+   const f=Math.floor(o.gait.phase*16);
+   slot=4+(f>>1);halfway=!!(f%2);
+   dy=-Math.abs(Math.sin(o.gait.phase*Math.PI*2))*1.8*o.gait.strength;
+ }else if(!reduced&&!o.player)dy+=Math.sin(clock*.0024+o.x)*.55;
  g.save();
  if(o.dying)g.globalAlpha=Math.max(0,1-(clock-deadEnemy.at)/400);
  if(o.player&&s.companion){
@@ -107,6 +111,33 @@ function sceneArt(o,x,y,v){
    fireflyArt(x,y,dir);
    evolutionAura(x,y,evolution(s));
    if(wearsNight())nightSparkles(x,y,dir);
+ }
+ const keeper=o.npc&&!o.remote&&slot===0&&o.x===2&&o.y===1;
+ const resting160=!walk&&!running&&age>=320&&life>=170&&clock-dodgeAt>=320&&clock-guardAt>=360;
+ const focus=(keeper||o.player&&!usingForm())?hearthFocus160():0;
+ if(focus){
+   if(keeper){
+     // Give the keeper room to turn toward the approaching player.
+     const [px,py]=iso(visual.x,visual.y);
+     const overlap=easeMotion160(1-Math.hypot(x-px,y-py)/47);
+     // Pass behind the player when crossing from the far side.
+     const arc=Math.min(1,Math.max(0,(px-x)/28));
+     x+=overlap*36*Math.cos(Math.PI*arc);
+     y-=overlap*(3+29*Math.sin(Math.PI*arc));
+     dir=x>px?-1:1;
+   }else if(resting160&&fireside160())dir=visual.x-visual.y<=1?1:-1;
+   if(!reduced&&(keeper||resting160)){
+     const beat=clock*.0028+(keeper?0:2.4);
+     const elapsed=clock-spokenAt53-(keeper?0:390);
+     const nod=fireside160()&&elapsed>0&&elapsed<460?Math.sin(elapsed*Math.PI/460):0;
+     dx+=focus*(.54*Math.sin(beat)+dir*nod*1.6);
+     dy-=focus*(.46*Math.cos(beat)-nod*1.15);
+   }
+   size*=1+.10*focus;
+   g.save();g.globalAlpha*=focus;
+   groundLight160(g,x+11,y+4,27,6,.31,'#15141de6','#16182077');
+   groundLight160(g,x,y,26,12,0,'#ffbd6240','#ffd17a19');
+   g.restore();
  }
  contact(g,x+dx*.7,y,size);
  g.translate(x+dx,y+dy);g.scale(dir,1);
@@ -128,16 +159,32 @@ function sceneArt(o,x,y,v){
    if(!reduced){const breath=Math.sin(clock*.003+slot);g.rotate(alert?-.13*Math.sin(Math.PI*hit/450):.023*breath);g.scale(1-.018*breath,1+.04*breath)}
  }
  const pose57=o.player&&usingForm()?action57(slot):null;
- const role=id==='hero'?'hero':o.npc&&(o.name==='Лиска'||!o.name&&!o.sage&&!o.actor&&s.region==='cradle')?'liska':null;
+ const role=id==='hero'?'hero':o.npc&&!o.remote&&o.name==='Торговец Марс'?'mars':
+   o.npc&&!o.remote&&o.name==='Кузнец Гром'?'grom':o.npc&&!o.remote&&o.sage?'iva':o.npc&&(o.name==='Лиска'||!o.name&&!o.sage&&!o.actor&&s.region==='cradle')?'liska':null;
  const [pose,progress]=o.player&&!reduced
    ?characterPack.motion({attack:age,hurt:life,dodge:clock-dodgeAt,guard:clock-guardAt,
      walking:!!walk||running,gait:walk?clock-walk.at:gaitTime,clock})
-   :['idle',reduced?0:clock];
+   :o.remote&&!reduced&&o.gait?.phase<1?['walk',o.gait.phase*STEP_MS]:['idle',reduced?0:clock];
  const legacyForm=o.player&&usingForm()||o.remote&&o.form>=0;
  const rim=o.player&&zoomed&&wildernessView110(visual)>.25;
  if(rim){g.shadowColor='#120e18d9';g.shadowBlur=3;g.shadowOffsetY=1}
- const alternate=role&&!legacyForm&&characterPack.draw(g,role,dir,pose,progress,size);
- const painted=alternate||(id==='hero'?(o.player&&formSprite(g,size,slot,undefined,pose57)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
+ const talking=!reduced&&!$('dialogue').hidden&&
+   (role==='mars'&&$('dialogue').dataset.actor==='2'||role==='grom'&&$('dialogue').dataset.actor==='3'||role==='iva'&&$('dialogue').dataset.actor==='1');
+ if(focus){
+   if(!reduced&&(keeper||resting160)){
+     const at=clock-spokenAt53-(keeper?0:390);
+     const turn=fireside160()&&at>0&&at<720?Math.sin(at*Math.PI/720):0;
+     g.rotate(focus*(.011*Math.sin(clock*.0024+(keeper?2:0))+.039*turn));
+   }
+   g.imageSmoothingQuality='high';
+   if(quality!=='low'){
+     const base=g.filter&&g.filter!=='none'?g.filter+' ':'';
+     g.filter=base+'contrast('+(1+.23*focus)+') brightness('+(1+.19*focus)+') saturate('+(1+.16*focus)+')';
+     g.shadowBlur=2;g.shadowColor='#ffbf73a8';g.shadowOffsetX=-1.5;g.shadowOffsetY=-.6;
+   }
+ }
+ const alternate=role&&!legacyForm&&characterPack.draw(g,role,dir,talking?'talk':pose,progress,size);
+ const painted=alternate||(o.wolf&&['wolf','forest_wolf'].includes(o.enemy)&&wolfStamp160({story:true},size,1,hitTarget===o.enemy&&hit>=0&&hit<220?.4:0,false,0))||(id==='hero'?(o.player&&formSprite(g,size,slot,undefined,pose57)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
    o.npc&&!o.remote?villager53(o,x,y,slot,size):
    id==='monsters'&&hdBeast(slot,size,false,hitTarget===o.enemy&&hit>=0&&hit<450?Math.sin(hit*Math.PI/450):0));
  if(!painted){
@@ -145,7 +192,7 @@ function sceneArt(o,x,y,v){
    g.drawImage(sheet('mid_hero'),slot%4*144,Math.floor(slot/4)*144,144,144,-size*.5,-size*.89,size,size);
  }else if(!(o.wolf&&id==='actors'&&runBeast(slot,size*1.14,1,hitTarget===o.enemy&&hit>=0&&hit<360?Math.sin(hit*Math.PI/360):0,false)))sprite(g,id,slot,0,0,size);
  }
- if(rim){g.shadowBlur=0;g.shadowOffsetY=0;g.shadowColor='transparent'}
+ if(rim||focus){g.shadowOffsetX=0;g.shadowBlur=0;g.shadowOffsetY=0;g.shadowColor='transparent'}
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}

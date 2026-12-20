@@ -81,3 +81,246 @@ body[data-fight-size=large] :is(#rain76,#arena73,#dojo71,#exp77) button{min-heig
  #archWard120{margin-bottom:7px;padding:5px 8px}
  .archRoutes110 button{flex:1 1 11rem}
 }
+
+/* 1.6 playfield chrome: corners, not rails. Layout uses the original controls and actions. */
+body.hud160{
+ --hud-left:max(9px,calc(env(safe-area-inset-left) + 7px));
+ --hud-right:max(9px,calc(env(safe-area-inset-right) + 7px));
+ --hud-top:max(9px,calc(env(safe-area-inset-top) + 7px));
+ --hud-bottom:calc(var(--ad) + max(8px,calc(env(safe-area-inset-bottom) + 5px)));
+ --hud-panel:#191b20f2;--hud-border:#aa865c;--hud-text:#f9edda;
+ --hud-shell:linear-gradient(150deg,#33302ddc,#1c1c23fa 52%,#14161bfa);
+ --hud-size:44px;--hud-status:146px;--hud-map:68px;--hud-dock:53px;
+ --hud-shift:var(--hud-dock);--hud-combat-shift:var(--hud-dock);
+ padding:0;grid-template-areas:"game";grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);
+}
+.hud160 #status160{
+ position:absolute;z-index:5;top:var(--hud-top);left:var(--hud-left);
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:44px 44px;
+ gap:3px;width:var(--hud-status);height:auto;padding:3px;border:1px solid var(--hud-border);
+ border-radius:15px;zoom:1;background:var(--hud-shell);color:var(--hud-text);
+ box-shadow:inset 0 0 0 2px #cba16c18,0 5px 16px #09101385;
+}
+.hud160 #status160 .brand{display:none}
+.hud160 #status160 :is(#profile,#atelier,#sound){
+ width:44px;height:44px;min-width:44px;min-height:44px;margin:0;
+ background:linear-gradient(145deg,#3b352d,#232128);border:1px solid #aa865c9c;border-radius:10px;
+}
+.hud160 #status160 #profile{border-radius:50%;grid-row:1;grid-column:1;justify-self:center}
+.hud160 #status160 #level{right:-2px;bottom:-2px;font-size:10px;line-height:15px;min-width:15px;padding-inline:3px}
+.hud160 #status160 .vitals{grid-row:1;grid-column:2/4;width:100%;min-width:0;gap:3px;align-self:center}
+.hud160 #status160 .vitals>div,.hud160 #status160 .vitals b{height:17px;line-height:17px}
+.hud160 #status160 .vitals b{font-size:9px;white-space:nowrap;letter-spacing:-.24px}
+.hud160 #status160 #life{background:linear-gradient(90deg,#862f42,#bd4f51)}
+.hud160 #status160 #stamina{background:linear-gradient(90deg,#245160,#378580)}
+.hud160 #status160 #coins{grid-column:1;grid-row:2;margin:0;justify-self:center;white-space:nowrap;font-size:11px;gap:3px;max-width:100%}
+.hud160 #status160 #coins:before{width:12px;height:12px;flex:none}
+.hud160 #status160 #atelier{grid-column:2;grid-row:2}
+.hud160 #status160 #sound{grid-column:3;grid-row:2}
+.hud160 #scene #compass56:not([hidden]){
+ /* The classic coast layout also computes a compass position inline. */
+ display:block;z-index:3;left:var(--hud-left);right:auto!important;top:calc(var(--hud-top) + 109px)!important;
+ width:var(--hud-map);height:var(--hud-map);min-height:44px;
+ background:#161a21;border:2px solid #bf9c66;border-radius:50%;
+ box-shadow:0 0 0 2px #242026,0 0 0 3px #a481564c,0 4px 12px #080f16aa;
+}
+.hud160 #scene #compass56:not([hidden]):after{
+ content:"N";position:absolute;top:1px;left:0;right:0;text-align:center;
+ color:#f7d8a1;font:700 8px/1 system-ui;pointer-events:none;
+}
+.hud160 #scene #tools,.hud160 #scene:has(#dialogue:not([hidden])) #tools{
+ left:calc(var(--hud-left) + var(--hud-map) + 9px);right:auto;top:calc(var(--hud-top) + 105px);
+ display:grid;grid-template-columns:var(--hud-size);align-content:start;justify-items:center;gap:4px;
+ width:auto;max-width:none;max-height:calc(100% - var(--hud-top) - 124px - var(--hud-bottom));zoom:1;
+ padding:3px;z-index:2;
+}
+.hud160 #scene #tools button{
+ width:var(--hud-size);height:var(--hud-size);min-width:44px;min-height:44px;border-radius:11px;
+ border:1px solid #ac8b61b8;background:var(--hud-shell);color:#f5debd;
+}
+.hud160 #scene #tools button:focus-visible{outline-offset:0}
+.hud160 #scene #tools :is(#camp,#huntOpen,#bellOpen):not([hidden]){background:var(--hud-shell)}
+.hud160 #scene #tools button svg{width:20px;height:20px}
+.hud160 #scene #tools #huntOpen:before{width:20px;height:17px}
+.hud160 #scene #lens56{left:var(--hud-left);transform:none;bottom:auto;top:calc(var(--hud-top) + 109px + var(--hud-map) + 9px)}
+.hud160 #scene #lens56 button{min-width:44px;min-height:44px}
+.hud160 #scene #outfit{top:calc(var(--hud-top) + 68px);right:var(--hud-right)}
+body.hud160:not(.panel):has(#scene #world) #play:not(.defending):not(:has(#melody:not([hidden]))){
+ left:auto;right:var(--hud-right);top:var(--hud-top);transform:none;zoom:1;
+ width:min(255px,calc(100% - var(--hud-status) - var(--hud-left) - var(--hud-right) - 9px));
+ max-height:min(45%,178px);padding:1px 2px 6px;scrollbar-width:thin;
+}
+.hud160 #play #foldGoal{
+ min-height:44px;background:var(--hud-panel);border-color:#9c7d586e;color:#ffe1a3;padding:6px 8px;
+}
+.hud160 #play #foldGoal .hint{overflow-wrap:anywhere;line-height:1.2}
+.hud160 #play.folded #foldGoal{border-bottom:1px solid #9c7d586e;border-radius:13px}
+.hud160 #play :is(#route,#danger){background:var(--hud-panel);border-color:#9c7d586e;color:var(--hud-text)}
+.hud160 #play #route button{min-height:44px}
+.hud160 #play #route small{color:#d8cab5}
+.hud160 #play #pathsOpen79{min-height:44px;background:#282c32;border-color:#9c7d588f;color:#f8dfb0}
+.hud160 #play #pathsOpen79 small{color:#f6ede0}
+.hud160 #play :is(#dispatch140Open,#archWeaponOpen){min-height:44px}
+.hud160 #scene #stick{left:var(--hud-left);bottom:calc(var(--hud-bottom) + var(--hud-shift));background:radial-gradient(circle,#111a23a3 29%,#24262ec2 60%,#a080573e 68%,#1d2027d9 71%);border-color:#d6b17aa3}
+.hud160 #scene :is(#combatPad,#storyPad,#raidAction){right:var(--hud-right);bottom:calc(var(--hud-bottom) + var(--hud-combat-shift))}
+.hud160 #scene :is(#combatPad,#storyPad) button{min-width:44px;min-height:44px}
+.hud160 #scene :is(#combatPad,#storyPad) .strike{border-color:#ffe0a2}
+.hud160 #scene :is(#combatPad,#storyPad) :is(.block,.dodge){border-color:#e4c185}
+.hud160 #scene #msg{bottom:calc(var(--hud-bottom) + var(--hud-combat-shift) + 55px);left:50%;right:auto;transform:translateX(-50%);max-width:54%}
+.hud160 #scene #dialogue:not([hidden]){
+ left:auto;right:var(--hud-right);bottom:calc(var(--hud-bottom) + var(--hud-combat-shift));
+ transform:none;max-height:min(30%,calc(100% - var(--hud-bottom) - var(--hud-combat-shift) - 128px));
+ overflow:auto;
+}
+.hud160>nav{
+ position:absolute;z-index:5;bottom:var(--hud-bottom);left:50%;transform:translateX(-50%);
+ display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;
+ width:max-content;max-width:calc(100% - var(--hud-left) - var(--hud-right));height:50px;
+ padding:2px 4px;margin:0;zoom:1;overflow:visible;
+ border:1px solid #a48b6285;border-radius:13px;background:var(--hud-shell);box-shadow:0 3px 12px #06101a88;
+}
+.hud160>nav button{
+ width:44px;height:44px;min-height:44px;border-radius:9px;border-color:transparent;background:none;
+ color:#f2e3ca;font-size:9px;gap:0;line-height:1.08;
+}
+.hud160>nav button[aria-current]{background:#5b453370;border-color:#b89a6a;color:#ffe3ad}
+.hud160>nav button svg{width:18px;height:18px}
+.hud160 #scene #shortcuts{
+ left:auto;right:var(--hud-right);transform:none;bottom:calc(var(--hud-bottom) + var(--hud-dock));
+ width:min(200px,calc(100% - var(--hud-left) - var(--hud-right) - var(--pad) - 16px));
+ min-width:188px;max-width:none;border-radius:12px;padding:2px;
+ border-color:#a48b6285;background:var(--hud-shell);
+}
+.hud160 #scene #shortcuts button{min-width:44px;min-height:44px;height:44px;font-size:9px;border-radius:9px;text-shadow:none}
+.hud160 #scene #shortcuts button svg{width:18px;height:18px}
+.hud160.panel aside{
+ inset:calc(var(--hud-top) + 110px) var(--hud-right) calc(var(--hud-bottom) + 54px) var(--hud-left);
+ width:min(430px,calc(100% - var(--hud-left) - var(--hud-right)));border-color:#a98c65;zoom:1;
+}
+.hud160.panel aside,.hud160 #play,.hud160 #scene #tools,.hud160 #scene:has(#dialogue:not([hidden])) #tools{scroll-padding:5px}
+.hud160.panel #scene #compass56{visibility:hidden}
+.hud160 :is(#status160,#compass56,#tools,#shortcuts,#play,nav) button:focus-visible,
+.hud160 #scene #compass56:focus-visible{outline:2px solid #ffe4a3;outline-offset:2px}
+@media(min-height:640px) and (max-width:680px){
+ body.hud160{--hud-combat-shift:calc(var(--hud-dock) + 50px)}
+ .hud160 #scene:not(:has(:is(#combatPad,#storyPad):not([hidden]))) #dialogue:not([hidden]){
+  bottom:calc(var(--hud-bottom) + var(--hud-dock) + 50px);
+ }
+}
+@media(max-height:639px) and (orientation:portrait){
+ .hud160 #scene #shortcuts{bottom:var(--hud-bottom);right:var(--hud-right);min-width:188px}
+ .hud160 #scene:has(:is(#combatPad,#storyPad):not([hidden])) #shortcuts{display:none}
+ .hud160 #scene:not(:has(:is(#combatPad,#storyPad):not([hidden]))) #shortcuts{bottom:calc(var(--hud-bottom) + var(--hud-dock))}
+}
+@media(min-width:700px) and (orientation:landscape){
+ body.hud160{--hud-map:76px;--hud-status:156px}
+ .hud160 #scene #tools,.hud160 #scene:has(#dialogue:not([hidden])) #tools{grid-template-columns:repeat(2,var(--hud-size));left:calc(var(--hud-left) + var(--hud-map) + 9px)}
+ .hud160>nav{left:auto;right:calc(50% + 4px);transform:none}
+ .hud160 #scene #shortcuts{left:calc(50% + 4px);right:auto;bottom:var(--hud-bottom)}
+ .hud160 #scene #dialogue:not([hidden]){
+  left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--hud-bottom) + var(--hud-dock));
+  width:min(430px,calc(100% - 2*var(--pad) - var(--hud-left) - var(--hud-right) - 24px));
+ }
+}
+@media(max-height:360px) and (orientation:landscape){
+ body.hud160{--hud-map:55px;--hud-status:146px}
+ body.hud160:not([data-stick-size=large],[data-stick-size=small]){--pad:64px}
+ .hud160 #scene #tools,.hud160 #scene:has(#dialogue:not([hidden])) #tools{grid-template-columns:repeat(2,var(--hud-size));left:calc(var(--hud-left) + var(--hud-map) + 6px)}
+ .hud160 #scene #compass56:not([hidden]){top:calc(var(--hud-top) + 105px)!important}
+ .hud160 #scene #shortcuts{bottom:calc(var(--hud-bottom) + var(--hud-dock));right:var(--hud-right);left:auto}
+ body.hud160:not(.panel):has(#scene #world) #play:not(.defending):not(:has(#melody:not([hidden]))){max-height:min(47%,160px)}
+ .hud160.panel aside{inset:calc(var(--hud-top) + 1px) var(--hud-right) calc(var(--hud-bottom) + 54px) calc(var(--hud-left) + var(--hud-status) + 10px);width:auto}
+}
+@media(max-width:365px){
+ body.hud160{--hud-map:57px;--hud-status:142px}
+ .hud160 #scene :is(#combatPad,#storyPad){transform:none}
+ .hud160 #scene #tools,.hud160 #scene:has(#dialogue:not([hidden])) #tools{left:calc(var(--hud-left) + var(--hud-map) + 5px)}
+ .hud160 #play #pathsOpen79{grid-template-columns:1fr}
+ .hud160 #play #pathsOpen79 strong{white-space:nowrap;overflow-wrap:normal}
+}
+@media(prefers-reduced-motion:reduce){
+ .hud160 :is(#status160,#play,#compass56,#stick,#tools,nav,#shortcuts) *, .hud160 #scene :is(#combatPad,#storyPad) button{
+  transition:none!important;
+ }
+}
+@media (orientation:portrait){
+ .hud160 #scene #testSpritesBadge{top:calc(var(--hud-top) + 117px + var(--hud-map));left:var(--hud-left);transform:none;
+  width:var(--hud-map);white-space:normal;text-align:center;padding:3px;font-size:9px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ html[data-platform=ya] .hud160 #scene #compass56:not([hidden]){top:var(--hud-top)!important;left:calc(var(--hud-left) + var(--hud-status) + 8px)}
+ html[data-platform=ya] .hud160 #scene #tools,html[data-platform=ya] .hud160 #scene:has(#dialogue:not([hidden])) #tools{top:calc(var(--hud-top) + 103px);left:calc(var(--hud-left) + var(--hud-status) + 8px)}
+}
+@media (orientation:landscape) and (max-height:360px) and (max-width:680px){
+ /* With the platform banner, the tools dock and the combat row share
+    a single bottom line instead of squeezing the strike into the quest. */
+ html[data-platform=ya] body.hud160{--hud-combat-shift:0px}
+ html[data-platform=ya] .hud160>nav{left:var(--hud-left);right:auto;transform:none}
+ html[data-platform=ya] .hud160 #scene #shortcuts{bottom:var(--hud-bottom)}
+}
+@media (orientation:portrait) and (max-height:639px){
+ /* Leave the lower-left half of the playfield clear for spawning the floating pad. */
+ .hud160 #scene #tools,.hud160 #scene:has(#dialogue:not([hidden])) #tools{
+  left:var(--hud-left);top:calc(var(--hud-top) + 117px + var(--hud-map));grid-template-columns:repeat(2,var(--hud-size));
+ }
+ .hud160 #scene #testSpritesBadge{
+  top:calc(var(--hud-top) + 111px);left:calc(var(--hud-left) + var(--hud-map) + 9px);
+ }
+}
+@media (orientation:portrait),(max-width:680px){
+ .hud160 #scene:not(:has(:is(#combatPad,#storyPad):not([hidden]))) #raidAction{
+  bottom:calc(var(--hud-bottom) + var(--hud-dock) + 52px);z-index:4;
+ }
+}
+
+/* Fireside reaction portraits use existing game atlases and never intercept input. */
+#scene #dialogue[data-actor="0"] .liska-expression:has(canvas){
+ display:block;position:relative;overflow:hidden;flex:none;width:clamp(54px,17vw,80px);
+ background:radial-gradient(ellipse at 42% 32%,#cb934f,#482437 76%)!important;
+ border:1px solid #efb869;border-radius:46% 46% 18% 18%;animation:none!important;
+}
+#scene #dialogue[data-actor="0"] .liska-expression canvas{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+#avatar .listener160{display:none;pointer-events:none}
+body:has(#dialogue[data-actor="0"]:not([hidden]) .liska-expression:not(.speaking53) canvas) #avatar:has(.listener160){
+ position:relative;background-image:none!important;
+}
+body:has(#dialogue[data-actor="0"]:not([hidden]) .liska-expression:not(.speaking53) canvas) #avatar .listener160{
+ display:block;position:absolute;inset:0;width:100%;height:100%;
+}
+.hud160 #scene #dialogue[data-actor="0"]:not([hidden]){
+ background:linear-gradient(110deg,#35231bf7,#181924fa 53%,#12141df7);
+ border-color:#c19454;gap:8px;align-items:center;
+}
+.hud160 #dialogue[data-actor="0"]>div strong{white-space:nowrap;overflow-wrap:normal}
+@media(orientation:portrait){
+ .hud160 #scene #dialogue[data-actor="0"]:not([hidden])>div{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+ .hud160 #scene #dialogue[data-actor="0"]>div button{max-width:none;margin:0;min-height:34px;font-size:12px}
+ .hud160 #scene #dialogue[data-actor="0"]>div p{font-size:12px;max-height:10dvh}
+}
+@media(orientation:landscape) and (max-height:450px){
+ #scene #dialogue[data-actor="0"] .liska-expression:has(canvas){width:54px}
+ .hud160 #scene #dialogue[data-actor="0"]:not([hidden]){padding:6px}
+}
+
+
+
+.hud160 #scene #dialogue[data-actor="0"]>div strong{min-height:23px}
+.hud160 #scene #dialogue[data-actor="0"] canvas{image-rendering:auto}
+@media (orientation:portrait) and (max-width:365px){
+ .hud160 #scene #dialogue[data-actor="0"]:not([hidden]){gap:4px;padding:5px}
+ .hud160 #scene #dialogue[data-actor="0"] .liska-expression:has(canvas){width:46px}
+}
+
+
+@media (orientation:portrait){
+ .hud160 #scene #dialogue[data-actor="0"]>div strong{min-height:26px}
+}
+.hud160 #scene #dialogue[data-actor="0"] .liska-expression.speaking53{border-radius:22%}
+
+/* Put secondary destinations back when Liska's dialogue closes. */
+body.hud160:has(#dialogue[data-actor="0"]:not([hidden])) #play >
+ :is(#pathsOpen79,#rainOpen76,#clanOpen87,#jobsOpen87,#expOpen77,#dispatch140Open,#archWeaponOpen){
+ display:none;
+}

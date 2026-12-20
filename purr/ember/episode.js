@@ -88,6 +88,13 @@ function dialogue(){
    if(!el.hidden&&spoken===speechKey)say(i);
  };
  const face=portrait(i);
+ if(i===2&&characterPack.hasMotion('mars',1,'talk')){
+   const frame=reply&&lineNo===0?2:lineNo===1?1:0;
+   face.style.backgroundImage='url(ember/fox-and-ember/mars-portrait160.webp)';
+   face.style.backgroundSize='300% 100%';
+   face.style.backgroundPosition=frame*50+'% 0';
+ }
+
  if(i===0){
    const mood=liskaExpression(text,s);
    el.dataset.liskaFace=mood;face.classList.add('liska-expression');face.dataset.face=mood;

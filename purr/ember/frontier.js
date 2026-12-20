@@ -98,7 +98,7 @@ function previousLife(){
 }
 function runBeast(slot,size,phase,attack,alert){
  const species=({8:8,9:9,10:14,11:8,13:1,14:2})[slot];
- if(hdBeast(species,size,phase<1,attack,alert))return true;
+ if(hdBeast(species,size,phase<1,attack,alert,phase))return true;
  if(slot===13||slot===14){
    const cats=sheet('mid_felines');if(!cats)return false;
    const beat=reduced?3:attack>0?Math.round(4+3*attack):phase<1?(Math.floor(phase*16)+4)%8:alert?4:3;
@@ -133,4 +133,43 @@ function drawVisible(img,x,y,density,scale=1){
  const l=Math.max(0,Math.floor((cx-w-x)*density)),r=Math.min(img.width,Math.ceil((cx+w-x)*density));
  const t=Math.max(0,Math.floor((cy-h-y)*density)),b=Math.min(img.height,Math.ceil((cy+h-y)*density));
  if(r>l&&b>t)g.drawImage(img,l,t,r-l,b-t,x+l/density,y+t/density,(r-l)/density,(b-t)/density);
+}
+
+// Visual-only actor tracks. The server endpoints/speeds of rules and hit timing
+// are untouched; this uses the same monotonic clock as the canvas frame.
+function motionSeed160(id){
+ let h=0;
+ for(const c of String(id))h=(Math.imul(31,h)+c.charCodeAt(0))|0;
+ return (h>>>0)%997/997;
+}
+const unitMotion160=n=>Math.max(0,Math.min(1,n));
+function easeMotion160(n){const u=unitMotion160(n);return u*u*(3-2*u)}
+function readMotion160(p,now){
+ const t=unitMotion160((now-p.at)/p.duration),t2=t*t,t3=t2*t;
+ const u=-2*t3+3*t2+p.tangent*(t3-2*t2+t);
+ const rate=t>=1?0:Math.max(0,(-6*t2+6*t+p.tangent*(3*t2-4*t+1))/p.duration);
+ return {x:p.x+p.dx*u,y:p.y+p.dy*u,vx:p.dx*rate,vy:p.dy*rate,
+         distance:p.distance+p.length*u,moving:t<1,dir:p.dir};
+}
+function retargetMotion160(prev,from,to,now,duration,dir,maxJump){
+ const length=Math.hypot(to.x-from.x,to.y-from.y);
+ if(!length||length>maxJump)return null;
+ const latest=prev?readMotion160(prev,now):{x:from.x,y:from.y,vx:0,vy:0,distance:0};
+ const dx=to.x-latest.x,dy=to.y-latest.y,d2=dx*dx+dy*dy;
+ if(d2<.000001)return null;
+ // Preserve incoming velocity along the next path, never move backwards or
+ // overshoot when a patrol turns or a fresh server snapshot arrives early.
+ const tangent=Math.max(0,Math.min(1.7,(latest.vx*dx+latest.vy*dy)*duration/d2));
+ return {x:latest.x,y:latest.y,dx,dy,length:Math.sqrt(d2),at:now,duration,dir,
+         tangent,distance:latest.distance};
+}
+function gaitMotion160(snapshot,seed,stride){
+ if(!snapshot?.moving)return {phase:1,strength:0};
+ const phase=(snapshot.distance/stride+seed*.173)%1;
+ const strength=unitMotion160(Math.hypot(snapshot.vx,snapshot.vy)*890);
+ return {phase,strength};
+}
+function separationMotion160(dx,dy,limit,amount){
+ const weight=(1-easeMotion160(Math.abs(dx)/limit))*(1-easeMotion160(Math.abs(dy)/limit));
+ return Math.tanh(dx/8)*weight*amount;
 }

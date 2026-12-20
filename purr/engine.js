@@ -167,6 +167,7 @@ function foreground(o,a,b,actors){
    if(o.y+o.x<-2)g.globalAlpha*=.82;
  }
  if(o.house||o.lava)sceneArt(o,a,b);
+ else if(cliffStamp160(o,a,b)){}
  else if(!forest581(o,a,b)&&!(o.slot===0&&hdPlant(2,a,b,o.size))&&!sprite(g,'scenery',o.slot,a,b,o.size))pine(g,a,b,.8,0);
  g.restore();
 }
@@ -362,7 +363,8 @@ function weather(){
  g.save();
  // These full-screen color passes covered the same rectangular pixels.
  // Pre-compose their source-over colors to preserve dusk while writing once.
- const shade=.055+.23*night+.06*strength;
+ const focus=hearthFocus160();
+ const shade=(.055+.23*night+.06*strength)*(1-.59*focus);
  const tint=classicArt?0:22/255, glow=dusk>.05?.13*dusk*(1-.65*strength):0;
  const base=shade*(1-tint)*(1-glow),mid=tint*(1-glow),alpha=base+mid+glow;
  const accent=tint?Number('0x'+palette61(s.region)[6].slice(1)):0;
@@ -373,7 +375,7 @@ function weather(){
  const t=reduced?0:clock;
  g.globalCompositeOperation='screen';
  const [x,y]=iso(0,0);
- lamp60(x,y-12,96+Math.sin(t*.013)*4,['ice','ascended','ruins'].includes(s.region)?'moon':'ember',(.34+.42*night)*(s.region==='cradle'&&zoomed?1-.40*wildernessView110(visual):1));
+ lamp60(x,y-12,96+Math.sin(t*.013)*4,['ice','ascended','ruins'].includes(s.region)?'moon':'ember',(.34+.42*night)*(1-.69*focus)*(s.region==='cradle'&&zoomed?1-.40*wildernessView110(visual):1));
  if(s.camp?.bonded&&lightChoice('pet')===fluff&&petFollow&&quality!=='low'&&clock-petFollow.at<120)
    lamp60(petFollow.x,petFollow.y,37,'ember',.16+.2*night);
  const age=magic60?clock-magic60.at:Infinity;

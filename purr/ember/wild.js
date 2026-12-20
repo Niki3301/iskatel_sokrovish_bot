@@ -29,21 +29,13 @@ function wildChange(a,old,v){
  if(a.kind==='move'&&v.frontier&&v.frontier.lines.length>(old.frontier?.lines.length||0)){
    streakNotice(v.frontier.lines.at(-1));sample('memory_fragment');
  }
+ const previous=new Map(old.pack.map(m=>[m.id,m]));
  for(const m of v.pack){
-   const p=old.pack.find(n=>n.id===m.id);
+   const p=previous.get(m.id);
    if(p&&m.mode==='warn'&&p.mode!=='warn'&&m.breed!=null&&distanceTo(m,v)<=1)
      concert?.call(m.opener?7:m.breed,Math.sign(m.x-m.y-v.x+v.y)*.45);
-   if(!p||!p.hp||!m.hp||old.region!==v.region){stride.delete(m.id);continue}
-   if(m.mode==='phase'){stride.delete(m.id);continue}
-   const moved=Math.abs(p.x-m.x)+Math.abs(p.y-m.y);
-   if(!moved||moved>2)continue;
-   const prev=stride.get(m.id),pos=beastPosition(p,prev,now);
-   const duration=m.mode==='rush'||v.wild_hit?.push&&v.wild_hit.foe===m.id?260:
-     m.mode==='flee'?670:v.hunts?.run?710:m.mode==='chase'?920:Math.min(1900,Math.max(1020,prev?now-prev.at:1750));
-   stride.set(m.id,{x:pos.x,y:pos.y,at:now,duration,dir:(m.x-p.x)-(m.y-p.y)>0?-1:1});
-   packMotionUntil=Math.max(packMotionUntil,now+duration);
  }
- for(const id of stride.keys())if(!v.pack.some(m=>m.id===id))stride.delete(id);
+ updateWildMotion160(old,v,now,previous);
  if(a.kind.endsWith('guard'))guardAt=now;
  if(a.kind==='attack'&&old.guard)guardAt=now+120;
  const hit=v.wild_hit;
@@ -87,11 +79,30 @@ function wildChange(a,old,v){
    sample('loot');[392,523,784].forEach((n,i)=>tone(n,n*1.05,.19,.09,'sine',i*.08));
  }
 }
+function updateWildMotion160(old,v,now,previous=new Map(old.pack.map(m=>[m.id,m]))){
+ if(old.region!==v.region){stride.clear();return}
+ const alive=new Set();
+ for(const m of v.pack){
+   if(m.hp)alive.add(m.id);
+   const p=previous.get(m.id);
+   if(!p?.hp||!m.hp||m.mode==='phase'){stride.delete(m.id);continue}
+   if(p.x===m.x&&p.y===m.y)continue;
+   const prev=stride.get(m.id);
+   const duration=m.mode==='rush'||v.wild_hit?.push&&v.wild_hit.foe===m.id&&v.wild_hit.id!==old.wild_hit?.id?250:
+     m.mode==='flee'?510:v.hunts?.run?660:m.mode==='chase'?730:Math.min(1450,Math.max(750,prev?(now-prev.at)*.85:1130));
+   const facing=(m.x-p.x)-(m.y-p.y);
+   const dir=facing===0?prev?.dir??1:facing>0?-1:1;
+   const track=retargetMotion160(prev,p,m,now,duration,dir,2.1);
+   if(track){track.seed=prev?.seed??motionSeed160(m.id)*5.5;stride.set(m.id,track);packMotionUntil=Math.max(packMotionUntil,now+duration)}
+   else stride.delete(m.id);
+ }
+ for(const id of stride.keys())if(!alive.has(id))stride.delete(id);
+}
 function beastPosition(m,p,now){
- const phase=!p||reduced?1:Math.max(0,Math.min(1,(now-p.at)/p.duration));
- if(phase===1)return {x:m.x,y:m.y,phase};
- const u=phase*(.6+.4*phase*(3-2*phase));
- return {x:p.x+(m.x-p.x)*u,y:p.y+(m.y-p.y)*u,phase};
+ const snap=p&&!reduced?readMotion160(p,now):null;
+ if(!snap?.moving)return {x:m.x,y:m.y,phase:1,strength:0};
+ const breed=m.breed??m.slot??0,strideSize=[.99,.91,.72,1.12,.96,.78,1.04,.91,.85,.66,.82,.76][breed%12];
+ return {x:snap.x,y:snap.y,...gaitMotion160(snap,p.seed??breed,strideSize)};
 }
 function packObjects(objects){
  for(const m of s.pack){
@@ -101,6 +112,24 @@ function packObjects(objects){
    const p=stride.get(m.id),pos=beastPosition(m,p,clock);
    objects.push({...pos,wolf:true,wild:m,enemy:m.id,dir:p?.dir,name:m.name});
  }
+}
+function rememberRemote160(old,p,now){
+ if(old&&old.region===p.region&&old.x===p.x&&old.y===p.y)return {...old,...p};
+ const connected=old&&old.region===p.region;
+ const d=connected?Math.hypot(p.x-old.x,p.y-old.y):0;
+ const cadence=connected?now-old.lastMotionAt:650;
+ const duration=Math.min(1700,Math.max(420,420+d*220,Math.min(1250,cadence*.38)));
+ const dx=connected?(p.x-old.x)-(p.y-old.y):0;
+ const dir=dx===0?old?.dir??1:dx>0?1:-1;
+ const motion=connected?retargetMotion160(old.motion,old,p,now,duration,dir,4.7):null;
+ if(motion)packMotionUntil=Math.max(packMotionUntil,now+duration);
+ return {...p,motion,dir,lastMotionAt:now,seed:old?.seed??motionSeed160(p.id)*5.5};
+}
+function remoteObject160(p,now){
+ const snap=p.motion&&!reduced?readMotion160(p.motion,now):null;
+ const pos=snap?.moving?snap:p;
+ return {x:pos.x,y:pos.y,npc:true,name:p.name+' · ур. '+p.level,remote:true,
+         form:p.form,speaker:p.id,dir:p.dir,gait:gaitMotion160(snap,p.seed,.89)};
 }
 const jawPoints={8:[.18,.34],9:[.27,.47],10:[.18,.31],11:[.17,.4],13:[.17,.37],14:[.18,.33]};
 function drawWild(o,x,y){
@@ -113,15 +142,10 @@ function drawWild(o,x,y){
  if(m.opener){
    const approach=reduced?0:Math.max(0,1-(clock-(openingAt??clock))/760);
    x+=30+approach*68;y-=24+approach*32;
- }else if(Math.abs(y-py)<49&&Math.abs(x-px)<53){
-   // Fan out the contact poses only. Collision, reach and pathfinding stay on the grid.
-   const side=m.x-m.y-(s.x-s.y);
-   const sign=side===0?(m.x>=s.x?1:-1):Math.sign(side);
-   const gap=(53-Math.abs(x-px))*Math.min(1,(49-Math.abs(y-py))/23);
-   x+=(Math.abs(x-px)>4?Math.sign(x-px):sign)*gap;
- }
- const dir=['roam','flee','stalk'].includes(m.mode)&&o.dir?o.dir:px<x?1:-1;
- const gait=t<1?Math.sin(t*Math.PI*4):0;
+ }else x+=separationMotion160(x-px,y-py,53,24);
+ const roaming=['roam','flee','stalk'].includes(m.mode);
+ const dir=roaming&&o.dir?o.dir:px<x?1:-1;
+ const gait=t<1?Math.sin(t*Math.PI*4)*o.strength:0;
  const size=wildernessWildSize110(m);
  g.save();
  if(!m.hp)g.globalAlpha=Math.max(0,1-age/390);
@@ -160,8 +184,8 @@ function drawWild(o,x,y){
  if(rush&&wave&&!reduced){g.save();g.scale(-1,1);clawFan(wave);g.restore()}
  if(m.elite)bossHalo(size,charging);
  if(m.shade&&m.elite&&sheet('monsters')){
-   hdBeast(realm.zones.indexOf(s.region),size*1.1,t<1,wave,charging)||sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
- }else if(!animal58(m,size,t,wave,rush)&&!(m.art!==undefined&&hdBeast(m.art,size,t<1,wave,charging))&&!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
+   hdBeast(realm.zones.indexOf(s.region),size*1.1,t<1,wave,charging,t)||sprite(g,'monsters',realm.zones.indexOf(s.region),0,0,size*1.1);
+ }else if(!(typeof wolfStamp160==='function'&&wolfStamp160(m,size,t,wave,rush,o.strength))&&!animal58(m,size,t,wave,rush,o.strength)&&!(m.art!==undefined&&hdBeast(m.art,size,t<1,wave,charging,t))&&!runBeast(m.slot,size,m.opener&&!reduced&&clock-openingAt<760?Math.max(0,(clock-openingAt)/760):t,wave,charging))sprite(g,'actors',m.slot,0,0,size);
  if((charging||m.elite||m.mode==='chase')&&m.hp&&!(m.shade&&m.elite)&&![8,9,10,11,13,14].includes(m.slot)){
    // Eye positions within the non-uniform creature atlas.
    const [u,v]=jawPoints[m.slot]||jawPoints[8];

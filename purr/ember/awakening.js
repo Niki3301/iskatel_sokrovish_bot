@@ -111,7 +111,7 @@ function paintedBoar110(m,size,t,wave,rush){
  g.drawImage(boarSprite110,f*160,0,160,136,-w/2,-h*126/136,w,h);
  g.restore();return true;
 }
-function animal58(m,size,t,wave,rush){
+function animal58(m,size,t,wave,rush,strength=1){
  if(classicArt||m.breed==null||m.shade)return false;
  if(paintedBoar110(m,size,t,wave,rush))return true;
  const b=m.opener?7:m.breed,frame=pose58(m,t,wave,rush);
@@ -121,7 +121,7 @@ function animal58(m,size,t,wave,rush){
  const idle=!frame&&t>=1&&m.hp&&!reduced;
  g.save();
  if(flying&&m.hp)g.translate(0,-8-(reduced?0:Math.sin(rhythm*.68)*3));
- if(!reduced&&t<1&&limp){g.rotate(.15*Math.max(0,Math.sin(t*12)));g.translate(0,3)}
+ if(!reduced&&t<1&&limp){g.rotate(.15*Math.max(0,Math.sin(t*12))*strength);g.translate(0,3*strength)}
  if(m.mode==='mist'||m.mode==='phase')g.globalAlpha*=.54;
  if(wave&&!rush&&!reduced){g.translate(6*wave,-3*wave);g.rotate(-.16*wave)}
  if(m.nocturnal){
