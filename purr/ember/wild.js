@@ -122,9 +122,10 @@ function drawWild(o,x,y){
  }
  const dir=['roam','flee','stalk'].includes(m.mode)&&o.dir?o.dir:px<x?1:-1;
  const gait=t<1?Math.sin(t*Math.PI*4):0;
- const size=(m.opener?78:55)+Math.min(16,m.max*.11)+(m.elite?10:0);
+ const size=wildernessWildSize110(m);
  g.save();
  if(!m.hp)g.globalAlpha=Math.max(0,1-age/390);
+ else g.globalAlpha=wildernessFaunaAlpha110(m);
  if(s.watch?.raid?.ids.includes(m.id)){ellipse(x,y,21,8,"#ff572a66");drawFlare(x,y-48)}
  if(charging){
    warning58(m,x,y,px,py);
@@ -174,8 +175,9 @@ function drawWild(o,x,y){
  if(impact?.foe===m.id&&impact.kind!=='hit'&&impact.kind!=='dodge')burst53(x,y,age,impact.critical,!m.hp,impact.kind==='spare');
  if(m.hp){
    if(m.hp<m.max||charging||m.shade){
-     g.fillStyle='#251a27';g.beginPath();g.roundRect(x-19,y-47,38,5,2.5);g.fill();
-     g.fillStyle=charging?'#ffcd66':'#f26d66';g.fillRect(x-17,y-45,34*m.hp/m.max,2);
+     const lift=Math.min(47,Math.round(size*.76));
+     g.fillStyle='#251a27';g.beginPath();g.roundRect(x-19,y-lift,38,5,2.5);g.fill();
+     g.fillStyle=charging?'#ffcd66':'#f26d66';g.fillRect(x-17,y-lift+2,34*m.hp/m.max,2);
    }
    if(distanceTo(m)<5)mark(o,x,y);
  }

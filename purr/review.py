@@ -13,7 +13,8 @@ def main():
         os.environ.pop(setting,None)
     os.environ['PURR_DB_PATH']=str(root/'review-save.db')
     import server
-    with server.ThreadingHTTPServer(('127.0.0.1',opts.port),server.Handler) as http:
+    from review_age110 import Preview18Handler
+    with server.ThreadingHTTPServer(('127.0.0.1',opts.port),Preview18Handler) as http:
         print(f'Открой http://127.0.0.1:{http.server_port}/ в браузере этого устройства.',flush=True)
         try:http.serve_forever()
         except KeyboardInterrupt:pass

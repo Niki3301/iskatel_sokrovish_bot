@@ -1,5 +1,7 @@
 """One continuous district in Cradle coordinates. Private encounters never move the player."""
 import json
+import chapel120
+import patrol140
 import rain_gear
 import depot81, dam82, canals83, spire84, district94
 from pathlib import Path
@@ -36,7 +38,7 @@ FOES={
 }
 MINIS=('siren','warden')
 SECTORS={'roof':'Крыши дозора','market':'Затопленный рынок','forge':'Старая кузница','depot':'Заброшенное депо','dam':'Плотина Чёрного дождя','canals':'Нижние каналы','spire':'Световой шпиль'}
-ACTIONS=('rain_lever','rain_merchant','rain_cache','rain_engage','rain_turn','rain_leave','rain_choice')+rain_gear.ACTIONS+depot81.ACTIONS+dam82.ACTIONS+canals83.ACTIONS+spire84.ACTIONS+district94.ACTIONS
+ACTIONS=chapel120.ACTIONS+('rain_lever','rain_merchant','rain_cache','rain_engage','rain_turn','rain_leave','rain_choice')+rain_gear.ACTIONS+depot81.ACTIONS+dam82.ACTIONS+canals83.ACTIONS+spire84.ACTIONS+district94.ACTIONS
 
 def geometry():
     g={}
@@ -77,6 +79,7 @@ def collision(zone,x,y,gate=False,water_low=False):
 def init(s):
     s.setdefault('rain76',dict(gate=False,entries=[],quarters=[],cache=False,merchant=False,aid=False,
                                won=[],ending='',run=None))
+    s['rain76'].setdefault('chapel','')
     return s['rain76']
 
 def quarter(s,x=None,y=None):
@@ -91,12 +94,14 @@ def quarter(s,x=None,y=None):
     return 'roof' if y<=15 else 'market' if x<=21 else 'forge'
 
 def arrive(s,water_low=False):
+    patrol140.on_walk(s)
     q=quarter(s)
     r=init(s)
     if q is None or not s['hp']:return
     if q=='canals' and water_low:canals83.on_walk(s)
     if q=='depot':depot81.state(s)['found']=True
     p=s['x'],s['y'];entrance=CROSSES.get(p)
+    if p==chapel120.SIDE_GATE and chapel120.is_lit(s):entrance='Боковой проход часовни'
     if entrance and entrance not in r['entries']:
         r['entries'].append(entrance)
         s['events'].append('Город под чёрным дождём · '+entrance)
@@ -193,6 +198,9 @@ def turn(m,k):
 
 def action(s,a,conn=None):
     r=init(s);kind=a['kind'];m=r['run']
+    if kind in chapel120.ACTIONS:
+        chapel120.choose(s,a)
+        return
     if not s['hp'] or not quarter(s) or s.get('echo') or s['hunts']['run']:error('Подойди в открытом мире.')
     if m and kind not in ('rain_turn','rain_leave'):error('Сначала закончи поединок.')
     if kind in district94.ACTIONS:
@@ -236,12 +244,14 @@ def action(s,a,conn=None):
             match['approach']=route
             if route=='roof':match['lane']=0
             if route=='tunnel':match['hp']-=16
+        patrol140.on_match_start(s,match)
         r['run']=match
     elif kind in ('rain_turn','rain_leave'):
         if not m or a.get('run')!=m['id'] or type(a.get('rev'))!=int or a['rev']!=m['rev']:
             error('Ход уже изменился.')
         if kind=='rain_leave':r['run']=None;return
         turn(m,a.get('move'))
+        if m['result']=='won':patrol140.on_match_win(s,m)
         if m['result']=='won' and not m.get('practice'):
             key=m['foe'];r['won'].append(key)
             xp,coins=(25,18) if key in MINIS else (40,28) if key=='storm' else (16,9) if key==spire84.WATCH_FOE else (32,22) if key==canals83.KEY else (12,6) if key=='railhound' else (8,4)
@@ -260,7 +270,7 @@ def view(s,water_rev=0):
     run=dict(m,forecast=hazard(m),moves=[dict(key=k,label=v,allowed=allowed(m,k)) for k,v in MOVES.items()],
              name=FOES[m['foe']][2]) if m else None
     q=quarter(s)
-    return dict(r,run=run,quarter=q,label=SECTORS.get(q),gear78=rain_gear.view(s) if q else None,depot81=depot81.state(s),dam82=dam82.view(s,water_rev),canals83=canals83.view(s,water_rev) if q in ('canals','dam') else None,
+    return dict(r,ward120=chapel120.view(s),run=run,quarter=q,label=SECTORS.get(q),gear78=rain_gear.view(s) if q else None,depot81=depot81.state(s),dam82=dam82.view(s,water_rev),canals83=canals83.view(s,water_rev) if q in ('canals','dam') else None,
                 lantern94=district94.view(s) if q in ('roof','market','forge') else None,
                 spire84=spire84.view(s) if q=='spire' else None,spire_light=spire84.signal(s),
                 spire_memory=spire84.REACTIONS.get(s.get('spire84',{}).get('faction')) if s.get('spire84',{}).get('lit') else None)

@@ -41,3 +41,29 @@
 @media(max-height:520px){#lanes{width:43vh}#battle{gap:2px}#dialogue .portrait{width:60px}#dialogue{font-size:12px;bottom:4px;padding:6px}}
 #route .portrait{width:52px}
 #scene.defending #outfit{display:none}
+
+#dialogue[data-actor="0"] .liska-expression {
+ background-image:url(liska-voice/portrait.webp);background-size:200% 200%;
+ background-position:0 0;background-color:#211b24;border-color:#c38e56;
+}
+#dialogue[data-actor="0"] .liska-expression[data-face="warn"]{background-position:100% 0}
+#dialogue[data-actor="0"] .liska-expression[data-face="warm"]{background-position:0 100%}
+#dialogue[data-actor="0"][data-speaking="true"] .liska-expression {
+ animation:liska-speech .22s steps(2,jump-none) 4;
+}
+@keyframes liska-speech{0%,100%{background-position:var(--liska-face,0 0)} 50%{background-position:100% 100%}}
+#dialogue[data-actor="0"] .liska-expression[data-face="warn"]{--liska-face:100% 0}
+#dialogue[data-actor="0"] .liska-expression[data-face="warm"]{--liska-face:0 100%}
+@media(prefers-reduced-motion:reduce){#dialogue[data-actor="0"][data-speaking="true"] .liska-expression{animation:none}}
+#dialogue[data-actor="0"] {
+ background:linear-gradient(112deg,#302231f5,#17151fee 59%,#121020fa);
+ border-color:#a88059;
+}
+@media(min-width:365px) and (orientation:portrait){
+ #dialogue[data-actor="0"] .liska-expression{display:block;width:60px}
+}
+@media(min-width:600px) and (min-height:330px) and (orientation:landscape){
+ #dialogue[data-actor="0"] .liska-expression{display:block;width:52px}
+}
+
+.purr-motion-calm #dialogue[data-actor="0"] .liska-expression,.purr-motion-calm .arch-sentry130 {animation:none!important}

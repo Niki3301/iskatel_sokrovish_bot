@@ -6,7 +6,7 @@ function pathsAvailable79(){
 function routeOptions79(){
  const entry=$('path79'),out=$('path79status'),cradle=s.region==='cradle';
  const caravan=entry.querySelector('[data-path79="caravan"]');
- for(const key of ['west','north'])entry.querySelector('[data-path79="'+key+'"]').disabled=!cradle;
+ for(const key of ['west','north','chapel'])entry.querySelector('[data-path79="'+key+'"]').disabled=!cradle;
  const chapter=entry.querySelector('[data-path79="story"]');
  chapter.textContent=goal()[0]||'Продолжить сюжет';
  entry.querySelector('[data-path79="hunt"]').disabled=!s.honors||!s.camp;
@@ -41,7 +41,8 @@ function setupPaths79(){
      }else if(key==='caravan'){
        const site=rainMap76.sites.lantern_board;
        if(closeTo(site[0],site[1]))rainOpen76('lantern_board');else navigateTo(site[0],site[1]);
-     }else if(s.region==='cradle')navigateTo(...rainMap76.entries[key]);
+     }else if(key==='chapel')visitArch110();
+     else if(s.region==='cradle')navigateTo(...rainMap76.entries[key]);
    };
  }
  const scale=$('stickSize79'),actions=$('fightSize79');

@@ -6,7 +6,7 @@ const gameURL=isYa?'https://purr-rebirth-alpha.onrender.com':'';
 function pauseGame(value){
   paused=value;
   if(value){releaseKeys();target=null;routeState()}
-  if(audio&&soundOn)(value?audio.suspend():audio.resume()).catch(()=>{});
+  pauseSound(value);
   if(started)ysdk?.features?.GameplayAPI?.[value?'stop':'start']();
 }
 document.addEventListener('visibilitychange',()=>pauseGame(document.hidden||platformPaused));
@@ -93,7 +93,7 @@ async function boot(){
       throw Error();
     }
     await Promise.all(visuals);
-    s=remember(payload);render();rainDock76();drawEndgame();$('msg').textContent='';
+    s=remember(payload);render();rainDock76();archWeaponHUD();dispatch140HUD();drawEndgame();$('msg').textContent='';
     started=true;
     if(!isYa)window.Telegram?.WebApp?.ready();
     ysdk?.features?.LoadingAPI?.ready();
@@ -218,7 +218,9 @@ function paint(){
   const w=Math.round(viewW*scale),h=Math.round(viewH*scale);
   if(c.width!==w||c.height!==h){c.width=w;c.height=h}
   const fit=Math.min(w/900,h/600);
-  camera=followLens(zoomed?{x,y:y-12,k:Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,viewW/280,viewH/475))*scale))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
+  const closeK=Math.max(fit,Math.min(w/280,h/230,Math.max(1.9,Math.min(4,viewW/280,viewH/475))*scale));
+  const opening=wildernessView110(visual);
+  camera=followLens(zoomed?{x,y:y-12-opening*6,k:closeK*(1-opening*(viewW>viewH?.12:.16))}:{x:450,y:282,k:Math.min(w/870,h/545)/landScale()});
   chart56();
   if(mapEdge()<=21){g.fillStyle='#153943';g.fillRect(0,0,w,h)}
   g.save();
@@ -230,7 +232,7 @@ function paint(){
   }
   if(!reduced)drawEffect();
   if(quality!=='low')atmosphere();
-  weather();wind();rainWeather76();
+  weather();wildernessFrame110();wind();rainWeather76();
   counterEffect();previousLife();
   g.restore();
 }

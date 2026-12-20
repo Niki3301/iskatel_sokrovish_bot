@@ -77,7 +77,10 @@ function sceneArt(o,x,y,v){
  }else if(o.wolf){
    const b=realm.bosses.find(m=>m.key===o.enemy);
    if(b){id='monsters';slot=b.id;size=o.enemy==='raid'?76:70}
-   else slot=({wolf:8,boar:9,forest_wolf:10,valley_beast:11,ash_guardian:13})[o.enemy]??8;
+   else {
+     slot=({wolf:8,boar:9,forest_wolf:10,valley_beast:11,ash_guardian:13})[o.enemy]??8;
+     if(['wolf','boar','forest_wolf'].includes(o.enemy)&&wildernessTile110(o.x,o.y))size*=.88;
+   }
    if(!reduced&&o.enemy===hitTarget&&hit>=0){
      if(hit<160)dx=7*Math.sin(hit/160*Math.PI);
      else if(!o.dying&&reaction&&hit<360){
@@ -131,6 +134,8 @@ function sceneArt(o,x,y,v){
      walking:!!walk||running,gait:walk?clock-walk.at:gaitTime,clock})
    :['idle',reduced?0:clock];
  const legacyForm=o.player&&usingForm()||o.remote&&o.form>=0;
+ const rim=o.player&&zoomed&&wildernessView110(visual)>.25;
+ if(rim){g.shadowColor='#120e18d9';g.shadowBlur=3;g.shadowOffsetY=1}
  const alternate=role&&!legacyForm&&characterPack.draw(g,role,dir,pose,progress,size);
  const painted=alternate||(id==='hero'?(o.player&&formSprite(g,size,slot,undefined,pose57)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
    o.npc&&!o.remote?villager53(o,x,y,slot,size):
@@ -140,6 +145,7 @@ function sceneArt(o,x,y,v){
    g.drawImage(sheet('mid_hero'),slot%4*144,Math.floor(slot/4)*144,144,144,-size*.5,-size*.89,size,size);
  }else if(!(o.wolf&&id==='actors'&&runBeast(slot,size*1.14,1,hitTarget===o.enemy&&hit>=0&&hit<360?Math.sin(hit*Math.PI/360):0,false)))sprite(g,id,slot,0,0,size);
  }
+ if(rim){g.shadowBlur=0;g.shadowOffsetY=0;g.shadowColor='transparent'}
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}
@@ -149,18 +155,34 @@ function sceneArt(o,x,y,v){
  g.restore();mark(o,x,y);return true;
 }
 let dodgeAt=-1000;
+const packagedSounds=new Set(['attack','click','heal','loot','memory_fragment','portal','rare_drop','step']);
+const sampleAt=new Map(),sampleTicket=new Map();
+function soundBuffer(id){
+ if(audioBank.has(id))return audioBank.get(id);
+ const pending=packagedSounds.has(id)?decodeSound('ember/'+id+'.wav'):hdAudio(id);
+ if(!pending)return Promise.resolve(null);
+ audioBank.set(id,pending);
+ pending.then(buffer=>{if(!buffer&&audioBank.get(id)===pending)audioBank.delete(id)});
+ return pending;
+}
 function sample(id,volume=.16){
- if(!soundOn||!audio||paused)return;
- concert?.accent(id,visual?.dir*.32||0);
- if(!audioBank.has(id)){
-   const custom=hdAudio(id);
-   if(!custom&&['dash','level','snarl','ram'].includes(id))return;
-   audioBank.set(id,custom||fetch('ember/'+id+'.wav').then(r=>r.arrayBuffer()).then(b=>audio.decodeAudioData(b)).catch(()=>null));
- }
- audioBank.get(id).then(buffer=>{
-  if(!buffer||!soundOn||paused)return;
-  const src=audio.createBufferSource(),gain=audio.createGain();gain.gain.value=volume;
-  src.playbackRate.value=id==='step'||id==='attack'?.94+Math.random()*.12:1;src.buffer=buffer;src.connect(gain);gain.connect(master);src.start();
+ if(!audioReady()||+$('effects').value===0)return;
+ const at=performance.now(),epoch=soundEpoch;
+ const limit=id==='step'?230:id==='click'||id==='tap'?120:90;
+ if(at-(sampleAt.get(id)??-Infinity)<limit)return;
+ sampleAt.set(id,at);
+ const ticket=(sampleTicket.get(id)||0)+1;
+ sampleTicket.set(id,ticket);
+ const p=visual?.dir*.32||0;
+ soundBuffer(id).then(buffer=>{
+  if(!audioReady()||epoch!==soundEpoch||sampleTicket.get(id)!==ticket)return;
+  if(performance.now()-at>(id==='step'||id==='click'?160:420))return;
+  if(!buffer){concert?.accent(id==='dash'?'dodge':id==='level'?'loot':id,p);return}
+  const src=manageSound(audio.createBufferSource()),gain=audio.createGain();gain.gain.value=volume;
+  src.playbackRate.value=id==='step'||id==='attack'?.94+Math.random()*.12:1;src.buffer=buffer;
+  src.connect(gain);gain.connect(master);
+  src.addEventListener('ended',()=>gain.disconnect(),{once:true});
+  src.start();
  });
 }
 let poseAction='idle',poseTime=0;
@@ -192,7 +214,7 @@ function feel(a,old,v){
  }
  const k=a.kind;
  if(k==='attack'||k==='challenge'||k==='raid_attack'){poseAction='attack';poseTime=performance.now();sample('attack')}
- if(k==='move'){poseAction='walk';poseTime=performance.now();sample('step',.085)}
+ if(k==='move'){poseAction='walk';poseTime=performance.now();if(Math.hypot(exactX(v)-exactX(old),exactY(v)-exactY(old))>.18)sample('step',.078)}
  if(k==='dodge'){dodgeAt=performance.now();sample('dash')}
  if(Math.floor(v.xp/30)>Math.floor(old.xp/30))sample('level');
  if(k==='choice'||k==='errand'||k==='learn')sample('click');

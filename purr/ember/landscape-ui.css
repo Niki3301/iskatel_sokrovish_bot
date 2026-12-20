@@ -62,3 +62,22 @@ body[data-fight-size=large] :is(#rain76,#arena73,#dojo71,#exp77) button{min-heig
  body[data-stick-size=large]{--pad:clamp(70px,27dvh,100px)}
  #path79{width:min(630px,calc(100vw - var(--wide-left) - var(--wide-right)))}
 }
+#arch110{width:min(510px,calc(100vw - 18px));max-height:calc(100dvh - 18px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #9a7d6a;border-radius:14px;padding:14px;background:#1a2030;color:#f5ebd9}
+#arch110::backdrop{background:#080b17da}
+#arch110 header{display:flex;align-items:start;justify-content:space-between;gap:8px;flex-wrap:wrap;height:auto;background:none;padding:0;border:0}
+#arch110 h2{color:#f4d7a1;font-size:1.12rem;margin:0}
+#arch110 blockquote{margin:8px 0 12px;padding:8px 10px;border-left:2px solid #d5aa76;color:#e8c99e;background:#282938}
+#arch110 button{min-height:44px;min-width:44px;white-space:normal}
+.archRoutes110{display:flex;flex-wrap:wrap;gap:6px}
+#archWard120{margin:0 0 12px;padding:8px 10px;border:1px solid #826e73;border-radius:10px;background:#282536}
+#archWard120 h3{margin:0;color:#ead2b1;font-size:1rem}
+#archWard120 p{margin:4px 0 8px}
+#archWard120[data-state="lit"]{border-color:#6ea699;background:#1f3138}
+#archWard120[data-state="sealed"]{border-color:#7e6387;background:#30263b}
+@media (orientation:landscape) and (max-height:480px){
+ #arch110{width:min(710px,calc(100vw - 18px));padding:10px 12px}
+ #arch110 blockquote{margin:5px 0 7px;padding:5px 9px}
+ #arch110>p{margin:5px 0}
+ #archWard120{margin-bottom:7px;padding:5px 8px}
+ .archRoutes110 button{flex:1 1 11rem}
+}

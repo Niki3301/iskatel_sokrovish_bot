@@ -74,6 +74,7 @@ function cliff(ctx,rand,flora){
  ctx.restore();
 }
 function beacon(x,y){
+ if(wildernessView110(visual)>.25){wildernessBeacon110(x,y);return}
  ellipse(x,y+2,23,7,'#182c3455');
  g.save();g.translate(x,y+1);g.scale(1,.34);g.rotate(reduced?0:clock*.00038);
  g.strokeStyle='#fff1ae';g.lineWidth=1.6;g.beginPath();g.arc(0,0,24,0,7);g.stroke();
@@ -97,7 +98,8 @@ function glade(night,rain){
   const r=64+Math.sin(t*9)*2.4+Math.sin(t*17)*1.8;
   const glow=g.createRadialGradient(407,276,1,407,276,r);
   glow.addColorStop(0,'#ffdf86af');glow.addColorStop(.38,'#ff8d253d');glow.addColorStop(1,'#ff7e1800');
-  g.fillStyle=glow;g.fillRect(330,202,145,145);
+  g.save();g.globalAlpha=zoomed?1-.43*wildernessView110(visual):1;
+  g.fillStyle=glow;g.fillRect(330,202,145,145);g.restore();
   if(!reduced)for(let i=0;i<9;i++){
    const p=(t*.64+i*.328)%1;
    g.globalAlpha=1-p;ellipse(407+Math.sin(i*7+t*2)*9,270-p*37,.8,1.1,'#fff5af');

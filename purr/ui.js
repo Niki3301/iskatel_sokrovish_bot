@@ -194,11 +194,21 @@ function nameplates(){
  const occupied=[[px-30,py-48,px+30,py+5]];
  const left=camera.x-c.width/2/camera.k,top=camera.y-c.height/2/camera.k;
  const right=2*camera.x-left,bottom=2*camera.y-top;
- const scale=Math.min(1.25,Math.max(.7,c.width/c.clientWidth/camera.k*1.03));
- for(const pt of points){
+ const opening=zoomed&&wildernessView110(visual)>.25;
+ const scale=Math.min(opening?1.55:1.25,Math.max(.7,c.width/c.clientWidth/camera.k*1.03));
+ const city=cityLabelMode120();
+ const labels=city?[...points].sort((a,b)=>cityLabelRank120(b.o,qx,qy)-cityLabelRank120(a.o,qx,qy)||distanceTo(a.o)-distanceTo(b.o)):
+  opening?wildernessLabels110(points,qx,qy):points;
+ const minorBudget=c.clientWidth>c.clientHeight?4:3;
+ let minorDrawn=0;
+ for(const pt of labels){
    const {name,o,a,b}=pt;
    if(pt.iconOnly)continue;
    const quest=o.x===qx&&o.y===qy&&!o.remote;
+   const cityRank=city?cityLabelRank120(o,qx,qy):0;
+   if(city&&cityRank<0)continue;
+   const minor=city?cityRank<4:opening&&wildernessLabelRank110(o,qx,qy)<3;
+   if(minor&&minorDrawn>=minorBudget)continue;
    if(a<left+5||a>right-5||b<top+30||b>bottom+26)continue;
    g.save();g.font='600 12px system-ui';g.textAlign='center';g.textBaseline='middle';
    const w=Math.min(g.measureText(name).width+16,152);
@@ -207,7 +217,7 @@ function nameplates(){
    for(const cy of [b-rise,b+16,b-rise-22]){
      const rect=[cx-w*scale/2,cy-10*scale,cx+w*scale/2,cy+10*scale];
      if(rect[1]<top+6||rect[3]>bottom-8||occupied.some(([l,t,r,d])=>rect[2]>l&&rect[0]<r&&rect[3]>t&&rect[1]<d))continue;
-     occupied.push(rect);pt.rect=rect;
+     occupied.push(rect);pt.rect=rect;if(minor)minorDrawn++;
      g.translate(cx,cy);g.scale(scale,scale);
      g.fillStyle=quest?'#ffda8f':'#101f28e8';g.beginPath();g.roundRect(-w/2,-10,w,20,8);g.fill();
      g.strokeStyle=quest?'#ffedbc':o.npc?'#deb378ab':o.wild?'#d8806c96':'#98c6d475';g.lineWidth=.85;g.stroke();
@@ -223,6 +233,8 @@ function selectPoint(u,v){
     (rect&&u>=rect[0]&&u<=rect[2]&&v>=rect[1]&&v<=rect[3])||
     ((u-a)/21)**2+((v-b+21)/22)**2<=1));
  if(found){
+   if(found.o.arch110){visitArch110();return true}
+   if(found.o.archWeaponRack){visitArchWeaponRack130();return true}
    if(found.o.rainKey){rainOpen76(found.o.rainKey);return true}
    if(found.o.site){openSite581(found.o.site);return true}
    if(found.o.wild){

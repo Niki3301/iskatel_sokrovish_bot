@@ -145,18 +145,26 @@ function foreground(o,a,b,actors){
  // Only soften a canopy when a character is actually behind it.
  if(b<camera.y-c.height/(2*camera.k)-25||b>camera.y+c.height/(2*camera.k)+110)return;
  if(a<camera.x-c.width/(2*camera.k)-50||a>camera.x+c.width/(2*camera.k)+50)return;
+ if(archWall110(o,a,b))return;
  const behind=actors.some(p=>{
    const dx=o.x-p.x,dy=o.y-p.y;
    return dx+dy>0&&dx+dy<6&&Math.abs(dx-dy)<1.55;
  });
  g.save();
- const desired=behind?.43:1;
+ const desired=behind?(wildernessTile110(o.x,o.y)?.24:.43):1;
  const dt=clock-(o.fadeTick??clock);
  o.fadeTick=clock;
  o.opacity=reduced||o.opacity===undefined?desired:desired+(o.opacity-desired)*Math.exp(-Math.max(0,dt)/110);
  g.globalAlpha=o.opacity;
  if(!reduced&&quality!=='low'&&o.slot<4){
    g.translate(a,b);g.transform(1,0,.017*Math.sin(clock*.0016+.013*a+.021*b),1,0,0);g.translate(-a,-b);
+ }
+ const opening=wildernessTile110(o.x,o.y);
+ // Existing solid props stay visible and anchored; only the silhouette is scaled.
+ if(opening&&!o.house&&!o.lava){
+   const f=o.size<50?.83:.90;
+   g.translate(a,b);g.scale(f,f);g.translate(-a,-b);
+   if(o.y+o.x<-2)g.globalAlpha*=.82;
  }
  if(o.house||o.lava)sceneArt(o,a,b);
  else if(!forest581(o,a,b)&&!(o.slot===0&&hdPlant(2,a,b,o.size))&&!sprite(g,'scenery',o.slot,a,b,o.size))pine(g,a,b,.8,0);
@@ -177,7 +185,7 @@ function renderTiles(){
    const ctx=terrain.getContext('2d');
    ctx.setTransform(scale,0,0,scale,670*scale,355*scale);
    ctx.clearRect(-670,-355,2240,1280);
-   clearTiles();makeTiles(ctx);terrain581(ctx);enrich(ctx);borderArt(ctx);landmark61(ctx,s.region);if(s.region==='cradle')raidGround63(ctx);terrainRegion=s.region;
+   clearTiles();makeTiles(ctx);terrain581(ctx);enrich(ctx);wildernessGround110(ctx);borderArt(ctx);landmark61(ctx,s.region);if(s.region==='cradle')raidGround63(ctx);terrainRegion=s.region;
  }
  if(!overview56())drawVisible(terrain,-670,-355,scale);
 }
@@ -365,7 +373,7 @@ function weather(){
  const t=reduced?0:clock;
  g.globalCompositeOperation='screen';
  const [x,y]=iso(0,0);
- lamp60(x,y-12,96+Math.sin(t*.013)*4,['ice','ascended','ruins'].includes(s.region)?'moon':'ember',.34+.42*night);
+ lamp60(x,y-12,96+Math.sin(t*.013)*4,['ice','ascended','ruins'].includes(s.region)?'moon':'ember',(.34+.42*night)*(s.region==='cradle'&&zoomed?1-.40*wildernessView110(visual):1));
  if(s.camp?.bonded&&lightChoice('pet')===fluff&&petFollow&&quality!=='low'&&clock-petFollow.at<120)
    lamp60(petFollow.x,petFollow.y,37,'ember',.16+.2*night);
  const age=magic60?clock-magic60.at:Infinity;
@@ -418,7 +426,7 @@ function solid(zone,x,y){
 // ends at the closest accessible edge, preferring the shorter walk.
 let lastRoute;
 function routeSteps(){
- const gate=[s.rain?.gate,s.rain?.dam82?.revision].join('/');
+ const gate=[s.rain?.gate,s.rain?.dam82?.revision,s.rain?.ward120?.state].join('/');
  const key=[s.region,s.x,s.y,target.x,target.y,gate].join(':');
  if(lastRoute?.key===key)return lastRoute.steps;
  if(lastRoute?.zone===s.region&&lastRoute.gate===gate&&lastRoute.x===target.x&&lastRoute.y===target.y&&

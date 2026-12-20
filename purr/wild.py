@@ -1,6 +1,6 @@
 """Per-character encounters. Only active play advances the clock, never offline time."""
 import secrets,time,ranges,lineage,awakening,wayfarers
-import resonance,siege,frontier,letters,realm,night,terrain,hunt,instinct
+import resonance,siege,frontier,letters,realm,night,terrain,hunt,instinct,patrol140
 from functools import lru_cache
 
 SPAWNS=((-5,-2),(4,-1),(4,6),(-4,6),(1,-6),(6,2),(-2,6),(-3,-6))
@@ -141,6 +141,7 @@ def settle(s,m,way,now):
     night.leader(s)
     s['xp']+=xp;s['coins']+=coins
     realm.note(s,way,m['name'],text+f' · +{xp} опыта · +{coins} монет',{'foe':m['id']},xp=xp,coins=coins)
+    patrol140.on_hunt(s,m,way)
 def pulse(s,m,kind,damage):
     s['wild_hit']=dict(id=secrets.token_hex(5),foe=m['id'],kind=kind,damage=damage)
 SPOTS=SPAWNS+frontier.RANGERS+ranges.SPOTS+SCOUTS

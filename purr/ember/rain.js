@@ -12,6 +12,7 @@ function rainEnabled76(){return !practice&&s?.region==='cradle'&&!!s.rain}
 function damLow82(){return s.rain.dam82?.water==='low'}
 function rainSolid76(zone,x,y){
  if(zone!=='cradle'||!rainEnabled76())return null;
+ if(wardOpen120(x,y))return false;
  const tile=rainTiles76.get(x+','+y);
  return tile===undefined?null:'#bj'.includes(tile)||tile==='g'&&!s.rain.gate||tile==='v'&&!damLow82();
 }
@@ -35,7 +36,7 @@ function rainGround76(){
    for(let cx=Math.max(rainBounds76[0],Math.floor(Math.min(...xs)/5));cx<=Math.min(rainBounds76[1],Math.floor(Math.max(...xs)/5));cx++)
      for(const [x,y,t] of rainChunks76.get(cx+','+cy)||[]){
        const [a,b]=iso(x,y);
-       if(a>=left&&a<=right&&b>=top&&b<=bottom)tiles.push([x,y,t,a,b]);
+       if(a>=left&&a<=right&&b>=top&&b<=bottom)tiles.push([x,y,wardOpen120(x,y)?'p':t,a,b]);
      }
  const over=!zoomed,low=damLow82(),drained=s.rain.ending==='drain',lanterns=s.rain.ending==='lanterns';
  rainVisible76=tiles.filter(v=>v[2]==='#'||v[2]==='b'||v[2]==='g'&&!s.rain.gate);
@@ -46,6 +47,7 @@ function rainGround76(){
     t==='b'||t==='#'?'#31383e':t==='g'&&!s.rain.gate?'#273440':
     t==='e'||t==='g'?'#8a8770':lanterns&&y>15&&x<22?'#a07650':'#626c69';
    rainDiam76(a,b,25.9,shade,over?null:'#93b5bd26');
+   if(wardTile120(x,y)&&!over)drawWardTile120(a,b);
    if(!over&&t==='h'){
      g.strokeStyle='#c59770';g.lineWidth=1.5;g.beginPath();
      for(const j of [-4,4]){g.moveTo(a-17,b-8+j);g.lineTo(a+17,b+8+j)}g.stroke();
@@ -85,6 +87,8 @@ function rainGround76(){
 let rainVisible76=[];
 function rainStructures76(objects){
  if(!rainEnabled76())return;
+ if(archAvailable110())objects.push(archClue110);
+ if(s.archWeapon&&!s.echo&&!s.moon&&!s.hunts?.run&&!s.rain.run)objects.push(archWeaponRack130);
  for(const [x,y,t] of rainVisible76)objects.push({x,y,rainBlock:t});
  for(const [key,[x,y,name]] of Object.entries(rainMap76.sites)){
   if(key.startsWith('lantern_')){
@@ -105,10 +109,12 @@ function rainStructures76(objects){
  }
 }
 function rainActor76(o,x,y){
+ if(o.arch110){drawArchClue110(o,x,y);drawWardClue120(x,y);return true}
  if(!o.rainBlock&&!o.rainKey)return false;
  const limitX=c.width/(2*camera.k)+75,limitY=c.height/(2*camera.k)+115;
  if(Math.abs(x-camera.x)>limitX||Math.abs(y-camera.y)>limitY||!zoomed&&o.rainKey)return true;
  if(o.rainBlock){
+   if(drawCityDressing120(o,x,y))return true;
    const t=o.rainBlock,h=t==='#'?30:t==='g'?25:40;
    g.fillStyle=t==='g'?'#263b49':'#263036';
    g.beginPath();g.moveTo(x-23,y);g.lineTo(x,y+12);g.lineTo(x,y+12-h);g.lineTo(x-23,y-h);g.fill();
@@ -120,6 +126,7 @@ function rainActor76(o,x,y){
    }else if(t==='b'){
      g.fillStyle='#ffcb789f';g.fillRect(x+6,y-23,5,7);
    }
+   if(wardTile120(o.x,o.y))drawWardSeal120(x,y);
    return true;
  }
  if(o.rainKey.startsWith('lantern_')){

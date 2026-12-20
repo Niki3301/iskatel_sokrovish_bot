@@ -32,12 +32,23 @@ ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('shor
 ASSETS['ember/coast.css']='text/css; charset=utf-8'
 ASSETS['ember/landscape-ui.css']='text/css; charset=utf-8'
 ASSETS['ember/routes79.js']='text/javascript; charset=utf-8'
+ASSETS['ember/wilderness110.js']='text/javascript; charset=utf-8'
+ASSETS['ember/arch110.js']='text/javascript; charset=utf-8'
+ASSETS['ember/ward120.js']='text/javascript; charset=utf-8'
+ASSETS.update({'ember/arch-weapon.js':'text/javascript; charset=utf-8'})
 ASSETS.update({'ember/clan87.js':'text/javascript; charset=utf-8','ember/contracts87.js':'text/javascript; charset=utf-8','ember/rain-expedition.js':'text/javascript; charset=utf-8','ember/rain.js':'text/javascript; charset=utf-8','ember/rain-map.js':'text/javascript; charset=utf-8','ember/rain.css':'text/css; charset=utf-8'})
 ASSETS.update({'ember/arena.js':'text/javascript; charset=utf-8','ember/arena.css':'text/css; charset=utf-8'})
 ASSETS.update({'ember/spectate89.js':'text/javascript; charset=utf-8','ember/trials89.js':'text/javascript; charset=utf-8','ember/replay89.js':'text/javascript; charset=utf-8','ember/team88.js':'text/javascript; charset=utf-8','ember/dojo-art.js':'text/javascript; charset=utf-8','ember/dojo.js':'text/javascript; charset=utf-8','ember/dojo.css':'text/css; charset=utf-8'})
 ASSETS['ember/fellowship.js']='text/javascript; charset=utf-8'
 ASSETS.update({'ember/raid.css':'text/css; charset=utf-8','ember/raid.js':'text/javascript; charset=utf-8'})
 ASSETS.update({'ember/inventory.css':'text/css; charset=utf-8','ember/inventory.js':'text/javascript; charset=utf-8'})
+ASSETS.update({'ember/dispatch140-ui.js':'text/javascript; charset=utf-8','ember/dispatch140.css':'text/css; charset=utf-8','ember/zola140.webp':'image/webp'})
+ASSETS.update({'ember/arch-sentry130.webp':'image/webp','ember/arch-weapon-art.js':'text/javascript; charset=utf-8','ember/arch-weapon-art.css':'text/css; charset=utf-8'})
+ASSETS['ember/city-dressing120.js']='text/javascript; charset=utf-8'
+ASSETS['ember/chapel111.webp']='image/webp'
+ASSETS['ember/boar110.webp']='image/webp'
+ASSETS['ember/liska-voice/portrait.webp']='image/webp'
+ASSETS.update({f'ember/liska-voice/{mood}.wav':'audio/wav' for mood in ('watch','warn','warm')})
 ASSETS.update({'ember/character-pack.js':'text/javascript; charset=utf-8',
                'ember/character-pack/manifest.json':'application/json',
                'ember/character-pack/CREDITS.txt':'text/plain; charset=utf-8'})

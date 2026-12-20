@@ -1,5 +1,5 @@
 """Static footprint tiles shared with the renderer. Keep quest anchors open."""
-import realm,frontier,ranges,continent,raincity
+import realm,frontier,ranges,continent,raincity,chapel120
 
 geometry = realm.WORLD['geometry']
 def tiles(key):
@@ -22,21 +22,24 @@ for zone in realm.ZONES:
         cells.update(p for p,k in raincity.GRID.items() if k in '#bgjv')
     walls[zone] = cells
 
-def blocked(zone,x,y,gate=False,water_low=False):
+def blocked(zone,x,y,gate=False,water_low=False,*,chapel_lit=False):
+    if chapel_lit and zone=='cradle' and (x,y)==chapel120.SIDE_GATE:
+        return False
     custom=raincity.collision(zone,x,y,gate,water_low)
     return (x,y) in walls[zone] if custom is None else custom
 
 def relocate(s,water_low=True):
     zone = s['region']
     gate=s.get('rain76',{}).get('gate',False)
+    lit=chapel120.is_lit(s)
     occupied = {(m['x'],m['y']) for m in s['pack'] if m['hp']}
     # Old saves may predate flood tiles. Never leave heroes stranded in high water.
     for actor in [s,*s['pack']]:
         x,y = actor['x'],actor['y']
-        if not blocked(zone,x,y,gate,water_low=water_low and actor is s):
+        if not blocked(zone,x,y,gate,water_low=water_low and actor is s,chapel_lit=lit and actor is s):
             continue
         _,u,v = min((abs(i-x)+abs(j-y),i,j) for i in range(-frontier.EDGE,frontier.EDGE+1) for j in range(-frontier.EDGE,frontier.EDGE+1)
-                    if not blocked(zone,i,j,gate,water_low=water_low and actor is s) and (i,j) not in occupied and (i,j)!=(s['x'],s['y']))
+                    if not blocked(zone,i,j,gate,water_low=water_low and actor is s,chapel_lit=lit and actor is s) and (i,j) not in occupied and (i,j)!=(s['x'],s['y']))
         actor.update(x=u,y=v)
         if actor is not s:
             actor.update(mode='roam',strike=0)
@@ -51,8 +54,9 @@ def glide(s,dx,dy,water_low=False):
     x=s['x']*1000+s.get('sx',0)
     y=s['y']*1000+s.get('sy',0)
     start=x,y
+    lit=chapel120.is_lit(s)
     def clear(u,v):
-        return max(abs(u),abs(v))<=frontier.EDGE*1000 and not blocked(s['region'],(u+500)//1000,(v+500)//1000,s.get('rain76',{}).get('gate',False),water_low)
+        return max(abs(u),abs(v))<=frontier.EDGE*1000 and not blocked(s['region'],(u+500)//1000,(v+500)//1000,s.get('rain76',{}).get('gate',False),water_low,chapel_lit=lit)
     for i in range(1,21):
         u=x+dx*i//20-dx*(i-1)//20
         v=y+dy*i//20-dy*(i-1)//20

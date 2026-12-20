@@ -1,0 +1,37 @@
+.arch-sentry130{
+ display:none;flex:none;width:min(86%,70px);aspect-ratio:1;align-self:center;justify-self:center;
+ background:url(arch-sentry130.webp) 0 0/300% 200% no-repeat;
+ filter:drop-shadow(0 3px 4px #0f0811a0);
+}
+.arch-sentry130[data-ready="true"]{display:block}
+[data-arch-sentry]:has(.arch-sentry130[data-ready="true"]) [data-arch-sentry-fallback]{display:none}
+.arch-sentry130[data-frame="1"]{background-position:50% 0}
+.arch-sentry130[data-frame="2"]{background-position:100% 0}
+.arch-sentry130[data-frame="3"]{background-position:0 100%}
+.arch-sentry130[data-frame="4"]{background-position:50% 100%}
+.arch-sentry130[data-frame="5"]{background-position:100% 100%}
+@media (orientation:landscape) and (max-height:430px){
+ .arch-sentry130{width:min(80%,63px)}
+}
+#archWeapon{width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:auto;border:1px solid #bd975d;border-radius:16px;background:#1b1721}
+#archWeapon>header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(112deg,#302634,#1b1b2b);border-bottom-color:#6e533e}
+#archWeapon>header h2{margin:0;color:#ffe4b2}
+#archWeapon .dojoVitals71{display:flex;gap:12px;flex-wrap:wrap}
+#archWeapon .dojoBoard71{margin-block:6px}
+#archWeapon .dojoMoves71 button{min-height:44px}
+#archWeaponOpen{border-color:#b89162;background:#3a2f39;color:#ffdea2}
+@media (orientation:landscape) and (max-height:450px){
+ #archWeapon{padding:7px 10px}
+ #archWeapon>header{padding:4px 8px;min-height:34px}
+ #archWeapon>header h2{font-size:19px}
+ #archWeapon>header button{min-height:31px;padding:3px 9px}
+ #archWeaponBody:has(.dojoBoard71){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);column-gap:12px;align-items:start}
+ #archWeaponBody:has(.dojoBoard71)>:not(.dojoMoves71){grid-column:1}
+ #archWeaponBody:has(.dojoBoard71)>p{font-size:12px;margin:3px 0}
+ #archWeaponBody:has(.dojoBoard71)>small,#archWeaponBody:has(.dojoBoard71)>strong{font-size:12px}
+ #archWeaponBody .dojoMoves71{grid-column:2;grid-row:1 / span 7;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #archWeapon .dojoMoves71 button{min-width:0;min-height:42px;padding:4px;font-size:12px;line-height:1.15;overflow-wrap:anywhere}
+ #archWeapon .dojoBoard71{min-height:64px}
+}
+
+.purr-motion-calm #archWeapon .dojoCue72,.purr-motion-calm #archWeapon .dojoBoard71 *{animation:none!important;transition:none!important}

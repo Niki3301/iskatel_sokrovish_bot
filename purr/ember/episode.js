@@ -9,9 +9,34 @@ function portrait(index){
 function moonPortrait(){
  const el=document.createElement('span');el.className='portrait';el.style.backgroundPosition='100% 100%';return el;
 }
-function say(index){
+const liskaVoice = {watch:'watch.wav',warn:'warn.wav',warm:'warm.wav'};
+let liskaVoiceSeq=0,liskaVoiceTimer,dialogueRenderKey='';
+function resetDialogueVoice(){
+ ++liskaVoiceSeq;
+ clearTimeout(liskaVoiceTimer);
+ $('dialogue').dataset.speaking='false';
+ if(typeof stopVoiceClip==='function')stopVoiceClip();
+}
+function liskaExpression(text,state){
+ if(state.quest==='steal'||/тень|тени|угол|не стой|дымом|похоронил|хоронила|дышать|забрал искру/i.test(text))return 'warn';
+ if(/спасибо|впору|спит|добрался|добралась|рада/i.test(text))return 'warm';
+ return 'watch';
+}
+async function say(index){
  spokenAt53=performance.now();
- if(!soundOn||paused||!audio||$('play').hidden)return;
+ if(!soundOn||paused||!audio||$('play').hidden||(typeof voiceLevel150==='function'&&voiceLevel150()===0))return;
+ if(index===0&&typeof playVoiceClip==='function'){
+   const el=$('dialogue'),id=++liskaVoiceSeq;
+   clearTimeout(liskaVoiceTimer);
+   el.dataset.speaking='false';
+   const face=el.dataset.liskaFace||'watch';
+   const ok=await playVoiceClip('ember/liska-voice/'+liskaVoice[face],.82);
+   if(ok&&id===liskaVoiceSeq&&!el.hidden){
+     el.dataset.speaking='true';
+     liskaVoiceTimer=setTimeout(()=>{if(id===liskaVoiceSeq)el.dataset.speaking='false'},1080);
+   }
+   return;
+ }
  const voice=cast[index];
  voice.notes.forEach((v,i)=>{
   const f=v*voice.hz*(1+lineNo*.05);
@@ -23,7 +48,8 @@ function dialogue(){
  const i=cast.findIndex(n=>s.region===n.zone&&Math.abs(n.x-s.x)+Math.abs(n.y-s.y)<=1);
  const el=$('dialogue');
  if(i<0||!s.hp||s.embers.lane!==null){
-   el.hidden=true;talkKey='';spoken='';return;
+   if(!el.hidden)resetDialogueVoice();
+   el.hidden=true;talkKey='';spoken='';dialogueRenderKey='';return;
  }
  const person=cast[i],sequel=s.witness?.sequel;
  const lines=person.lines(s);
@@ -36,9 +62,14 @@ function dialogue(){
  if(standing>=3)lines.push(['Ты своих в беде не бросаешь. За охоту на здешнюю стаю жители доплатят ещё три монеты.','Спасибо']);
  if(s.mercy_marks&&i===0)lines.push(['Видела следы у воды. Тот зверь, которого ты отпустил, добрался до ручья.','Рад слышать']);
  const key=i+lines[0][0];
- if(key!==talkKey){lineNo=0;talkKey=key}
+ if(key!==talkKey||lineNo>=lines.length){lineNo=0;talkKey=key}
  const [text,reply]=lines[lineNo];
+ const speechKey=key+lineNo;
+ if(speechKey!==spoken)resetDialogueVoice();
  el.hidden=false;
+ const visibleKey=JSON.stringify([i,text,reply,Boolean(soundOn)]);
+ if(visibleKey===dialogueRenderKey)return;
+ dialogueRenderKey=visibleKey;
  const body=document.createElement('div'),name=document.createElement('strong'),message=document.createElement('p');
  name.textContent=person.name;message.textContent=text;
  body.append(name,message);
@@ -49,10 +80,21 @@ function dialogue(){
  const replay=document.createElement('button');
  replay.innerHTML=glyph(soundOn?'on':'off');
  replay.setAttribute('aria-label','Прослушать реплику');
- replay.onclick=async()=>{if(!soundOn)await $('sound').onclick();else say(i)};
- el.replaceChildren(portrait(i),body,replay);
+ replay.onclick=async()=>{
+   if(!soundOn){
+     if(typeof enableSound==='function')await enableSound();
+     else{await $('sound').onclick();return;}
+   }
+   if(!el.hidden&&spoken===speechKey)say(i);
+ };
+ const face=portrait(i);
+ if(i===0){
+   const mood=liskaExpression(text,s);
+   el.dataset.liskaFace=mood;face.classList.add('liska-expression');face.dataset.face=mood;
+ }
+ el.replaceChildren(face,body,replay);
  el.dataset.actor=i;
- if(spoken!==key+lineNo){spokenAt53=performance.now();spoken=key+lineNo;say(i)}
+ if(spoken!==speechKey){spokenAt53=performance.now();spoken=speechKey;say(i)}
 }
 function scarf(color,trim){
  g.save();g.fillStyle=color;

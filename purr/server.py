@@ -1,5 +1,7 @@
+import arch_weapon
 import siege,frontier,ranges,continent,wayfarers
-import forgepath, fellowship, dojo, arena, raincity, rain_expedition, rain_gear, depot81, dam82
+import patrol140
+import forgepath, fellowship, dojo, arena, raincity, rain_expedition, rain_gear, depot81, dam82, chapel120
 import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths, witness, instinct
 import wild, billing, night, terrain, field86
 import exchange, caravan, contracts87, clan87, team88, replay89, trials89, spectate89
@@ -91,6 +93,7 @@ def migrate(s,water_rev=None):
     witness.init(s)
     frontier.init(s)
     raincity.init(s)
+    patrol140.state(s)
     rain_gear.state(s)
     depot81.state(s)
     dam82.state(s)
@@ -122,6 +125,7 @@ def act(s,a,conn=None):
     elif s.get('moon'):raise ValueError()
     elif k in raincity.ACTIONS:raincity.action(s,a,conn)
     elif s['rain76']['run'] and k not in ('prowl',):raise ValueError('Город: сначала закончи или покинь бой.')
+    elif k in patrol140.ACTIONS:patrol140.action(s,a)
     elif k in field86.ACTIONS:field86.action(s,a)
     elif k=='bell':
         cycles.run(s,a,storage.catalog,conn)
@@ -452,7 +456,7 @@ def act(s,a,conn=None):
         else:
             s.update(sx=0,sy=0)
             if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
-            if terrain.blocked(s['region'],x+dx,y+dy,s['rain76']['gate'],water_low):raise ValueError()
+            if terrain.blocked(s['region'],x+dx,y+dy,s['rain76']['gate'],water_low,chapel_lit=chapel120.is_lit(s)):raise ValueError()
             if max(abs(x+dx),abs(y+dy))>frontier.EDGE:raise ValueError()
             s['x']=x+dx;s['y']=y+dy
         if not raincity.quarter(s):continent.arrive(s)
@@ -537,7 +541,7 @@ YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state,water_rev=0):
     result=signed_state(t,state)
     now=time.time()
-    return dict(result,server_now=now,rain=raincity.view(state,water_rev),field86Panel=field86.view(state),dojo=dojo.view(state),instinct=instinct.view(state,now),witness=witness.view(state),journey=wayfarers.view(state,now),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
+    return dict(result,server_now=now,rain=raincity.view(state,water_rev),dispatch140=patrol140.view(state),field86Panel=field86.view(state),dojo=dojo.view(state),archWeapon=arch_weapon.view(state),instinct=instinct.view(state,now),witness=witness.view(state),journey=wayfarers.view(state,now),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -641,7 +645,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'1.0.0-rc.1','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'1.5.0-rc.1','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/arena-watch':
             t=self.token()
             if not t:return self.reply({'error':'Сначала войди в игру.'},401)
@@ -843,6 +847,9 @@ class Handler(BaseHTTPRequestHandler):
                     now=time.time()
                     trials89.action(c,t,s,a,now)
                     trials=trials89.view(c,t,s,now)
+                elif a.get('kind') in arch_weapon.ACTIONS:
+                    s=migrate(json.loads(r[0]))
+                    arch_weapon.action(s,a)
                 elif a.get('kind') in dojo.ACTIONS:
                     s=migrate(json.loads(r[0]))
                     dojo.apply(s,a)
@@ -930,7 +937,7 @@ class Handler(BaseHTTPRequestHandler):
             if match88 is not None:response['team88']=match88
             if trials is not None:response['trials89']=trials
             self.reply(response)
-        except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith(('Испытание:','Клан:','Заказы:','Вылазка:','Город:','Арена:','Тренировка:','Группа:','Портал','Ход уже изменился.','Пауза между ударами:','Зверь уже повержен.')) else 'Действие недоступно'},400)
+        except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith(('Дозорный рейс:','Оружейная проба:','Испытание:','Клан:','Заказы:','Вылазка:','Город:','Арена:','Тренировка:','Группа:','Портал','Ход уже изменился.','Пауза между ударами:','Зверь уже повержен.')) else 'Действие недоступно'},400)
 def start_database():
     if not storage.URL:return
     # The original Render service has a no-op build command. Use a private, ephemeral

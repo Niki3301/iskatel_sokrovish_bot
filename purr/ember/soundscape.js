@@ -7,7 +7,7 @@ const calls581=[
 ];
 function voice581(ctx,brush,note,reed,strings){
  return (id,pan,hit=false)=>{
-   if(!soundOn||paused||ctx.state!=='running'||!calls581[id])return;
+   if(!audioReady()||!calls581[id])return;
    const [base,end,noise,dur,count]=calls581[id],at=ctx.currentTime+.012;
    for(let j=0;j<count;j++){
      const t=at+j*dur*.66,pitch=(hit?.77:1)*(1-j*.064);
@@ -54,4 +54,51 @@ function ambience581(ctx,channel,note,brush,reed,harp,strings){
    }
    phrase++;
  };
+}
+
+// A soft, continuous blend along the walk from the Cradle through the Old Arch.
+// This is an audio-only zone: no collision, trigger or progression data.
+function landscapeMix120(hero){
+ if(hero?.region!=='cradle')return [0,0,1];
+ const q=hero.rain?.quarter;
+ if(q&&!['roof','market','forge'].includes(q))return [0,0,1];
+ const x=hero.x+(hero.sx||0)/1000,y=hero.y+(hero.sy||0)/1000;
+ const chapel=Math.min(1,Math.max(0,(6-Math.hypot(x-10,y-12))/4));
+ const arch=Math.min(1,Math.max(0,(5-Math.hypot(x-12,y-14))/3));
+ const u=q?1:Math.max(chapel,arch),ruin=u*u*(3-2*u);
+ return [1-ruin,ruin,0];
+}
+function landscapeAir120(ctx,buses,note,brush,harp){
+ let aim=[0,0,1],gustAt=0,stoneAt=0,bellAt=0,atRuin=false,bells=0,windParts=0,stoneParts=0;
+ const gains=[buses.outdoor.gain,buses.ruin.gain,buses.legacy.gain];
+ function tick(hero,quiet,enabled){
+   const t=ctx.currentTime,weights=landscapeMix120(hero);
+   weights.forEach((v,i)=>{
+     if(Math.abs(v-aim[i])>=.02||v!==aim[i]&&(v===0||v===1)){
+       gains[i].setTargetAtTime(v,t,.31);
+       aim[i]=v;
+     }
+   });
+   // Muted/in-combat transitions update the blend without scheduling new sounds.
+   const deep=weights[1]>.62;
+   if(enabled&&deep&&!atRuin)bellAt=Math.max(bellAt,t+.70);
+   atRuin=enabled&&deep;
+   if(!enabled||!quiet)return;
+   if(weights[0]>.05&&t>=gustAt){
+     ++windParts;gustAt=t+5.4;
+     brush(t+.025,585,990,1.9,.053,-.32,buses.outdoor);
+     brush(t+.24,1130,770,1.38,.027,.28,buses.outdoor);
+   }
+   if(weights[1]>.05&&t>=stoneAt){
+     ++stoneParts;stoneAt=t+5.9;
+     brush(t+.025,310,535,1.90,.043,-.27,buses.ruin);
+     brush(t+.44,870,340,1.37,.023,.24,buses.ruin);
+   }
+   if(deep&&t>=bellAt){
+     ++bells;bellAt=t+13.5;
+     // Near-silent metallic tail: detuned upper partials, not an FX notification.
+     [246.94,617.6,1007.8].forEach((f,i)=>note(t+.02+i*.019,f,2.1-i*.50,[.031,.015,.006][i],i?null:harp,-.23+i*.15,buses.ruin,f*.997,.03));
+   }
+ }
+ return {tick,reset(){atRuin=false},buses,get target(){return [...aim]},get cues(){return {bells,windParts,stoneParts,bellAt,gustAt,stoneAt}}};
 }

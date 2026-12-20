@@ -71,7 +71,7 @@ function terrain581(ctx){
    const x=rand()*41-20.5,y=rand()*41-20.5,[a,b]=iso(x,y);
    if(y>-1.2&&y<1.2){
      ellipseOn(ctx,a,b,1.3+rand()*2,.45+rand(),ice?'#c3d6e644':i%2?'#966b4d2e':'#ffe6b144');
-   }else if(i%3===0&&Math.abs(x)>1){
+   }else if(i%3===0&&Math.abs(x)>1&&(!wildernessTile110(x,y)||i%4===0)){
      const n=lush?[7,7,5,4,7,6][i/3%6]:6;
      if(!lush&&i%12)continue;
      stamp581(ctx,nature581,n,a,b,n===6?14+rand()*13:11+rand()*16);
@@ -100,7 +100,7 @@ function life581(){
    const y0=Math.floor((camera.y-285)/26-(camera.x-450)/50);
    for(let dx=-9;dx<=9;dx++)for(let dy=-9;dy<=9;dy++){
      const x=x0+dx,y=y0+dy,seed=Math.abs(x*29+y*17+x*y*3);
-     if(seed%11||Math.abs(y)<2||Math.max(Math.abs(x),Math.abs(y))>20)continue;
+     if(seed%11||Math.abs(y)<2||Math.max(Math.abs(x),Math.abs(y))>20||wildernessTile110(x,y)&&seed%3)continue;
      const [a,b]=iso(x+.35,y+.14);
      g.save();g.translate(a,b);g.transform(1,0,Math.sin(t*2.7+a*.02)*.17,1,0,0);
      stamp581(g,nature581,7,0,0,14+seed%9);g.restore();

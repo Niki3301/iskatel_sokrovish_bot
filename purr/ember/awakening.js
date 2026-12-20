@@ -90,8 +90,30 @@ function pose58(m,phase,wave,rush){
  const steps=sprint?[2,1,1,0,2,1,1,0]:[0,1,0,2];
  return steps[Math.floor(phase*steps.length)];
 }
+let boarSprite110=null,boarSpriteTried110=false;
+function boarFrame110(mode,phase,wave,rush,still){
+ if(wave&&rush)return still?4:5;
+ if(mode==='warn')return 4;
+ if(still||phase>=1||phase<0)return 0;
+ return [1,2,3,2][Math.min(3,Math.floor(phase*4))];
+}
+function paintedBoar110(m,size,t,wave,rush){
+ if(m.breed!==1||m.shade||m.elite||m.opener||m.mode==='stun'||!m.hp||m.nocturnal)return false;
+ if(!boarSpriteTried110){
+   boarSpriteTried110=true;
+   const candidate=new Image();
+   candidate.onload=()=>{if(candidate.naturalWidth===960&&candidate.naturalHeight===136){boarSprite110=candidate;dirty=true}};
+   candidate.src='ember/boar110.webp';
+ }
+ if(!boarSprite110)return false;
+ const f=boarFrame110(m.mode,t,wave,rush,reduced),w=Math.min(size*1.08,69),h=w*136/160;
+ g.save();g.imageSmoothingEnabled=true;
+ g.drawImage(boarSprite110,f*160,0,160,136,-w/2,-h*126/136,w,h);
+ g.restore();return true;
+}
 function animal58(m,size,t,wave,rush){
  if(classicArt||m.breed==null||m.shade)return false;
+ if(paintedBoar110(m,size,t,wave,rush))return true;
  const b=m.opener?7:m.breed,frame=pose58(m,t,wave,rush);
  const img=sheet('fauna'+(b>>2));if(!img)return false;
  const w=size*wildlife58[b][2],flying=b===9||b===11||b===5;
