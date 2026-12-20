@@ -56,6 +56,7 @@ function resetSurface(){
 function visibleScenery(list){
  const w=c.width/(2*camera.k)+55,h=c.height/(2*camera.k);
  for(const o of sceneryObjects){
+  if(rainEnabled76()&&rainTiles76.has(o.x+','+o.y))continue;
   if(Math.abs(450+(o.x-o.y)*25-camera.x)>w)continue;
   const dy=285+(o.x+o.y)*13-camera.y;
   if(dy>=-h-30&&dy<=h+110)list.push(o);
@@ -403,6 +404,7 @@ function spell60(a,old,v){
 
 const wallMaps=new Map();
 function solid(zone,x,y){
+ const rain=rainSolid76(zone,x,y);if(rain!==null)return rain;
  if(mapEdge()>21&&Math.max(Math.abs(x),Math.abs(y))>21)return '~rmtw#'.includes(cell56(x,y,zone));
  if(!wallMaps.has(zone)){
    const {props,houses,grove}=realm.geometry;
@@ -415,9 +417,10 @@ function solid(zone,x,y){
 // ends at the closest accessible edge, preferring the shorter walk.
 let lastRoute;
 function routeSteps(){
- const key=[s.region,s.x,s.y,target.x,target.y].join(':');
+ const gate=s.rain?.gate;
+ const key=[s.region,s.x,s.y,target.x,target.y,gate].join(':');
  if(lastRoute?.key===key)return lastRoute.steps;
- if(lastRoute?.zone===s.region&&lastRoute.x===target.x&&lastRoute.y===target.y&&
+ if(lastRoute?.zone===s.region&&lastRoute.gate===gate&&lastRoute.x===target.x&&lastRoute.y===target.y&&
     lastRoute.steps[0]?.[0]===s.x&&lastRoute.steps[0]?.[1]===s.y){
    lastRoute.key=key;lastRoute.steps.shift();return lastRoute.steps;
  }
@@ -437,6 +440,6 @@ function routeSteps(){
  }
  const steps=[];
  for(let n=best;n?.[2];n=n[2])steps.push([n[0],n[1]]);
- lastRoute={key,zone:s.region,x:target.x,y:target.y,steps:steps.reverse()};
+ lastRoute={key,gate,zone:s.region,x:target.x,y:target.y,steps:steps.reverse()};
  return steps;
 }

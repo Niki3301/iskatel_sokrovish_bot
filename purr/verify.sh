@@ -6,7 +6,7 @@ if [[ -n "${DATABASE_URL:-}" ]]; then
   exit 1
 fi
 python -m unittest -q
-for suite in first_cycle69_test fellowship68_test sequel66_test patrol65_test raid_test inventory_test landmarks_test landscape_test weather_test witness_test descent_test wayfarers_test awakening_test texture_test poses_test coast_test lineage_test ranges_test stage_test evolution_test living_test frontier_test village_test hunt_test fireflies_test paths_test night_test archive_test touch_test dawn_test wild_test shop_test echo_test trail_test moon_test ember_test social_test smoke platforms interface_test performance_test; do
+for suite in expedition77_test rain76_test arena75_test arena73_test dojo72_test dojo71_test first_cycle69_test fellowship68_test sequel66_test patrol65_test raid_test inventory_test landmarks_test landscape_test weather_test witness_test descent_test wayfarers_test awakening_test texture_test poses_test coast_test lineage_test ranges_test stage_test evolution_test living_test frontier_test village_test hunt_test fireflies_test paths_test night_test archive_test touch_test dawn_test wild_test shop_test echo_test trail_test moon_test ember_test social_test smoke platforms interface_test performance_test; do
   echo "Running $suite"
   python "$suite.py"
 done

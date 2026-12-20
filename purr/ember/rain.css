@@ -1,0 +1,26 @@
+#rain76{width:min(590px,calc(100vw - 14px));max-height:calc(100dvh - 14px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #77919a;border-radius:15px;padding:12px;background:#121d2a;color:#ecf0ea}
+#rain76::backdrop{background:#07101bd5}
+#rain76 header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#rain76 h2,#rain76 h3{margin:0;color:#ffe1a3;font-size:1.04rem}
+#rain76 p{margin:6px 0}
+#rain76 small{display:block;color:#cad3dc}
+#rain76 button{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere}
+#rain76 button:disabled{opacity:.55}
+.rainButtons76,.rainLanes76{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0}
+.rainLanes76>div,.rainRow76{background:#1b2b35;border:1px solid #627783;border-radius:6px;padding:5px}
+.rainLanes76>div[data-danger=true]{border:2px dashed #ff986f;background:repeating-linear-gradient(45deg,#46292b,#46292b 5px,#583236 5px,#583236 10px)}
+.rainRow76{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+.rainRow76 strong{flex:1}
+#rainNotice76:not(:empty){display:block;color:#ffdf9a;margin:5px 0}
+#rainOpen76{margin:4px 0;min-height:40px;color:#ffe7ae}
+#exp77{width:min(580px,calc(100vw - 14px));max-height:calc(100dvh - 14px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #77919a;border-radius:15px;padding:12px;background:#121d2a;color:#ecf0ea}
+#exp77::backdrop{background:#07101bd5}
+#exp77 header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#exp77 h2,#exp77 h3{margin:0;color:#ffe1a3;font-size:1.04rem}
+#exp77 p{margin:6px 0}
+#exp77 small{display:block;color:#cad3dc}
+#exp77 button{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere;margin:2px}
+#exp77 button:disabled{opacity:.55}
+.expRoles77{padding:0 0 0 20px;margin:6px 0}
+#expNotice77:not(:empty){display:block;color:#ffdf9a;margin:5px 0}
+#expOpen77{margin:4px 0;min-height:40px;color:#ffe7ae}

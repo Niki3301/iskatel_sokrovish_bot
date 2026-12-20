@@ -26,6 +26,20 @@ schema=(
     'CREATE TABLE IF NOT EXISTS fellowship_members (actor TEXT PRIMARY KEY,group_id TEXT NOT NULL,seat INTEGER NOT NULL)',
     'CREATE INDEX IF NOT EXISTS fellowship_roster ON fellowship_members(group_id,seat)',
     'CREATE TABLE IF NOT EXISTS fellowship_invites (recipient TEXT,sender TEXT,expires DOUBLE PRECISION NOT NULL,PRIMARY KEY(recipient,sender))',
+    'CREATE TABLE IF NOT EXISTS arena_matches (id TEXT PRIMARY KEY,details TEXT NOT NULL,expires DOUBLE PRECISION NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS arena_match_expiry ON arena_matches(expires)',
+    'CREATE TABLE IF NOT EXISTS arena_seats (actor TEXT PRIMARY KEY,match_id TEXT NOT NULL,seat INTEGER NOT NULL,UNIQUE(match_id,seat))',
+    'CREATE TABLE IF NOT EXISTS arena_queue (actor TEXT PRIMARY KEY,joined DOUBLE PRECISION NOT NULL,expires DOUBLE PRECISION NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS arena_queue_order ON arena_queue(joined,actor)',
+    'CREATE INDEX IF NOT EXISTS arena_queue_expiry ON arena_queue(expires,actor)',
+    'CREATE TABLE IF NOT EXISTS arena_rank_stats (actor TEXT PRIMARY KEY,name TEXT NOT NULL,score INTEGER NOT NULL,games INTEGER NOT NULL,wins INTEGER NOT NULL,draws INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS arena_rank_games (id TEXT PRIMARY KEY,first_id TEXT NOT NULL,second_id TEXT NOT NULL,day INTEGER NOT NULL,ended DOUBLE PRECISION NOT NULL,map TEXT NOT NULL,reason TEXT NOT NULL,counted INTEGER NOT NULL,note TEXT NOT NULL,turns INTEGER NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS arena_rank_pairs ON arena_rank_games(first_id,second_id,day,counted)',
+    'CREATE TABLE IF NOT EXISTS arena_rank_log (match_id TEXT,actor TEXT,opponent TEXT NOT NULL,outcome TEXT NOT NULL,delta INTEGER NOT NULL,score INTEGER NOT NULL,advice TEXT NOT NULL,PRIMARY KEY(match_id,actor))',
+    'CREATE INDEX IF NOT EXISTS arena_rank_history ON arena_rank_log(actor,match_id)',
+    'CREATE TABLE IF NOT EXISTS rain_expeditions (id TEXT PRIMARY KEY,details TEXT NOT NULL,expires DOUBLE PRECISION NOT NULL)',
+    'CREATE INDEX IF NOT EXISTS rain_exp_expiry ON rain_expeditions(expires)',
+    'CREATE TABLE IF NOT EXISTS rain_expedition_members (actor TEXT PRIMARY KEY,run_id TEXT NOT NULL,seat INTEGER NOT NULL,UNIQUE(run_id,seat))',
     'CREATE TABLE IF NOT EXISTS players (token TEXT PRIMARY KEY,state TEXT NOT NULL)',
     'CREATE TABLE IF NOT EXISTS market (id TEXT PRIMARY KEY,seller TEXT NOT NULL,item TEXT NOT NULL,price INTEGER NOT NULL)'
 )
@@ -72,12 +86,12 @@ def postgres_pool():
 def database(path):
     if not URL:
         with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
-            if conn.execute("PRAGMA user_version").fetchone()[0]<6:
+            if conn.execute("PRAGMA user_version").fetchone()[0]<9:
                 with init_lock,conn:
                     conn.execute('BEGIN IMMEDIATE')
                     for sql in schema:conn.execute(sql)
                     seed(conn)
-                    conn.execute("PRAGMA user_version=6")
+                    conn.execute("PRAGMA user_version=9")
             yield conn
         return
     with slots:

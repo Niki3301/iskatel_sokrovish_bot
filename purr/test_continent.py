@@ -1,6 +1,6 @@
 import json,unittest
 from pathlib import Path
-import continent,realm,server,terrain,wild
+import continent,realm,server,terrain,wild,raincity
 
 class Continent(unittest.TestCase):
     def test_client_matches_server(self):
@@ -8,7 +8,8 @@ class Continent(unittest.TestCase):
         self.assertEqual(len(set(tuple(g.values()) for g in continent.MAPS.values())),12)
         for z,g in continent.MAPS.items():
             for p,k in g.items():
-                self.assertEqual(terrain.blocked(z,*p),k in continent.BLOCK)
+                city=raincity.tile(z,*p)
+                self.assertEqual(terrain.blocked(z,*p),k in continent.BLOCK if city is None else city in '#bg')
             self.assertTrue(all(not terrain.blocked(z,*p) for p in wild.SCOUTS))
             self.assertEqual(sum(k in 'hsf' for k in g.values()),8)
 

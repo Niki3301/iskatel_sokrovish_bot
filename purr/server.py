@@ -1,5 +1,5 @@
 import siege,frontier,ranges,continent,wayfarers
-import forgepath, fellowship
+import forgepath, fellowship, dojo, arena, raincity, rain_expedition
 import cycles, watchfire, fireflies, hunt, hearth, banners, deeds, depths, witness, instinct
 import wild, billing, night, terrain
 import exchange, caravan
@@ -90,6 +90,7 @@ def migrate(s):
     siege.init(s)
     witness.init(s)
     frontier.init(s)
+    raincity.init(s)
     continent.reveal(s)
     return hearth.init(hunt.init(fireflies.init(terrain.relocate(cycles.init(wild.init(realm.init(s)))))))
 def act(s,a,conn=None):
@@ -115,6 +116,8 @@ def act(s,a,conn=None):
     before={e:s.get(e,0) for e in ('wolf','boar','forest_wolf','valley_beast','boss','ash_guardian','ash_boss','ice_boss','ruins_boss','under_boss','forbidden_boss','ancient_boss','ascended_boss')}
     if k in ('moon_start','moon_turn'):moon.run(s,a)
     elif s.get('moon'):raise ValueError()
+    elif k in raincity.ACTIONS:raincity.action(s,a)
+    elif s['rain76']['run'] and k not in ('prowl',):raise ValueError('Город: сначала закончи или покинь бой.')
     elif k=='bell':
         cycles.run(s,a,storage.catalog,conn)
     elif k=='banner' and conn is not None:banners.run(conn,s,a)
@@ -443,10 +446,12 @@ def act(s,a,conn=None):
         else:
             s.update(sx=0,sy=0)
             if type(dx) is not int or type(dy) is not int or abs(dx)+abs(dy)!=1: raise ValueError()
-            if terrain.blocked(s['region'],x+dx,y+dy):raise ValueError()
+            if terrain.blocked(s['region'],x+dx,y+dy,s['rain76']['gate']):raise ValueError()
             if max(abs(x+dx),abs(y+dy))>frontier.EDGE:raise ValueError()
             s['x']=x+dx;s['y']=y+dy
-        continent.arrive(s)
+        if not raincity.quarter(s):continent.arrive(s)
+        else:continent.reveal(s)
+        raincity.arrive(s)
         frontier.step(s)
         ranges.discover(s)
     elif k=='choice' and s['region']=='cradle' and abs(x-2)+abs(y-1)<=1 and s['quest']=='new':
@@ -526,7 +531,7 @@ YANDEX_ORIGIN=os.getenv('PURR_YANDEX_ORIGIN','')
 def checkpoint(t,state):
     result=signed_state(t,state)
     now=time.time()
-    return dict(result,server_now=now,instinct=instinct.view(state,now),witness=witness.view(state),journey=wayfarers.view(state,now),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
+    return dict(result,server_now=now,rain=raincity.view(state),dojo=dojo.view(state),instinct=instinct.view(state,now),witness=witness.view(state),journey=wayfarers.view(state,now),frontier=dict(edge=frontier.EDGE,caches=ranges.CACHES,walls=ranges.WALLS,stones=frontier.STONES,lines=frontier.LINES[realm.ZONES.index(state['region'])][:len(state['remnants'].get(state['region'],[]))]),archive=cycles.view(state),rewards=fireflies.view(state),honors=hunt.view(state),camp=hearth.view(state),depth=depths.view(state) if state['region'] in state['village']['choices'] and realm.near(state,*hearth.site(state['region'])) else None,ranks=deeds.list_next(state),orders=deeds.orders(state)) if 'bell' in state else result
 
 def signed_state(t,state):
     if storage.URL:return dict(state,persistent=True,gold_shop=billing.available())
@@ -630,7 +635,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path=='/healthz':
             with db() as c:c.execute('SELECT 1').fetchone()
-            return self.reply({'status':'ok','version':'0.70.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
+            return self.reply({'status':'ok','version':'0.77.0','storage':'postgres' if storage.URL else 'sqlite','backup':bool(SAVE_KEY)})
         if path=='/world':
             t=self.token()
             with db() as c:
@@ -641,7 +646,10 @@ class Handler(BaseHTTPRequestHandler):
                 result=dict(server_time=time.time(),duel=duel_view(t),self_state=checkpoint(t,s),raid=raid_view() if s['region']=='cradle' else None,players=[p for key,(_,p) in presence.items() if key!=t and p['region']==s['region']][:60],chat=[m for m in chat if m['region']==s['region']][-30:])
             with db() as c:
                 c.execute('BEGIN IMMEDIATE')
-                result['party']=fellowship.view(c,t,s,active_players(),time.time())
+                present=active_players()
+                result['party']=fellowship.view(c,t,s,present,time.time())
+                result['arena']=arena.view(c,t,{k:p for k,p in present.items() if k!=t},time.time(),s)
+                result['expedition']=rain_expedition.view(c,t,s,present,time.time())
                 result['watch']=watchfire.status(c,s)
                 result['banners']=banners.standings(c,s)
                 row=c.execute('SELECT balance FROM region_supply WHERE zone=?',(s['region'],)).fetchone()
@@ -679,7 +687,7 @@ class Handler(BaseHTTPRequestHandler):
         origin=self.headers.get('Origin')
         if origin and not self.platform() and urlparse(origin).netloc!=self.headers.get('Host'):return self.reply({'error':'Недопустимый источник'},403)
         try:
-            consumed=[]
+            consumed=[];arena_only=False;expedition=None
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=(524288 if path in ('/state','/receipt') else 2048):raise ValueError()
             a=json.loads(self.rfile.read(size))
@@ -759,6 +767,21 @@ class Handler(BaseHTTPRequestHandler):
                                 c.execute('INSERT INTO standings VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,name=excluded.name',(o['public_id'],o['name'],o['rating']))
                                 c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(o),other))
                                 duels.pop(t,None);duels.pop(other,None)
+                elif a.get('kind') in arena.ACTIONS:
+                    s=migrate(json.loads(r[0]))
+                    present=active_players()
+                    now=time.time()
+                    arena.action(c,t,s,a,present,now)
+                    result=arena.view(c,t,{k:p for k,p in present.items() if k!=t},now)
+                    arena_only=True
+                elif a.get('kind') in rain_expedition.OP:
+                    s=migrate(json.loads(r[0]))
+                    now=time.time();present=active_players()
+                    rain_expedition.action(c,t,s,a,present,now)
+                    expedition=rain_expedition.view(c,t,s,present,now)
+                elif a.get('kind') in dojo.ACTIONS:
+                    s=migrate(json.loads(r[0]))
+                    dojo.apply(s,a)
                 elif a.get('kind') in fellowship.ACTIONS:
                     s=migrate(json.loads(r[0]))
                     fellowship.action(c,t,s,a,active_players(),time.time(),migrate,realm.note)
@@ -828,14 +851,17 @@ class Handler(BaseHTTPRequestHandler):
                             s['inventory'].append('Лечебная трава')
                             s['supply_day']=s['daily']['day']
                             s['events'].append('Поселение делится запасами · лечебная трава')
-                if s['wins']+s['losses']>0:
-                    c.execute('INSERT INTO standings VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,name=excluded.name',(s['public_id'],s['name'],s['rating']))
-                c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
+                if not arena_only:
+                    if s['wins']+s['losses']>0:
+                        c.execute('INSERT INTO standings VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET rating=excluded.rating,name=excluded.name',(s['public_id'],s['name'],s['rating']))
+                    c.execute('UPDATE players SET state=? WHERE token=?',(json.dumps(s),t))
             touch(t,s)
+            if arena_only:return self.reply(dict(arena_match=result['match'],arena=result,now=result['now']))
             response=checkpoint(t,s)
             if path=='/receipt':response['consumed']=consumed
+            if expedition is not None:response['expedition']=expedition
             self.reply(response)
-        except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith(('Группа:','Портал','Ход уже изменился.','Пауза между ударами:','Зверь уже повержен.')) else 'Действие недоступно'},400)
+        except (ValueError,TypeError) as e:self.reply({'error':str(e) if isinstance(e,ValueError) and str(e).startswith(('Вылазка:','Город:','Арена:','Тренировка:','Группа:','Портал','Ход уже изменился.','Пауза между ударами:','Зверь уже повержен.')) else 'Действие недоступно'},400)
 def start_database():
     if not storage.URL:return
     # The original Render service has a no-op build command. Use a private, ephemeral

@@ -54,7 +54,7 @@ def run():
                 team(p)
             a.locator('#party68').get_by_text('Вдвоём',exact=False).wait_for()
             with sqlite3.connect(server.DB) as db:
-                assert db.execute('PRAGMA user_version').fetchone()==(6,)
+                assert db.execute('PRAGMA user_version').fetchone()==(9,)
             button(a,'Пригласить · Дым').tap()
             button(b,'Принять · Мох').tap()
             button(a,'Начать Тропу дозора').tap()

@@ -1,5 +1,5 @@
 """Static footprint tiles shared with the renderer. Keep quest anchors open."""
-import realm,frontier,ranges,continent
+import realm,frontier,ranges,continent,raincity
 
 geometry = realm.WORLD['geometry']
 def tiles(key):
@@ -17,20 +17,25 @@ for zone in realm.ZONES:
             cells.update(((edge,along),(along,edge)))
     cells.update(ranges.WALLS)
     cells.update(p for p,k in continent.MAPS[zone].items() if k in continent.BLOCK)
+    if zone=='cradle':
+        cells.difference_update(raincity.GRID)
+        cells.update(p for p,k in raincity.GRID.items() if k in '#bg')
     walls[zone] = cells
 
-def blocked(zone,x,y):
-    return (x,y) in walls[zone]
+def blocked(zone,x,y,gate=False):
+    custom=raincity.collision(zone,x,y,gate)
+    return (x,y) in walls[zone] if custom is None else custom
 
 def relocate(s):
     zone = s['region']
+    gate=s.get('rain76',{}).get('gate',False)
     occupied = {(m['x'],m['y']) for m in s['pack'] if m['hp']}
     for actor in [s,*s['pack']]:
         x,y = actor['x'],actor['y']
-        if not blocked(zone,x,y):
+        if not blocked(zone,x,y,gate):
             continue
         _,u,v = min((abs(i-x)+abs(j-y),i,j) for i in range(-frontier.EDGE,frontier.EDGE+1) for j in range(-frontier.EDGE,frontier.EDGE+1)
-                    if not blocked(zone,i,j) and (i,j) not in occupied and (i,j)!=(s['x'],s['y']))
+                    if not blocked(zone,i,j,gate) and (i,j) not in occupied and (i,j)!=(s['x'],s['y']))
         actor.update(x=u,y=v)
         if actor is not s:
             actor.update(mode='roam',strike=0)
@@ -46,7 +51,7 @@ def glide(s,dx,dy):
     y=s['y']*1000+s.get('sy',0)
     start=x,y
     def clear(u,v):
-        return max(abs(u),abs(v))<=frontier.EDGE*1000 and not blocked(s['region'],(u+500)//1000,(v+500)//1000)
+        return max(abs(u),abs(v))<=frontier.EDGE*1000 and not blocked(s['region'],(u+500)//1000,(v+500)//1000,s.get('rain76',{}).get('gate',False))
     for i in range(1,21):
         u=x+dx*i//20-dx*(i-1)//20
         v=y+dy*i//20-dy*(i-1)//20
