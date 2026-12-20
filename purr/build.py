@@ -30,6 +30,10 @@ ASSETS.update({'ember/lineage.js':'text/javascript; charset=utf-8','ember/hd_for
 ASSETS.update({'ember/'+n+'.js':'text/javascript; charset=utf-8' for n in ('shores','coast','hd_coast')})
 ASSETS['ember/coast.css']='text/css; charset=utf-8'
 ASSETS['ember/landscape-ui.css']='text/css; charset=utf-8'
+ASSETS['ember/routes79.js']='text/javascript; charset=utf-8'
+ASSETS.update({'ember/clan87.js':'text/javascript; charset=utf-8','ember/contracts87.js':'text/javascript; charset=utf-8','ember/rain-expedition.js':'text/javascript; charset=utf-8','ember/rain.js':'text/javascript; charset=utf-8','ember/rain-map.js':'text/javascript; charset=utf-8','ember/rain.css':'text/css; charset=utf-8'})
+ASSETS.update({'ember/arena.js':'text/javascript; charset=utf-8','ember/arena.css':'text/css; charset=utf-8'})
+ASSETS.update({'ember/spectate89.js':'text/javascript; charset=utf-8','ember/trials89.js':'text/javascript; charset=utf-8','ember/replay89.js':'text/javascript; charset=utf-8','ember/team88.js':'text/javascript; charset=utf-8','ember/dojo-art.js':'text/javascript; charset=utf-8','ember/dojo.js':'text/javascript; charset=utf-8','ember/dojo.css':'text/css; charset=utf-8'})
 ASSETS['ember/fellowship.js']='text/javascript; charset=utf-8'
 ASSETS.update({'ember/raid.css':'text/css; charset=utf-8','ember/raid.js':'text/javascript; charset=utf-8'})
 ASSETS.update({'ember/inventory.css':'text/css; charset=utf-8','ember/inventory.js':'text/javascript; charset=utf-8'})

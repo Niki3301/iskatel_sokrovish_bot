@@ -422,7 +422,7 @@ setInterval(()=>{
  if(m&&!m.opener&&!m.elite&&m.hp*2>m.max&&performance.now()>combatReady)wildAction(m,'assist');
 },280);
 function packClock(){
- if(!$('storyPad').hidden)return;
+ if(!$('storyPad').hidden||s?.rain?.run||$('exp77')?.open)return;
  if(!started||!s||busy||walk||target||paused||document.hidden||!s.hp||s.echo||s.moon||s.embers.lane!==null||$('play').hidden||($('huntBook').open||$('quickChat').open||$('archive').open||$('boutique').open))return;
  pulseJob=act({kind:'prowl'}).finally(()=>{pulseJob=null});
 }

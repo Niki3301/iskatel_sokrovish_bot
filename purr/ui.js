@@ -63,6 +63,7 @@ function foldGoal(folded){
  $('play').scrollTop=0;
 }
 function updateHUD(){
+ syncPaths79();
  $('bellOpen').hidden=practice||!s.archive||!s.hp||!!s.echo||s.embers.lane!==null;
  if(!s.hp||s.echo||s.embers.lane!==null)foldGoal(false);
  const ev=evolution(s),key='cat'+(ev.path||1)+'-'+(ev.stage+1);
@@ -222,6 +223,7 @@ function selectPoint(u,v){
     (rect&&u>=rect[0]&&u<=rect[2]&&v>=rect[1]&&v<=rect[3])||
     ((u-a)/21)**2+((v-b+21)/22)**2<=1));
  if(found){
+   if(found.o.rainKey){rainOpen76(found.o.rainKey);return true}
    if(found.o.site){openSite581(found.o.site);return true}
    if(found.o.wild){
      const m=found.o.wild;

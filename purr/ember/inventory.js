@@ -8,7 +8,7 @@ function lootTotals62(items){
  let attack=0,armor=0;
  for(const i of items){
    if(i.slot==='armor')armor+=i.bonus;else attack+=i.bonus;
-   if(i.set)sets.set(i.set,(sets.get(i.set)||0)+1);
+   if(i.set&&!i.tactical78)sets.set(i.set,(sets.get(i.set)||0)+1);
  }
  if([...sets.values()].some(n=>n>=2))attack+=4;
  if([...sets.values()].some(n=>n>=3))armor+=5;
@@ -48,7 +48,7 @@ function renderLoot62(restore){
    info(body,item.name,'strong');
    info(body,item.rarity+' · +'+item.bonus+(item.slot==='armor'?' защиты':' урона'),'small');
    if(item.crafted)info(body,'Личный трофей · нельзя продать или разобрать','small');
-   if(item.set)info(body,'Комплект «'+item.set+'»','small');
+   if(item.set)info(body,'Комплект «'+item.set+'»'+(item.tactical78?' · 2 вещи · только в боях Города':''),'small');
    if(active){info(body,'Надето','small').className='lootActive62';continue}
    const cmp=regionButton(row,expanded?'Свернуть сравнение':'Сравнить',()=>{lootInspect62=expanded?'':item.id;renderLoot62('inspect-'+item.id)});
    cmp.dataset.focus='inspect-'+item.id;cmp.setAttribute('aria-expanded',String(expanded));

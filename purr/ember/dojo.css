@@ -1,0 +1,63 @@
+#dojo71{width:min(720px,calc(100vw - 16px));max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:auto;background:#111b24;color:#ffedd5;border:1px solid #aa8659;border-radius:16px;padding:12px}
+#dojo71::backdrop{background:#050c15d2}
+#dojo71 header,#dojo71 .dojoVitals71{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#dojo71 header h2{margin:0;font-size:1.15rem;color:#ffe1a3}
+#dojo71 button{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere}
+#dojo71 p{margin:6px 0}
+#dojo71 small{display:block;color:#cad3dc}
+.dojoStyles71,.dojoMoves71{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.dojoStyles71 section{min-width:0;background:#1a2934;border:1px solid #465364;border-radius:8px;padding:7px;display:grid;gap:5px}
+.dojoStyles71 button{font-size:.85rem}
+.dojoVitals71 div{flex:1}
+.dojoVitals71 progress{width:100%;accent-color:#deb278;display:block}
+.dojoWarn71{color:#ffb487;display:block}
+.dojoBoard71{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0}
+.dojoCell71{min-height:43px;display:grid;place-items:center;align-content:center;border:1px solid #697a82;border-radius:7px;background:#1a2a34;font-size:1.2rem}
+.dojoCell71 small{font-size:.61rem}
+.dojoCell71.danger71{color:#ffd2a3;border:2px dashed #ff986f;background:repeating-linear-gradient(45deg,#46292b,#46292b 5px,#583236 5px,#583236 10px)}
+.dojoCell71.active71{box-shadow:inset 0 0 0 2px #c7f1e2}
+.dojoCell71.rival71{color:#ffb08d}
+.dojoCell71[data-style=predator].active71,.dojoStyles71 section[data-style=predator] strong{color:#ffa985}
+.dojoCell71[data-style=guard].active71,.dojoStyles71 section[data-style=guard] strong{color:#b6dcff}
+.dojoCell71[data-style=echo].active71,.dojoStyles71 section[data-style=echo] strong{color:#dec5ff}
+@media(min-width:640px) and (max-height:475px){.dojoMoves71{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:375px){.dojoStyles71{grid-template-columns:1fr}}
+.dojoStyles71 .dojoFigure72{width:63px;height:53px;justify-self:start}
+.dojoCell71{position:relative;isolation:isolate;min-width:0}
+.dojoCell71>small{z-index:2}
+.dojoCell71 .dojoFigure72{width:100%;height:clamp(28px,6.6vw,64px);max-width:70px;z-index:1}
+.dojoFigure72{--fur72:#dd6e53;--rim72:#ffe0aa}
+.dojoFigure72[data-figure=guard]{--fur72:#41778a;--rim72:#b5edff}
+.dojoFigure72[data-figure=echo]{--fur72:#9268be;--rim72:#dfd1fe}
+.dojoFigure72[data-figure=rival]{--fur72:#a26850;--rim72:#ffd1ae}
+.dojoFigure72 .body{fill:var(--fur72);stroke:var(--rim72);stroke-width:2.4;stroke-linejoin:round}
+.dojoFigure72 .stroke,.dojoFigure72 .detail{fill:none;stroke:var(--rim72);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dojoFigure72 .detail{stroke-width:2.1}
+.dojoFigure72 .plate{fill:#294d64;stroke:#e0f9ff;stroke-width:2.2}
+.dojoFigure72 .wisp{fill:#b195eb;opacity:.65}
+.dojoFigure72.dojoAfter72{opacity:.55}
+.dojoCue72{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);z-index:0;pointer-events:none}
+.dojoCue72 path{fill:none;stroke:#ffeac4;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.dojoCue72[data-cue=sweep] path{stroke-dasharray:3 2}
+.dojoCue72[data-cue=open] path{stroke:#f8e394;stroke-width:1.45}
+.dojoBoard71[data-pattern=lunge] .danger71{border-style:solid;background:#3a2634}
+.dojoBoard71[data-pattern=sweep] .danger71{border-style:dashed}
+.dojoBoard71[data-pattern=open] .rival71{border:2px solid #ebd384}
+.dojoBoard71:is([data-move=pounce],[data-move=rake],[data-move=backstep]) .active71 .dojoFigure72{animation:dojoRake72 .25s ease-out}
+.dojoBoard71:is([data-move=parry],[data-move=bash],[data-move=riposte]) .active71 .dojoFigure72{animation:dojoGuard72 .28s ease-out}
+.dojoBoard71:is([data-move=decoy],[data-move=slip],[data-move=ambush]) .active71 .dojoFigure72{animation:dojoEcho72 .34s ease-out}
+@keyframes dojoRake72{0%{transform:translateX(-22%) scaleX(1.25) rotate(-8deg)}100%{transform:none}}
+@keyframes dojoGuard72{0%{transform:translateX(12%) scale(.82,1.14)}42%{transform:translateX(-5%) scale(1.1,.94)}100%{transform:none}}
+@keyframes dojoEcho72{0%{opacity:.22;transform:translateY(-13%)}100%{opacity:1;transform:none}}
+#dojo71.dojoLow72 .dojoFigure72{animation:none}
+@media(prefers-reduced-motion:reduce){#dojo71 .dojoFigure72{animation:none}}
+.dojoWeapon85{color:#ffe0a2!important;font-weight:650}
+.dojoPrep85{display:block;color:#ffdea1;border-left:3px solid currentColor;padding-inline-start:5px}
+.dojoBoard71[data-prepared=hammer] .active71{border:3px double #ffe3af}
+.dojoBoard71:is([data-move=flurry],[data-move=cross]) .active71 .dojoFigure72{animation:dojoRake72 .25s ease-out}
+.dojoBoard71:is([data-move=windup],[data-move=slam],[data-move=catch]) .active71 .dojoFigure72{animation:dojoGuard72 .32s ease-out}
+.dojoBoard71:is([data-move=shade],[data-move=return_shade],[data-move=hook]) .active71 .dojoFigure72{animation:dojoEcho72 .34s ease-out}
+#dojo71.dojoLow72 .dojoFigure72{animation:none}
+@media(prefers-reduced-motion:reduce){#dojo71 .dojoFigure72{animation:none}}
+.dojoWeaponShape85{fill:none;stroke:#ffeac4;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dojoFigure72[data-kit=chain] .dojoWeaponShape85{stroke-dasharray:3 2}

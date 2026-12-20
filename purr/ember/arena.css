@@ -1,0 +1,43 @@
+#arena73{width:min(670px,calc(100vw - 14px));max-height:calc(100dvh - 14px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #aa8659;border-radius:16px;padding:10px;background:#111b24;color:#ffedd5}
+#arena73::backdrop{background:#050c15d2}
+#arena73 header,.arenaBars73{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+#arena73 header h2,#arena73 h3{margin:0;color:#ffe1a3;font-size:1.1rem}
+#arena73 p{margin:5px 0}
+#arena73 small{display:block;color:#cad3dc}
+#arena73 button{min-height:44px;min-width:44px;white-space:normal;overflow-wrap:anywhere}
+#arena73 button[aria-pressed=true]{border:2px solid #f7d197}
+#arena73 button:disabled{opacity:.55}
+.arenaBars73 div{flex:1}
+.arenaBars73 progress{width:100%;accent-color:#deb278;display:block}
+.arenaBoard73{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0}
+.arenaBoard73>div{height:clamp(31px,7dvh,57px);border:1px solid #627783;border-radius:5px;display:grid;place-content:center;justify-items:center;background:#1a2934;text-align:center}
+.arenaBoard73>div[data-tile=wall]{background:repeating-linear-gradient(45deg,#272330,#272330 5px,#3c3040 5px,#3c3040 10px);color:#e2c6e7}
+.arenaBoard73>div[data-tile=you]{outline:2px solid #c7f1e2;outline-offset:-2px}
+.arenaBoard73>div[data-tile=rival]{outline:2px dashed #ff986f;outline-offset:-2px}
+.arenaBoard73 .dojoFigure72{width:35px;height:24px}
+.arenaBoard73 small{font-size:.59rem;line-height:1}
+.arenaActions73{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.arenaActions73>section{min-width:0;background:#1a2934;border:1px solid #465364;border-radius:8px;padding:5px;display:grid;gap:4px;justify-items:stretch}
+.arenaActions73>section svg{margin:auto;max-height:50px}
+.arenaPeers73 p{grid-column:1/-1}
+#arenaNotice73:not(:empty){padding:4px;color:#ffb487}
+@media(min-width:520px) and (max-height:460px){
+ .arenaActions73{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .arenaActions73>section{grid-column:auto}
+}
+.arenaRank75{border:1px solid #6b5944;border-radius:9px;padding:8px;margin:6px 0;background:#1a2530}
+.arenaRank75 summary{padding:9px 0;cursor:pointer}
+.arenaResult75{border-left:2px solid #a68a62;background:#17212a;padding:7px;margin:5px 0}
+.arenaResult75 strong{color:#ffe1a3}
+.teamBoard88{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:6px 0}
+.teamSeat88{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere;border:1px solid #89999e;background:#243145;border-radius:8px;padding:6px}
+.teamSeat88[data-side=b]{background:#352941;border-style:dashed}
+.teamSeat88 progress{width:100%;accent-color:#e4c389}
+#teamTimer88{color:#ffd59e;margin-inline-start:.5em}
+.replayGrid89{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0}
+.replayGrid89 div{min-width:0;min-height:28px;display:grid;place-items:center;background:#1a2934;border:1px solid #625a4d;border-radius:4px;overflow-wrap:anywhere}
+.replayGrid89 div[data-wall=yes]{background:#423440}
+.replayGrid89 .replayActor89{border:2px solid #e8c788}
+#trials89 .dojoCell71[data-wall=yes]{background:#432e3d;border:2px solid #c7a17e}
+#trialCodes89 code{width:fit-content;padding:3px 6px;background:#0d1218;color:#ffe29e;border-radius:4px;user-select:all;letter-spacing:.08em}
+.watchCode89{display:block;width:fit-content;padding:3px 6px;background:#0d1218;color:#ffe29e;border-radius:4px;user-select:all;letter-spacing:.08em}

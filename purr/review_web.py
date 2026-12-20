@@ -10,9 +10,16 @@ os.environ['PURR_DB_PATH']=str(Path(__file__).with_name('review-save.db'))
 import server
 
 class ReviewHandler(server.Handler):
+    GET_PATHS=frozenset(('/', '/healthz', '/world', '/arena-watch', '/arena-trials',
+                         '/arena-replays', '/arena-replay'))
+
+    def end_headers(self):
+        self.send_header('X-Robots-Tag','noindex, nofollow')
+        super().end_headers()
+
     def do_GET(self):
         path=urlparse(self.path).path
-        if path not in ('/','/healthz','/world') and path[1:] not in server.STATIC:
+        if path not in self.GET_PATHS and path[1:] not in server.STATIC:
             return self.send_error(404)
         return super().do_GET()
 

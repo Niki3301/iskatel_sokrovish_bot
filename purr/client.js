@@ -93,7 +93,7 @@ async function boot(){
       throw Error();
     }
     await Promise.all(visuals);
-    s=remember(payload);render();drawEndgame();$('msg').textContent='';
+    s=remember(payload);render();rainDock76();drawEndgame();$('msg').textContent='';
     started=true;
     if(!isYa)window.Telegram?.WebApp?.ready();
     ysdk?.features?.LoadingAPI?.ready();
@@ -230,7 +230,7 @@ function paint(){
   }
   if(!reduced)drawEffect();
   if(quality!=='low')atmosphere();
-  weather();wind();
+  weather();wind();rainWeather76();
   counterEffect();previousLife();
   g.restore();
 }

@@ -5,7 +5,7 @@ from pathlib import Path
 import server, storage
 
 REQUIRED=('players','market','standings','region_supply','history','swaps','caravan','receipts')
-TABLES=REQUIRED+('watches','banners','fellowships','fellowship_members','fellowship_invites')
+TABLES=REQUIRED+('watches','banners','fellowships','fellowship_members','fellowship_invites','arena_matches','arena_seats','arena_queue','arena_rank_stats','arena_season_stats','arena_rank_games','arena_season_matches','arena_rank_log','rain_expeditions','rain_expedition_members','dam_water','contracts87','clans87','clan87_members','clan87_invites','team88_matches','team88_seats','team88_queue','arena_replay89','arena_replay89_members','trial89_codes','trial89_results','arena_watch89')
 
 def source(path):
     return sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)

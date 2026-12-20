@@ -36,3 +36,24 @@
  dialog:is(#huntBook,#archive,#boutique,#quickChat,#dream){max-height:calc(100dvh - var(--dock) - 6px);max-width:calc(100vw - var(--wide-left) - var(--wide-right))}
  #scene :is(#combatPad,#storyPad) button{min-width:44px;min-height:44px}
 }
+
+/* Optional first steps are a small switchboard, separate from the quest. */
+#path79{width:min(630px,calc(100vw - 14px));max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:auto;overscroll-behavior:contain;border:1px solid #718a91;border-radius:16px;padding:12px;background:#131e2b;color:#f6f1df}
+#path79::backdrop{background:#07101bd5}
+#path79 header{height:auto;justify-content:space-between;background:none;padding:0;gap:6px;border:0;margin-bottom:8px}
+#path79 h2{margin:0;color:#ffdfa3;font-size:1.15rem}
+#path79 p{margin:4px 0 8px}
+.pathCards79{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px}
+.pathCards79 section{min-width:0;padding:9px;border-radius:9px;background:#213442;border:1px solid #516a78}
+.pathCards79 h3{margin:0;color:#b5eddb}.pathCards79 button{width:100%;margin:2px 0}
+#pathsOpen79{font-size:.84rem;margin:4px 0;min-height:44px;color:#b8ebdc}
+#prefs :is(#stickSize79,#fightSize79){min-height:44px}
+body[data-stick-size=small]{--pad:clamp(60px,19vw,84px)}
+body[data-stick-size=large]{--pad:clamp(93px,27vw,122px)}
+body[data-fight-size=large] :is(#combatPad,#storyPad) button{min-width:48px;min-height:48px}
+body[data-fight-size=large] :is(#rain76,#arena73,#dojo71,#exp77) button{min-height:50px}
+@media(max-height:520px) and (orientation:landscape) and (any-pointer:coarse){
+ body[data-stick-size=small]{--pad:clamp(54px,19dvh,68px)}
+ body[data-stick-size=large]{--pad:clamp(70px,27dvh,100px)}
+ #path79{width:min(630px,calc(100vw - var(--wide-left) - var(--wide-right)))}
+}

@@ -10,7 +10,7 @@ def build_review(output):
     paths=({p.name for p in ROOT.glob('*.py') if not p.name.startswith('test_')
             and not p.name.endswith('_test.py')
             and p.name not in {'bench_render.py','build_review.py','compile_pack.py','smoke.py','platforms.py','performance_mobile.py'}}
-           | {'index.html','ui.css','pack.js','ui.js','engine.js','client.js','practice.js','README.md','PROVERKA-070.md','ember/README.md'}
+           | {'index.html','ui.css','pack.js','ui.js','engine.js','client.js','practice.js','README.md','PROVERKA-090.md','ember/README.md'}
            | set(LEGACY) | (set(ASSETS)-set(ATLAS)))
     paths.update('promo/'+n for n in ('cover.png','icon.png','description.txt','combat.jpg','world.jpg','defense.jpg','dialogue.jpg','moon.jpg'))
     with ZipFile(output,'w',ZIP_DEFLATED) as z:
@@ -19,7 +19,8 @@ def build_review(output):
 Запусти review.py в Python (на компьютере: python review.py, на Android: открыть review.py в Pydroid и нажать ▶).
 Открой http://127.0.0.1:8000/ на том же устройстве. Игра доступна, пока работает Python.
 Для остановки нажми Ctrl+C или останови скрипт. Прогресс хранится отдельно в review-save.db.
-Это тестовый локальный сервер, не публичный мир. Платежи выключены; сохранения с боевого сервера не подключаются.
+Это локальная проверочная 0.90. Платежи выключены; сохранения с боевого сервера не подключаются.
+Два маршрута проверки и советы для дуэли с другом в PROVERKA-090.md.
 ''')
     with ZipFile(output) as z:
         assert z.testzip() is None
