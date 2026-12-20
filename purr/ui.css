@@ -116,3 +116,10 @@ input,textarea{user-select:text;-webkit-user-select:text}
 #practice p{font-size:13px;margin:6px 0}
 #practice button{font-size:13px;padding:6px 10px;min-height:36px}
 .practice #play.defending #practice{display:none}
+
+/* Preview-only label stays clear of the map controls. */
+#testSpritesBadge{position:absolute;top:5px;left:50%;transform:translateX(-50%);max-width:62%;white-space:nowrap;
+ font-size:10px;line-height:1.2;background:#172125f0;border:1px solid #af8f6290;border-radius:100px;color:#ffdd9c;
+ padding:.28em .65em;pointer-events:none;z-index:2}
+#testSpritesBadge[hidden]{display:none}
+#testSpritesNotice{color:#c6bca6}

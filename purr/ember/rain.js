@@ -87,6 +87,12 @@ function rainStructures76(objects){
  if(!rainEnabled76())return;
  for(const [x,y,t] of rainVisible76)objects.push({x,y,rainBlock:t});
  for(const [key,[x,y,name]] of Object.entries(rainMap76.sites)){
+  if(key.startsWith('lantern_')){
+    const d=s.rain.lantern94;
+    const final={street:'lantern_cart',roof:'lantern_roof_end',tunnel:'lantern_tunnel_end'}[d?.outcome];
+    const ferry=d?.service?.kind==='ferry'&&(key===d.service.point||key===d.service.destination);
+    if(!d||key!=='lantern_board'&&key!==d.task?.point&&key!==final&&!ferry)continue;
+  }
   if(key==='bazaar_bell'&&!s.rain.won.includes('storm'))continue;
   if(key.startsWith('canal_track_')&&Number(key.at(-1))!==(s.rain.canals83?.trail??-1)+1)continue;
   objects.push({x,y,rainKey:key,rainName:name});
@@ -116,7 +122,22 @@ function rainActor76(o,x,y){
    }
    return true;
  }
- if(o.rainKey.startsWith('scout-')){
+ if(o.rainKey.startsWith('lantern_')){
+   const outcome=s.rain.lantern94?.outcome;
+   if(outcome==='tunnel'&&o.rainKey.startsWith('lantern_ferry_')){
+     rainDiam76(x,y,20,'#46879a','#a4d8d6');
+     g.strokeStyle='#e2c093';g.lineWidth=2;g.strokeRect(x-11,y-6,21,6);
+     ellipse(x+8,y-7,4,4,'#ffe1a0');
+   }else if(outcome==='street'&&o.rainKey==='lantern_cart'){
+     for(const a of [-14,0,14]){g.fillStyle='#755341';g.fillRect(x+a-5,y-12,9,10);ellipse(x+a,y-18,5,6,'#ffd57b');ellipse(x+a,y-17,10,8,'#ffb66141')}
+   }else if(outcome==='roof'&&o.rainKey==='lantern_roof_end'){
+     g.strokeStyle='#ad8865';g.lineWidth=2;g.strokeRect(x-3,y-31,6,30);
+     ellipse(x,y-33,8,7,'#a4edd8');ellipse(x,y-33,14,10,'#77c8b33f');
+   }else{
+     rainDiam76(x,y,12,'#604335','#d38d5e');
+     ellipse(x,y-15,4,6,'#ffe4a0');ellipse(x,y-15,10,9,'#ffb66138');
+   }
+ }else if(o.rainKey.startsWith('scout-')){
    ellipse(x,y,11,4,'#1c3238');
    rainDiam76(x,y-13,9,'#a9ddd1','#d8fff1');
    ellipse(x,y-13,2,2,'#273d49');
@@ -158,7 +179,10 @@ function rainActor76(o,x,y){
      for(let i=0;i<3;i++){g.beginPath();g.moveTo(x,y-66);g.lineTo(x+direction*(length+i*5),y-84-i*5);g.stroke()}
    }
  }else if(o.rainKey==='canal_market'){
-   cat(x,y,'#b99178','npc',1);
+   g.save();g.translate(x,y);
+   const traded=characterPack.draw(g,'trader',1,'idle',reduced?0:clock,52);
+   g.restore();
+   if(!traded)cat(x,y,'#b99178','npc',1);
    rainDiam76(x+15,y-7,10,'#b69465','#edc47a');
  }else if(o.rainKey==='dam_winch'){
    cat(x,y,'#b68b53','npc',1);
@@ -239,7 +263,7 @@ async function rainAct76(a){
    else if(a.kind==='rain_cache')rainNote76='Тайник найден: 12 монет и трава.';
    else if(a.kind==='rain_merchant')rainNote76=a.op==='talk'?'Рябь: «Мимо дозора ведёт лестница. Шлюз открывается изнутри».':'Зелье получено.';
    else if(a.kind==='rain_choice')rainNote76='Твой выбор изменил рынок.';
-   else if((a.kind.startsWith('depot81_')||a.kind.startsWith('dam82_')||a.kind.startsWith('canal83_')||a.kind.startsWith('spire84_')))rainNote76=s.events.at(-1)||'';
+   else if((a.kind.startsWith('depot81_')||a.kind.startsWith('dam82_')||a.kind.startsWith('canal83_')||a.kind.startsWith('spire84_')||a.kind.startsWith('lantern94_')))rainNote76=s.events.at(-1)||'';
    else if(a.kind.startsWith('gear78_'))rainNote76=s.events.at(-1)||'';
  }finally{rainBusy76=false;rainRender76()}
 }
@@ -313,6 +337,40 @@ function rainRender76(){
      }
      if(data.depot81?.cargo==='held'){
        button(root,'Отнести ящик Золе','carry-depot',()=>rainNavigate76(rainMap76.sites.depot_office));
+     }
+     const story=data.lantern94;
+     if(story){
+       const box=info(root,'','section');box.className='rainRow76';box.dataset.lantern94='';
+       info(box,story.title,'h3');
+       const d={rev:story.rev};
+       const go=(key,label)=>button(box,label,'lantern-go-'+key,()=>rainNavigate76(rainMap76.sites[key]));
+       if(story.ending){
+         info(box,story.ending[0],'strong');info(box,story.ending[1],'p');
+         const service=story.service;
+         if(service?.sold)info(box,'Твоя лечебная трава уже куплена.','small');
+         else if(service&&!service.near)go(service.point,rainMap76.sites[service.point][2]);
+         else if(service?.kind==='market'){
+           actBtn(box,'Купить лечебную траву · '+service.price+' монет','lantern94_use',{...d,service:'market'},s.coins<service.price,'lantern-market');
+         }else if(service?.kind==='ferry'){
+           const place=service.destination.endsWith('_east')?'к кузнице':'к затвору';
+           actBtn(box,'Переплыть '+place+' · бесплатно','lantern94_use',{...d,service:'ferry'},false,'lantern-ferry');
+         }
+       }
+       else if(story.task){
+         const q=story.task;
+         info(box,q.hint,'p');info(box,'Шаг '+q.number+'/'+q.total,'small');
+         if(q.near)q.choices.forEach((label,choice)=>actBtn(box,label,'lantern94_act',{...d,choice},false,'lantern-choice-'+choice));
+         else go(q.point,rainMap76.sites[q.point][2]);
+         if(story.board)actBtn(box,'Сменить маршрут','lantern94_reset',d);
+         else go('lantern_board','Вернуться к каравану');
+       }else{
+         info(box,'Телега застряла у ливневого шлюза. Как проведёшь груз?','p');
+         if(!story.board)go('lantern_board','К каравану Медных фонарей');
+         else for(const route of story.routes){
+           actBtn(box,route.label,'lantern94_choose',{...d,route:route.key},false,'lantern-route-'+route.key);
+           info(box,route.consequence,'small');
+         }
+       }
      }
      const dam=data.dam82;
      if(dam&&(['depot','dam'].includes(data.quarter)||data.depot81?.cargo==='delivered')){

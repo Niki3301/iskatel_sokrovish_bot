@@ -1,0 +1,9 @@
+TEST SPRITES / ТЕСТОВЫЕ СПРАЙТЫ
+Artwork: PixelFight, BIRD + CAT + FOX + RACCOON SPRITES.
+Project: https://pixelfight.itch.io/birdcat
+Author's CC0 confirmation: https://itch.io/post/18000872
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Original sheets copied unchanged:
+  CATSPRITESHEET_Orange.png as fitil.png, FOXSPRITESHEET.png as liska.png,
+  RACCOONSPRITESHEET.png as raccoon.png.
+These assets are temporary and not the original PURR character designs.

@@ -46,7 +46,12 @@
 .pathCards79{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:7px}
 .pathCards79 section{min-width:0;padding:9px;border-radius:9px;background:#213442;border:1px solid #516a78}
 .pathCards79 h3{margin:0;color:#b5eddb}.pathCards79 button{width:100%;margin:2px 0}
-#pathsOpen79{font-size:.84rem;margin:4px 0;min-height:44px;color:#b8ebdc}
+#pathsOpen79:not([hidden]){display:grid;grid-template-columns:fit-content(40%) 1fr;align-items:center;text-align:left;gap:4px 9px;width:100%;margin:2px 0 6px;min-height:44px;padding:5px 9px;color:#b8ebdc}
+#pathsOpen79 strong{font-size:.9rem}
+#pathsOpen79 small{font-size:.73rem;line-height:1.15;color:#d4e5e3}
+.pathCards79 summary{cursor:pointer;color:#afced3;margin:6px 0 2px}
+.pathCards79 button{min-height:42px}
+#play.folded>#pathsOpen79:not([hidden]){display:grid}
 #prefs :is(#stickSize79,#fightSize79){min-height:44px}
 body[data-stick-size=small]{--pad:clamp(60px,19vw,84px)}
 body[data-stick-size=large]{--pad:clamp(93px,27vw,122px)}

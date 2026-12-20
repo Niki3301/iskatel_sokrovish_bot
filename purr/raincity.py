@@ -1,7 +1,7 @@
 """One continuous district in Cradle coordinates. Private encounters never move the player."""
 import json
 import rain_gear
-import depot81, dam82, canals83, spire84
+import depot81, dam82, canals83, spire84, district94
 from pathlib import Path
 from secrets import token_hex
 
@@ -20,6 +20,7 @@ SITES={
     **dam82.SITES,
     **canals83.SITES,
     **spire84.SITES,
+    **district94.SITES,
 }
 FOES={
     'scout':(15,12,'Жестяной дозорный',20,'scout'),
@@ -35,7 +36,7 @@ FOES={
 }
 MINIS=('siren','warden')
 SECTORS={'roof':'Крыши дозора','market':'Затопленный рынок','forge':'Старая кузница','depot':'Заброшенное депо','dam':'Плотина Чёрного дождя','canals':'Нижние каналы','spire':'Световой шпиль'}
-ACTIONS=('rain_lever','rain_merchant','rain_cache','rain_engage','rain_turn','rain_leave','rain_choice')+rain_gear.ACTIONS+depot81.ACTIONS+dam82.ACTIONS+canals83.ACTIONS+spire84.ACTIONS
+ACTIONS=('rain_lever','rain_merchant','rain_cache','rain_engage','rain_turn','rain_leave','rain_choice')+rain_gear.ACTIONS+depot81.ACTIONS+dam82.ACTIONS+canals83.ACTIONS+spire84.ACTIONS+district94.ACTIONS
 
 def geometry():
     g={}
@@ -194,7 +195,11 @@ def action(s,a,conn=None):
     r=init(s);kind=a['kind'];m=r['run']
     if not s['hp'] or not quarter(s) or s.get('echo') or s['hunts']['run']:error('Подойди в открытом мире.')
     if m and kind not in ('rain_turn','rain_leave'):error('Сначала закончи поединок.')
-    if kind in dam82.ACTIONS:dam82.action(conn,s,kind)
+    if kind in district94.ACTIONS:
+        pos=s['x'],s['y']
+        district94.action(s,a)
+        if (s['x'],s['y'])!=pos:arrive(s)
+    elif kind in dam82.ACTIONS:dam82.action(conn,s,kind)
     elif kind in spire84.ACTIONS:spire84.action(s,a)
     elif kind in canals83.ACTIONS:canals83.action(conn,s,a)
     elif kind in depot81.ACTIONS:
@@ -256,6 +261,7 @@ def view(s,water_rev=0):
              name=FOES[m['foe']][2]) if m else None
     q=quarter(s)
     return dict(r,run=run,quarter=q,label=SECTORS.get(q),gear78=rain_gear.view(s) if q else None,depot81=depot81.state(s),dam82=dam82.view(s,water_rev),canals83=canals83.view(s,water_rev) if q in ('canals','dam') else None,
+                lantern94=district94.view(s) if q in ('roof','market','forge') else None,
                 spire84=spire84.view(s) if q=='spire' else None,spire_light=spire84.signal(s),
                 spire_memory=spire84.REACTIONS.get(s.get('spire84',{}).get('faction')) if s.get('spire84',{}).get('lit') else None)
 

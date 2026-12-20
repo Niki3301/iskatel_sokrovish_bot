@@ -287,6 +287,7 @@ function setupEngine(){
    else dirty=true;
  });
  setupCoast56();
+ characterPack.setup();
  sheet('scenery');sheet('hero');sheet('actors');
  try{quality=localStorage.getItem('purr.quality')||'auto'}catch{}
  $('quality').value=quality;

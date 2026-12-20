@@ -46,6 +46,7 @@
  <button id="outfit" hidden>Снять примерку</button>
  <div id="battle" hidden><div id="count"></div><progress id="sparks" max="8"></progress><div id="lanes"></div></div>
  <div id="bonus" hidden role="status"></div>
+ <span id="testSpritesBadge" hidden>Тестовые спрайты</span>
  <div id="xy"></div>
  <div id="msg" role="status">Загрузка мира…</div>
 </section>
@@ -53,7 +54,7 @@
  <button id="backMap" hidden onclick="tab('play')" aria-label="Закрыть панель">×</button>
  <article id="play">
    <button class="place" id="foldGoal" aria-expanded="true" aria-label="Свернуть цель"><span data-glyph="pin"></span><span class="hint">Загрузка мира</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10L8 5L13 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-   <div id="huntStrip" hidden><b id="huntWave"></b><button id="huntMode"></button></div><div id="danger" hidden></div><div id="route"></div><button id="rainOpen76" type="button" hidden>Город под чёрным дождём</button><button id="clanOpen87" type="button" hidden>Лагерь и клан</button><button id="jobsOpen87" type="button" hidden>Заказы и доставка</button><button id="expOpen77" type="button" hidden>Вылазка · Насосная</button><button id="pathsOpen79" type="button" hidden>Выбрать путь</button>
+   <div id="huntStrip" hidden><b id="huntWave"></b><button id="huntMode"></button></div><div id="danger" hidden></div><div id="route"></div><button id="pathsOpen79" type="button" aria-label="Выбрать путь" hidden><strong>Выбрать путь</strong><small>Сюжет · Охота · Караван · Арена 1×1</small></button><button id="rainOpen76" type="button" hidden>Город под чёрным дождём</button><button id="clanOpen87" type="button" hidden>Лагерь и клан</button><button id="jobsOpen87" type="button" hidden>Заказы и доставка</button><button id="expOpen77" type="button" hidden>Вылазка · Насосная</button>
    <div id="events"><button id="moonStart" hidden></button>
    <button id="emberStart" hidden></button></div>
    <div id="defense" hidden><h2>Защита костра</h2><p>Нажимай на появляющиеся тени. Собери 8 искр. Попадай каждые 2,4 секунды, чтобы сохранить серию.</p><button id="emberStop">Отступить</button></div>
@@ -84,6 +85,8 @@
 <label>Размер джойстика <select id="stickSize79"><option value="small">Маленький</option><option value="normal">Обычный</option><option value="large">Крупный</option></select></label>
 <label>Размер кнопок боя <select id="fightSize79"><option value="normal">Обычные</option><option value="large">Крупные</option></select></label>
 <button id="pathsPrefs79" type="button">Открыть путеводитель</button>
+<label>Персонажи <select id="characterLook"><option value="classic">Исходные</option><option value="test">Тестовые спрайты</option><option value="vector">Прототип Фитиля</option><option value="painted">Рисованные Лиска и Фитиль (тест)</option></select></label>
+<small id="testSpritesNotice" aria-live="polite"></small>
 <label>Качество <select id="quality"><option value="auto">Авто</option><option value="low">Экономное</option><option value="high">Высокое</option></select></label>
 <label class="mix">Музыка<input id="music" type="range" min="0" max="100" value="54"></label>
 <label class="mix">Мир<input id="ambience581" type="range" min="0" max="100" value="65"></label>
@@ -102,15 +105,21 @@
  <button data-tab="team" data-glyph="team">Игроки</button>
 </nav>
 <dialog id="path79" aria-labelledby="pathTitle79">
- <header><h2 id="pathTitle79">Два пути в PURR</h2><form method="dialog"><button>Закрыть</button></form></header>
- <p>Меняй путь когда захочешь. Квесты не блокируют ни Город, ни арену.</p>
+ <header><h2 id="pathTitle79">Выбрать путь</h2><form method="dialog"><button>Закрыть</button></form></header>
+ <p>Начни там, где интересно. Пути можно менять, а на арену не нужен сюжетный допуск.</p>
  <div class="pathCards79">
-   <section><h3>Исследовать мир</h3><p>Дойди до Города под чёрным дождём. Рынок, крыши, тайники и вылазка в Насосную.</p>
-     <button type="button" data-path79="west">Идти к Старой арке</button>
-     <button type="button" data-path79="north">Идти к Северной лестнице</button></section>
-   <section><h3>На арену</h3><p>Освой три стиля в тренировке или вызови живого игрока. Снаряжение бою не помогает.</p>
-     <button type="button" data-path79="train">Попробовать стили</button>
-     <button type="button" data-path79="duel">Открыть живую дуэль</button></section>
+   <section><h3>Сюжет</h3><p>Продолжи историю своего героя. Первый разговор ждёт у костра.</p>
+     <button type="button" data-path79="story">Продолжить сюжет</button></section>
+   <section><h3>Охота</h3><p>Выбери вылазку в журнале. Бой не начнётся, пока не запустишь его сам.</p>
+     <button type="button" data-path79="hunt">Открыть охоту</button></section>
+   <section><h3>Караван</h3><p>Отыщи телегу в Городе под чёрным дождём и проведи груз через квартал.</p>
+     <button type="button" data-path79="caravan">К каравану Медных фонарей</button>
+     <details open><summary>Другие входы в Город</summary>
+       <button type="button" data-path79="west">Идти к Старой арке</button>
+       <button type="button" data-path79="north">Идти к Северной лестнице</button></details></section>
+   <section><h3>Арена 1×1</h3><p>Рейтинг против живых игроков. Экипировка преимущества не даёт.</p>
+     <button type="button" data-path79="duel">Рейтинговые дуэли 1×1</button>
+     <button type="button" data-path79="train">Попробовать стили</button></section>
  </div><small id="path79status" role="status"></small>
 </dialog>
 <dialog id="clan87" aria-labelledby="clanTitle87"><header><h2 id="clanTitle87">Лагерь и клан</h2><form method="dialog"><button>Закрыть</button></form></header><div id="clanBody87"></div><p id="clanNotice87" role="status"></p></dialog>
@@ -124,7 +133,7 @@
 <dialog id="arena73" aria-labelledby="arenaTitle73"><header><h2 id="arenaTitle73">Живая дуэль</h2><form method="dialog"><button>Закрыть</button></form></header><div id="arenaBody73"></div><small id="arenaNotice73" role="status"></small></dialog>
 <dialog id="dojo71" aria-labelledby="dojoTitle71"><header><h2 id="dojoTitle71">Тренировочная арена</h2><form method="dialog"><button>Закрыть</button></form></header><div id="dojoBody71"></div></dialog>
 <script>let s,busy=false;const c=document.querySelector('canvas'),g=c.getContext('2d');const $=id=>document.getElementById(id);</script>
-<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="ember/living.js"></script><script src="ember/frontier.js"></script><script src="ember/inventory.js"></script><script src="ember/raid.js"></script><script src="ember/fellowship.js"></script><script src="ember/dojo-art.js"></script><script src="ember/dojo.js"></script><script src="ember/arena.js"></script><script src="ember/team88.js"></script><script src="ember/replay89.js"></script><script src="ember/trials89.js"></script><script src="ember/spectate89.js"></script><script src="ember/rain-map.js"></script><script src="ember/rain.js"></script><script src="ember/rain-expedition.js"></script><script src="ember/contracts87.js"></script><script src="ember/clan87.js"></script><script src="ember/routes79.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/evolution.js"></script><script src="ember/stage.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/awakening.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/wayfarers.js"></script><script src="ember/landscape.js"></script><script src="ember/soundscape.js"></script><script src="ember/score.js"></script><script src="ember/poses.js"></script><script src="ember/lineage.js"></script><script src="ember/shores.js"></script><script src="ember/coast.js"></script><script src="ember/stack.js"></script><script src="ember/touch.js"></script><script src="ember/hearth.js"></script><script src="ember/ranges.js"></script><script src="ember/hunt.js"></script><script src="ember/familiars.js"></script><script src="ember/fireflies.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
+<script src="pack.js"></script><script src="client.js"></script><script src="ui.js"></script><script src="ember/moon.js"></script><script src="ember/living.js"></script><script src="ember/frontier.js"></script><script src="ember/inventory.js"></script><script src="ember/raid.js"></script><script src="ember/fellowship.js"></script><script src="ember/dojo-art.js"></script><script src="ember/dojo.js"></script><script src="ember/arena.js"></script><script src="ember/team88.js"></script><script src="ember/replay89.js"></script><script src="ember/trials89.js"></script><script src="ember/spectate89.js"></script><script src="ember/rain-map.js"></script><script src="ember/rain.js"></script><script src="ember/rain-expedition.js"></script><script src="ember/contracts87.js"></script><script src="ember/clan87.js"></script><script src="ember/routes79.js"></script><script src="engine.js"></script><script src="ember/realm.js"></script><script src="ember/motions.js"></script><script src="ember/evolution.js"></script><script src="ember/stage.js"></script><script src="ember/character-pack.js"></script><script src="ember/art.js"></script><script src="ember/cast.js"></script><script src="ember/awakening.js"></script><script src="ember/wild.js"></script><script src="ember/dawn.js"></script><script src="ember/wayfarers.js"></script><script src="ember/landscape.js"></script><script src="ember/soundscape.js"></script><script src="ember/score.js"></script><script src="ember/poses.js"></script><script src="ember/lineage.js"></script><script src="ember/shores.js"></script><script src="ember/coast.js"></script><script src="ember/stack.js"></script><script src="ember/touch.js"></script><script src="ember/hearth.js"></script><script src="ember/ranges.js"></script><script src="ember/hunt.js"></script><script src="ember/familiars.js"></script><script src="ember/fireflies.js"></script><script src="ember/store.js"></script><script src="ember/episode.js"></script>
 <script>
 function iso(x,y){return [450+(x-y)*25,285+(x+y)*13]}
 function ellipse(x,y,rx,ry,color){g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()}
@@ -175,6 +184,10 @@ async function act(a){
    const expected=analogMove(s,a);
    if(exactX(expected)!==exactX(v)||exactY(expected)!==exactY(v)||!v.hp){p.x=exactX(v);p.y=exactY(v);freeGoal=null}
  }else if(!walk||walk.tx!==v.x||walk.ty!==v.y){p.x=v.x;p.y=v.y;walk=null}
+}
+if(a.kind==='lantern94_use'&&(v.x!==s.x||v.y!==s.y)){
+ releaseKeys();driving=running=false;walk=null;target=null;nextStep=0;
+ p.x=exactX(v);p.y=exactY(v);routeState();
 }
 if(a.kind==='gather'||a.kind==='craft'){tone(520,780,.18,.07);tone(780,1040,.2,.04,'sine',.13)}if(a.kind==='heal'||a.kind==='rest')tone(330,660,.35,.04);if(a.kind==='challenge'){
   attackAt=now;enemyHurtAt=now+100;hitTarget=localBoss.key;

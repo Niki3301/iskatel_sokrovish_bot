@@ -2,6 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from io import BytesIO
+import json, re
 
 ROOT=Path(__file__).resolve().parent
 ASSETS={'ember/living.js':'text/javascript; charset=utf-8','ember/strides.webp':'image/webp','ember/frontier.js':'text/javascript; charset=utf-8','ember/wild.js':'text/javascript; charset=utf-8','ember/wild.css':'text/css; charset=utf-8','ember/hud.css':'text/css; charset=utf-8','ember/store.js':'text/javascript; charset=utf-8','ember/moon.js':'text/javascript; charset=utf-8','ember/moon.css':'text/css; charset=utf-8','ember/world.json':'application/json','ember/beasts.webp':'image/webp','ember/villagers.webp':'image/webp','ember/realm.js':'text/javascript; charset=utf-8','ember/realm.css':'text/css; charset=utf-8','ember/cast.js':'text/javascript; charset=utf-8','ember/episode.js':'text/javascript; charset=utf-8',
@@ -37,6 +38,25 @@ ASSETS.update({'ember/spectate89.js':'text/javascript; charset=utf-8','ember/tri
 ASSETS['ember/fellowship.js']='text/javascript; charset=utf-8'
 ASSETS.update({'ember/raid.css':'text/css; charset=utf-8','ember/raid.js':'text/javascript; charset=utf-8'})
 ASSETS.update({'ember/inventory.css':'text/css; charset=utf-8','ember/inventory.js':'text/javascript; charset=utf-8'})
+ASSETS.update({'ember/character-pack.js':'text/javascript; charset=utf-8',
+               'ember/character-pack/manifest.json':'application/json',
+               'ember/character-pack/CREDITS.txt':'text/plain; charset=utf-8'})
+def character_pack_images(folder='ember/character-pack'):
+    try:
+        manifest=json.loads((ROOT/f'{folder}/manifest.json').read_text(encoding='utf-8'))
+        if manifest.get('schema')!=1:return {}
+        actors=manifest.get('actors',{})
+        files={actors[role]['file'] for role in ('hero','liska','trader') if role in actors}
+        return {f'{folder}/{name}':('image/png' if name.endswith('.png') else 'image/webp')
+                for name in files if re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,40}\.(png|webp)',name)
+                and (ROOT/folder/name).is_file()}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+ASSETS.update(character_pack_images())
+ASSETS.update(character_pack_images('ember/fitil-prototype'))
+ASSETS['ember/fitil-prototype/manifest.json']='application/json'
+ASSETS.update(character_pack_images('ember/fox-and-ember'))
+ASSETS['ember/fox-and-ember/manifest.json']='application/json'
 ASSETS['ember/understory.webp']='image/webp'
 ASSETS.update({'ember/poses.js':'text/javascript; charset=utf-8','ember/lynx57.webp':'image/webp','ember/bastion57.webp':'image/webp'})
 ASSETS.update({'ember/awakening.js':'text/javascript; charset=utf-8','ember/awakening.css':'text/css; charset=utf-8'})
@@ -46,7 +66,7 @@ ASSETS.update({'ember/landscape581.webp':'image/webp','ember/journey581.webp':'i
                'ember/wayfarers.css':'text/css; charset=utf-8'})
 # Keep the original art sources intact. Serve the embedded lossless byte streams
 # directly, without shipping large JS literals to the JS parser on every launch.
-import base64, re
+import base64
 from functools import lru_cache
 LEGACY={f:ASSETS.pop(f) for f in list(ASSETS) if (f.startswith('ember/hd_') and f!='ember/hd_sounds.js') or f=='ember/inbetweens.js'}
 ATLAS={f[:-3]+'.webp':f for f in LEGACY if f.startswith('ember/hd_')}

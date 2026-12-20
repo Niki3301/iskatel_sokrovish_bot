@@ -110,9 +110,9 @@ function sceneArt(o,x,y,v){
  if(o.player)g.filter=coatFilter();
  if(o.player&&!reduced){
    const t=clock-dodgeAt;
-   if(t>=0&&t<320)g.rotate(-.40*Math.sin(t*Math.PI/320));
+   if(t>=0&&t<320&&(usingForm()||!characterPack.hasMotion('hero',dir,'dodge')))g.rotate(-.40*Math.sin(t*Math.PI/320));
    if(life>=0&&life<180)g.rotate(-.08*Math.sin(life/180*Math.PI));
-   else if(!walk&&!running&&clock-guardAt<360)g.scale(1.06,.87);
+   else if(!walk&&!running&&clock>=guardAt&&clock-guardAt<360&&(usingForm()||!characterPack.hasMotion('hero',dir,'guard')))g.scale(1.06,.87);
    if(walk||running)g.translate(0,-1.7*Math.abs(Math.sin((walk?clock-walk.at:gaitTime)*Math.PI*2/STEP_MS)));
  }
 
@@ -125,9 +125,16 @@ function sceneArt(o,x,y,v){
    if(!reduced){const breath=Math.sin(clock*.003+slot);g.rotate(alert?-.13*Math.sin(Math.PI*hit/450):.023*breath);g.scale(1-.018*breath,1+.04*breath)}
  }
  const pose57=o.player&&usingForm()?action57(slot):null;
- const painted=id==='hero'?(o.player&&formSprite(g,size,slot,undefined,pose57)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
+ const role=id==='hero'?'hero':o.npc&&(o.name==='Лиска'||!o.name&&!o.sage&&!o.actor&&s.region==='cradle')?'liska':null;
+ const [pose,progress]=o.player&&!reduced
+   ?characterPack.motion({attack:age,hurt:life,dodge:clock-dodgeAt,guard:clock-guardAt,
+     walking:!!walk||running,gait:walk?clock-walk.at:gaitTime,clock})
+   :['idle',reduced?0:clock];
+ const legacyForm=o.player&&usingForm()||o.remote&&o.form>=0;
+ const alternate=role&&!legacyForm&&characterPack.draw(g,role,dir,pose,progress,size);
+ const painted=alternate||(id==='hero'?(o.player&&formSprite(g,size,slot,undefined,pose57)||o.remote&&o.form>=0&&formSprite(g,size,slot,o.form)||hdCat(g,size,slot,halfway,o.player&&life>=0&&life<170)):
    o.npc&&!o.remote?villager53(o,x,y,slot,size):
-   id==='monsters'&&hdBeast(slot,size,false,hitTarget===o.enemy&&hit>=0&&hit<450?Math.sin(hit*Math.PI/450):0);
+   id==='monsters'&&hdBeast(slot,size,false,hitTarget===o.enemy&&hit>=0&&hit<450?Math.sin(hit*Math.PI/450):0));
  if(!painted){
  if(halfway&&life>=170&&sheet('mid_hero')){
    g.drawImage(sheet('mid_hero'),slot%4*144,Math.floor(slot/4)*144,144,144,-size*.5,-size*.89,size,size);
@@ -136,7 +143,7 @@ function sceneArt(o,x,y,v){
  g.filter='none';
  if(o.player){
    if(s.dodge||s.guard){g.strokeStyle=s.dodge?'#8aeaff':'#ffe19a';g.lineWidth=1.6;g.beginPath();g.arc(0,-22,27,0,7);g.stroke()}
-   regalia(size,slot,g,pose57);actionFX(size);
+   if(!alternate)regalia(size,slot,g,pose57);actionFX(size);
    if(wearsNight()){ellipse(10,-36,3.8,3.8,'#ffec99');ellipse(11.5,-37,3,3,'#263554')}
  }
  g.restore();mark(o,x,y);return true;
